@@ -1,0 +1,16 @@
+# Secrets: Claude keys live in ~/.config/akimbo/credentials.json, never here.
+.env
+.env.*
+*.key
+credentials.json
+
+# Build output
+node_modules/
+editor/out/
+editor/dist/
+engine/target/
+.DS_Store
+
+# Local tooling and scratch
+.electron-driver/
+Screenshot *.png

@@ -1,0 +1,33 @@
+{
+  "name": "akimbo-editor",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "npm run engine && electron-vite dev",
+    "build": "npm run engine && electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc --noEmit",
+    "engine": "cd ../engine && PATH=$HOME/.cargo/bin:$PATH cargo build --release --target wasm32-unknown-unknown -p akimbo-wasm && cp target/wasm32-unknown-unknown/release/akimbo_wasm.wasm ../editor/src/renderer/src/engine/akimbo.wasm",
+    "test": "esbuild test/script.test.ts test/invariants.test.ts test/extend.test.ts --bundle --platform=node --format=esm --out-extension:.js=.mjs --outdir=out/test --log-level=warning && node --test out/test/script.test.mjs out/test/invariants.test.mjs out/test/extend.test.mjs",
+    "test:governance": "esbuild test/governance.test.ts --bundle --platform=node --format=esm --packages=external --out-extension:.js=.mjs --outdir=out/test --log-level=warning && node --test --test-concurrency=1 out/test/governance.test.mjs",
+    "test:claude": "esbuild test/governance.claude.test.ts --bundle --platform=node --format=esm --packages=external --out-extension:.js=.mjs --outdir=out/test --log-level=warning && node --test --test-reporter=spec out/test/governance.claude.test.mjs",
+    "reseal": "esbuild scripts/reseal.ts --bundle --platform=node --format=esm --packages=external --out-extension:.js=.mjs --outdir=out/scripts --log-level=warning && node out/scripts/reseal.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.12.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.1",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "electron": "^33.2.1",
+    "electron-vite": "^2.3.0",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11"
+  },
+  "main": "out/main/index.js"
+}

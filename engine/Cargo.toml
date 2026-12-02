@@ -1,0 +1,13 @@
+[workspace]
+resolver = "2"
+members = ["crates/kernel", "crates/behaviors", "crates/wasm"]
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+
+[profile.release]
+opt-level = "s"
+lto = true
+panic = "abort"
+codegen-units = 1

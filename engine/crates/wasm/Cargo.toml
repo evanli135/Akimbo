@@ -1,0 +1,12 @@
+[package]
+name = "akimbo-wasm"
+description = "extern \"C\" host API for the editor, compiled to WebAssembly."
+version.workspace = true
+edition.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+akimbo-kernel = { path = "../kernel" }
+akimbo-behaviors = { path = "../behaviors" }
