@@ -1,0 +1,6 @@
+# Local workaround: this machine's linker can't read the macOS 27 SDK stubs
+# ("tapi error: unknown architecture"). Pin native builds to the 26.5 SDK.
+# Remove once Command Line Tools are updated. Wasm builds use rust-lld and
+# don't need this.
+[env]
+SDKROOT = "/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk"
