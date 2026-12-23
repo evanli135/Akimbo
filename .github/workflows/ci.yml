@@ -82,6 +82,8 @@ jobs:
       - run: npm ci
       # Stub agents and real cargo builds: failing code never ships, contract problems
       # stay with the developer, multi-project ownership, renames (test/governance.test.ts).
+      # Ship deliberately builds offline, including in the isolated test workspaces.
+      - run: cargo fetch --locked --manifest-path ../engine/Cargo.toml
       - run: npm run test:governance
 
   package:
