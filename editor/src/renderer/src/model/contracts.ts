@@ -4,7 +4,7 @@
 // intent, and a contract made of three sections:
 //   rules        boundaries that are impossible to break (enforced by the engine)
 //   checkpoints  state that must hold at given moments (verified in simulation)
-//   goals        objectives to aim for (scored over scenarios)
+//   goals        objectives to aim for (currently unscored)
 //
 // Every contract item is generic data, `{ type, params }`. What an item
 // *means* and which widgets edit it come from the ITEM_DEFS registry below:
@@ -51,7 +51,7 @@ export interface Behavior {
   goals: ContractItem[];
   /** Derived from the lockfile (governance/brief.ts `shipStatus`), not authored. */
   status: ShipStatus;
-  /** Weighted goal score, 0..1, from the last verification. */
+  /** Legacy sample metadata. Ship does not compute goal scores. */
   score?: number;
   /** Why the last ship isn't verified (compile errors, faults, checkpoint breaks). */
   report?: string[];

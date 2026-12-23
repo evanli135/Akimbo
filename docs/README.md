@@ -2,7 +2,7 @@
 
 The manual: one page per concept. It's also built into the editor (**Docs** in the top bar), next to a class reference generated from the classes themselves. New here? Read *Getting started* and *Core concepts* in order.
 
-The big idea in one paragraph: **you don't write game code, you write contracts.** A contract says when a behavior runs, what it may touch, and what must stay true. Press **Ship** and an agent writes the Rust. The engine enforces the contract, so the code can't cheat.
+A **contract** describes when a behavior runs, what it may touch and what must stay true. **Ship** can generate Rust and test it in simulation. The kernel checks permissions during play. See [Governance](governance.md) for what the verifier covers.
 
 Every Library class is built from the same [atoms](atoms.md) you have; none can do anything yours can't ([PHILOSOPHY.md](../PHILOSOPHY.md)).
 

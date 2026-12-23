@@ -1,4 +1,5 @@
 // Akimbo Script round-trip tests. Run: npm test
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { getKind } from '../src/renderer/src/model/kinds';
@@ -199,4 +200,15 @@ test('a new rule lands with its family, not at the end', () => {
   const out = insertItem(items, item('cooldown', { seconds: 1 }));
   assert.deepEqual(out.map((x) => x.type), ['reads', 'cooldown', 'budget']);
   assert.deepEqual(insertItem(out, item('writes', { fields: ['x'] })).map((x) => x.type), ['reads', 'writes', 'cooldown', 'budget']);
+});
+
+test('the documented jump contract matches the sample project', () => {
+  const jump = project.behaviors.Player.find(b => b.name === 'Jump');
+  assert.ok(jump);
+  const expected = printBehavior(jump, 'Player');
+  for (const file of ['README.md', 'SCRIPT.md']) {
+    const text = readFileSync(new URL('../../../' + file, import.meta.url), 'utf8');
+    const block = text.match(/^(behavior Player\.Jump\n[\s\S]*?)\n```/m);
+    assert.equal(block?.[1], expected, file);
+  }
 });

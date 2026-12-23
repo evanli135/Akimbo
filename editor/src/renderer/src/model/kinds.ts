@@ -426,7 +426,6 @@ const BUILTIN_BEHAVIORS: Record<string, () => Behavior[]> = {
       checks: [item('always', { expr: 'position is within 12 of follow' })],
       goals: [item('distance_to', { max: 3, target: 'follow', scenario: 'run_right' })],
       status: 'verified',
-      score: 0.97,
     }),
   ],
   Player: () => [
@@ -440,7 +439,6 @@ const BUILTIN_BEHAVIORS: Record<string, () => Behavior[]> = {
       checks: [item('always', { expr: 'not stuck' })],
       goals: [item('time_to_speed', { min: 0.2, max: 0.4, scenario: 'run_right' }), item('reach', { target: 'Goal', scenario: 'auto', required: true })],
       status: 'verified',
-      score: 1,
     }),
     behavior('Jump', { kind: 'tick' }, {
       intent: 'Variable-height jump; release early to cut it short. Honour coyote_time after leaving a ledge and jump_buffer before landing.',
@@ -448,14 +446,12 @@ const BUILTIN_BEHAVIORS: Record<string, () => Behavior[]> = {
       checks: [item('always', { expr: 'velocity.y is at least -20' })],
       goals: [item('apex', { min: 3, max: 4, scenario: 'jump_once' }), item('airtime', { min: 0.5, max: 0.8, scenario: 'jump_once', weight: 0.5 })],
       status: 'verified',
-      score: 0.92,
     }),
     behavior('Animate', { kind: 'tick' }, {
       intent: 'Pick a clip from motion: jump while rising, fall while descending, run when moving on the ground, idle otherwise.',
       rules: [item('writes', { fields: ['animation'] })],
       checks: [item('always', { expr: 'animation is in clips' })],
       status: 'verified',
-      score: 1,
     }),
   ],
   Enemy: () => [
@@ -465,14 +461,12 @@ const BUILTIN_BEHAVIORS: Record<string, () => Behavior[]> = {
       checks: [item('always', { expr: 'position.x - spawn.x is between patrol_min and patrol_max' })],
       goals: [item('turn_time', { max: 0.1, scenario: 'wall_bounce' })],
       status: 'failing',
-      score: 0.61,
     }),
     behavior('Animate', { kind: 'tick' }, {
       intent: 'Walk while moving, idle while still.',
       rules: [item('writes', { fields: ['animation'] })],
       checks: [item('always', { expr: 'animation is in clips' })],
       status: 'verified',
-      score: 1,
     }),
   ],
   Collectible: () => [
@@ -482,7 +476,6 @@ const BUILTIN_BEHAVIORS: Record<string, () => Behavior[]> = {
       rules: [item('writes', { fields: ['collected'] }), item('emits', { events: ['Collected'] })],
       checks: [item('after', { expr: 'collected' })],
       status: 'verified',
-      score: 1,
     }),
   ],
   Goal: () => [
@@ -493,7 +486,6 @@ const BUILTIN_BEHAVIORS: Record<string, () => Behavior[]> = {
       rules: [item('emits', { events: ['StageComplete'] })],
       checks: [item('on', { event: 'StageComplete', expr: 'not require_all or all_collected' })],
       status: 'verified',
-      score: 1,
     }),
   ],
   Area: () => [

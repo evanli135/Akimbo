@@ -7,17 +7,17 @@ Akimbo runs at a fixed **60 ticks per second**. Every tick runs the same steps i
 | # | Step | What happens |
 |---|---|---|
 | 1 | **Input** | Keys become named inputs (`jump`, `left`) and `Keyboard.<input>.pressed / released / held` events |
-| 2 | **Behaviors** | Every behavior whose trigger fires runs once, reading a snapshot of the world |
+| 2 | **Behaviors** | Eligible behaviors run at most once each on a shared snapshot |
 | 3 | **Apply** | Each behavior's changes are checked against its contract and merged in. Rules are enforced here |
 | 4 | **Physics** | Moving platforms travel, then gravity, velocity and tile collisions. `grounded` and `air_time` are set |
-| 5 | **Touches** | Overlaps are worked out for the next tick's `on touching` triggers |
-| 6 | **Engine systems** | Combat, then possessions (pickups, keys, potions, weapons), then field limits |
+| 5 | **Animation and touches** | Clips advance and overlaps are worked out for the next tick's `on touching` triggers |
+| 6 | **Engine systems** | Combat, then possessions (pickups, keys, potions, weapons), then Game state, timed forms and field limits |
 | 7 | **Events** | Everything emitted this tick is queued for the next one |
 
 Two consequences worth remembering:
 
 - **Events arrive next tick.** A behavior that emits `Scored` on tick 10 wakes its listeners on tick 11. Input events are the exception: they're made in step 1 and seen the same tick.
-- **Order between behaviors doesn't matter.** Every behavior reads the same snapshot, and no two behaviors may write the same field, so it makes no difference which runs first.
+- **Behaviors read a shared snapshot.** A behavior cannot read another behavior’s proposed write during the same invocation phase. The engine applies proposals in sequence.
 
 ## A behavior's run
 
@@ -47,9 +47,9 @@ A run that looked around and returned nothing (no write, emit, spawn or despawn)
 | `runs every N s` | On a timer of its own |
 | `runs when X` | When event X was sent last tick (or by input this tick) |
 | `runs on touching K` | While this node overlaps a node whose class is K or a subclass of it |
-| `runs when the stage starts` | On the first tick only |
+| `runs when the stage starts` | On the first eligible tick, including after spawning or a start delay |
 
-Any trigger can add `, only if <condition>`. The engine checks the condition before calling the code, so the code never runs for nothing. A behavior runs at most once per tick, however many events match: all of them arrive together.
+Any trigger can add `, only if <condition>`. The engine checks the condition before calling the code, so a false condition skips the invocation. A behavior runs at most once per tick, however many events match: all of them arrive together.
 
 Timing rules only ever **hold a behavior back**. Nothing in a rule makes a behavior run.
 
@@ -70,7 +70,7 @@ Before Play starts, every contract is checked against its shipped code and again
 | `two-writers` | error | Another behavior on this node already writes that field. The first one keeps it |
 | `unknown-field` | error | A declared write can't land (`veloctiy.x`) |
 | `bad-rule` | error | A rule names a field that isn't a number, or a bound that doesn't evaluate |
-| `outdated` | warning | Only the intent, checkpoints, goals or rule numbers changed. It runs: the engine reads those from the contract |
+| `outdated` | warning | The contract hash changed but the signature still matches. Current rules apply. Goals are not scored. |
 | `unverified` | warning | The code isn't the exact code the last ship verified |
 | `dead-trigger` | warning | Nothing in this stage sends that event, or has that class to touch |
 | `unknown-read` | warning | A read names nothing in this stage |
@@ -84,9 +84,9 @@ Checkpoints are checked while the game runs:
 |---|---|
 | `when E fires, P` | At the start of the tick E is delivered |
 | `after running, P` | At the end of a tick the behavior ran in, after requests and limits landed |
-| `always P` | At the end of every tick |
+| `always P` | Before and after the behavior’s writes, then at the end of each live tick |
 
-A broken checkpoint is reported once, when it starts failing, as a fault against its behavior. Nothing is rolled back: checkpoints are evidence for Ship, rules are what the engine enforces.
+An `always` checkpoint also guards the behavior’s own writes. If it held before the proposal and fails after rates and clamps, the engine restores the entity and discards the proposal before committing events, spawns or cooldowns. End-of-tick checks report failures without rewinding the tick.
 
 ## Pause and slow motion
 

@@ -1,5 +1,5 @@
 //! The fixed 60 Hz tick: input → `on` checkpoints → behaviors → apply (rules) →
-//! `after` checkpoints → physics → animation → touches → combat → `always` checkpoints.
+//! physics → animation → touches → combat → possessions → game → limits → checkpoints.
 
 use crate::api::{Ctx, Me, Out, Shipped, DT};
 use crate::expr;
@@ -185,7 +185,6 @@ pub fn tick(world: &mut World, input: &mut InputState, view: Vec2, emitted: &mut
         // `after running` checkpoints. So a chest that ignores far-away presses can still open once.
         let acted = !p.writes.is_empty() || !p.list_edits.is_empty() || !p.emits.is_empty() || !p.spawns.is_empty() || p.despawn;
         if !acted { continue; }
-        applied.push((p.entity, p.behavior));
         let spec = world.entities[p.entity].behaviors[p.behavior].clone();
         // `always` checkpoints guard the delta: one that holds now must still hold after it lands.
         let guards: Vec<usize> = spec.checks.iter().enumerate().filter(|(_, c)| c.when == CheckWhen::Always).map(|(i, _)| i).collect();
@@ -250,6 +249,8 @@ pub fn tick(world: &mut World, input: &mut InputState, view: Vec2, emitted: &mut
                 continue;
             }
         }
+        // Only accepted proposals schedule end-of-tick postconditions.
+        applied.push((p.entity, p.behavior));
         let tick = world.tick;
         let ent = &mut world.entities[p.entity];
         if spec.cooldown > 0.0 { ent.cooldowns[p.behavior] = spec.cooldown; }

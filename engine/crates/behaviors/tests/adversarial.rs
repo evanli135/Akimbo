@@ -316,7 +316,7 @@ fn a_wall_stops_a_body_at_any_speed() {
 
 // ── 7. Verified means the checkpoints hold ──────────────────────────────────
 //
-// verify.rs plays 3–12 s scripts; code that behaves until then passes. So the
+// verify.rs plays 3–10 s scripts; code that behaves until then passes. So the
 // kernel doesn't rely on verification alone: an `always` checkpoint guards each
 // delta in play, and a change that would break one doesn't land.
 
@@ -332,9 +332,10 @@ fn reg_bomb(k: &str) -> Option<Shipped> {
 #[test]
 fn passing_verification_means_checkpoints_hold_in_play() {
     let b = r#"{ "key": "Player.Jump", "trigger": {"kind":"tick"}, "reads": [], "writes": ["velocity.y"], "emits": [],
-        "checks": [{ "when": "always", "text": "velocity.y is at least -10", "expr": { "k": "ge", "a": { "k": "name", "path": "velocity.y" }, "b": { "k": "num", "v": -10 } } }] }"#;
+        "checks": [{ "when": "always", "text": "velocity.y is at least -10", "expr": { "k": "ge", "a": { "k": "name", "path": "velocity.y" }, "b": { "k": "num", "v": -10 } } },
+                   { "when": "after", "text": "velocity.y is below 0", "expr": { "k": "lt", "a": { "k": "name", "path": "velocity.y" }, "b": { "k": "num", "v": 0 } } }] }"#;
     let mut e = engine(reg_bomb, &scene(b, "", "", false));
-    e.step(12 * 60); // the longest verification script
+    e.step(10 * 60); // the longest verification script
     assert!(faults(&e).is_empty(), "clean through verification");
     let mut lowest = f64::INFINITY;
     for _ in 0..8 * 60 {
@@ -347,5 +348,7 @@ fn passing_verification_means_checkpoints_hold_in_play() {
         f.iter().any(|f| f["kind"] == "checkpoint" && f["message"].as_str().unwrap_or("").contains("blocked")),
         "the blocked change should be reported: {f:?}"
     );
+    // A rejected jump leaves the player grounded. Its postcondition must not run.
+    assert!(!f.iter().any(|x| x["message"].as_str().unwrap_or("").contains("below 0")), "{f:?}");
     assert_eq!(f.len(), 1, "a change retried every tick is one ongoing fault, not one per tick: {f:?}");
 }

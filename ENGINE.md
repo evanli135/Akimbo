@@ -85,7 +85,7 @@ Each tick runs in this order:
    - `every N s`: a per-behavior timer
    - `enter`: once, the first tick it can run: at the start of the stage, or after its start delay, a pause, a spawn, or the wrap that brought it
 
-   A behavior whose trigger fires runs as a **pure function of a snapshot**: `(Ctx, Me) → Out`. Every behavior sees the same snapshot, so order doesn't matter (CONTRACTS.md D1 makes the write sets disjoint).
+   A behavior whose trigger fires runs as a **pure function of a snapshot**: `(Ctx, Me) → Out`. Each behavior reads the same snapshot. The kernel collects all proposals before applying them in sequence and checks for overlapping writers at load.
 3. **Apply.** Merge each `Out` into the world. The rules are enforced here:
    - **writes:** writing an undeclared field is a scope violation. That behavior's whole delta is dropped and the fault is reported.
    - **clamps** (Range, Minimum, Maximum): values are clamped. Bounds are `Expr` trees (`min_expr`/`max_expr`) evaluated on the entity; plain text like `-max_speed` is also accepted. An empty bound is open on that side (`keeps health no lower than 0` has no max).
@@ -97,8 +97,9 @@ Each tick runs in this order:
    - Rules are only ever limits: nothing in a contract makes a behavior run. How often it runs is its trigger.
    - **emits:** emitting an undeclared event is a scope violation.
 4. **Kernel physics** (Bodies only): move platforms along their paths (see "Moving platforms"), then apply gravity (`stage.gravity × gravity_scale`, capped at terminal velocity), integrate velocity per axis against solid tiles and platform decks, then set `grounded` and `air_time`. The kernel owns `position` and `grounded` (D6).
-5. **Touches.** Compute AABB overlaps for the next tick's `touch` triggers.
-6. **Events.** Queue emitted events for the next tick and expose them to the host.
+5. **Animation and contacts.** Pick clips, advance clocks and compute AABB overlaps for combat now and touch triggers next tick.
+6. **Systems.** Resolve combat, possessions, Game state and expiring forms. Reapply field limits.
+7. **Checkpoints.** Evaluate postconditions for accepted actions and check invariants. Events emitted during the tick are available to the host and queued for listeners.
 
 ### Checkpoints (verified live)
 
@@ -108,10 +109,10 @@ A behavior's checkpoints are conditions written in Akimbo Script (SCRIPT.md). Th
 |---|---|
 | `when <Event> fires, P` | at the start of a tick in which the event is delivered, on the state it arrives in |
 | `after running, P` | at the end of a tick that behavior ran in, so what it asked for (a `Change`, a `Wrap`) has landed and field limits have been applied |
-| `always P` | at the end of every tick |
+| `always P` | Before and after the behavior’s writes, then at the end of each live tick |
 
 - **Remembered values.** `before running, remember prev_health as health` notes a value just before the behavior's delta lands (scene: `remembers: [{ name, expr, expr_expr }]`). Its `after running` checkpoints read it by name: `after running, health is prev_health + 1 or health is max_hp`. Only `after running` checkpoints can use it.
-- **Verified, not enforced.** Nothing is rolled back when one breaks; it's reported as a fault of kind `checkpoint` against its behavior. (Rules are what the engine enforces.)
+- An `always` checkpoint also guards the behavior’s own writes. If it held before the proposal and fails after rates and clamps, the engine restores the entity and discards the proposal before committing events, spawns or cooldowns. End-of-tick checks report failures without rewinding the tick.
 - **Edge-triggered.** A report is made when a checkpoint *starts* failing, not on every tick it stays broken.
 - **Only running behaviors are checked.** Unshipped, stale or switched-off behaviors are skipped.
 

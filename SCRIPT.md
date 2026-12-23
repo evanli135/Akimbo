@@ -4,18 +4,17 @@ Akimbo Script is plain-English text for a node's contracts. It's a **view of the
 
 - every sentence is one row in the Inspector, and every row prints as one sentence;
 - there are no variables, loops or functions to define;
-- editing the text updates the rows, and editing the rows updates the text.
+- edit rows or enter individual sentences in the Inspector. The class Script view is a read-only rendering of those edits.
 
 ```
 behavior Player.Jump
   runs every tick
   reads Keyboard.jump
   writes velocity.y
-  when Keyboard.jump.pressed fires, grounded or air_time is below coyote_time
   always velocity.y is at least -20
   goal in jump_once: jumps between 3 and 4 tiles high
   goal in jump_once: stays airborne between 0.5 s and 0.8 s, weight 0.5
-  intent: Variable-height jump; release early to cut it short.
+  intent: Variable-height jump; release early to cut it short. Honour coyote_time after leaving a ledge and jump_buffer before landing.
 ```
 
 Code: `editor/src/renderer/src/model/script/`. `expr.ts` handles conditions, `contract.ts` handles sentences. Tests: `cd editor && npm test`.

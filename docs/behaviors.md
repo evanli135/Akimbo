@@ -9,7 +9,7 @@ behavior Slime.Crit
   intent: A hit on the head takes crit_bonus extra health from this slime.
 ```
 
-Every line is one row in the Inspector's **Behaviors** tab, and every row prints as one line. Edit either. The grammar is in [SCRIPT.md](../SCRIPT.md).
+Edit the contract in **Behaviors**. The read-only Script view prints its sentences. The grammar is in [SCRIPT.md](../SCRIPT.md).
 
 ## Parts of a contract
 
@@ -17,7 +17,7 @@ Every line is one row in the Inspector's **Behaviors** tab, and every row prints
 |---|---|---|
 | **Trigger** | When does it run? | Yes, by the engine |
 | **Rules** | What can it touch, and how far? | Yes, by the engine. Code can't break them |
-| **Checkpoints** | What must be true? | Checked live; a break sends the code back to its agent |
+| **Checkpoints** | What must be true? | Checked in Play and during Ship. Ship can request a repair. |
 | **Goals** | What should it feel like? | Guides the agent (not scored yet) |
 | **Intent** | Plain-English purpose | Guides the agent only |
 
@@ -55,7 +55,7 @@ Rules are only **limits**. Nothing in a rule makes a behavior run; that's the tr
 |---|---|
 | **Not shipped** | No code yet, or the contract changed since |
 | **Shipping** | An agent is on it |
-| **Verified** | Built, ran clean, checkpoints held, for *this exact* contract |
+| **Verified** | Built and passed the checks that ran for this contract. Check the Ship report for unexercised behaviors. |
 | **Failing** | Shipped but faulted or broke a checkpoint; see its report |
 
 Changing a rule's numbers takes effect immediately (the engine reads rules from the contract). Changing what it reads, writes, emits or triggers on needs a re-ship.

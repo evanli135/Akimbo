@@ -266,14 +266,6 @@ function BehaviorCard({
             <span>
               <Icon name="goalTarget" size={16} /> {b.goals.length}
             </span>
-            {b.score !== undefined && b.goals.length > 0 && (
-              <div className="score">
-                <div className="score-bar">
-                  <div className="score-fill" style={{ width: `${b.score * 100}%` }} />
-                </div>
-                <span className="mono">{b.score.toFixed(2)}</span>
-              </div>
-            )}
           </div>
         </div>
       )}
