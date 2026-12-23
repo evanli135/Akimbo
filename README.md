@@ -27,9 +27,9 @@ For custom mechanics, describe a behavior in a **contract**. Akimbo can ask Clau
 | --- | --- | --- |
 | macOS · Apple silicon | [Disk image](https://github.com/evanli135/Akimbo/releases/download/v0.1.0/Akimbo-0.1.0-arm64.dmg) | Open the DMG and drag Akimbo into Applications. |
 | Windows · x64 | [Installer](https://github.com/evanli135/Akimbo/releases/download/v0.1.0/Akimbo-0.1.0-x64.exe) | Run the installer, then open Akimbo from Start. |
-| Linux · x64 | [AppImage](https://github.com/evanli135/Akimbo/releases/download/v0.1.0/Akimbo-0.1.0-x64.AppImage) | Mark the file executable in Properties, then open it. |
+| Linux · x64 | [AppImage](https://github.com/evanli135/Akimbo/releases/download/v0.1.0/Akimbo-0.1.0-x86_64.AppImage) | Mark the file executable in Properties, then open it. |
 
-These early builds are unsigned. Your system may warn about an unverified publisher or block launch. The packaged editor includes the engine for editing and play. Building new Rust behaviors requires a Rust toolchain.
+Windows and Linux builds are unsigned. The Mac app has an ad hoc signature for integrity only, without Developer ID signing or notarization. Your system may warn about an unverified publisher or block launch. The packaged editor includes the engine for editing and play. Building new Rust behaviors requires a Rust toolchain.
 
 ### Run from source
 
