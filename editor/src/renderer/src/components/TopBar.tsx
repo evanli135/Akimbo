@@ -1,9 +1,14 @@
 import { Icon } from './icons';
+import { Logo } from './Logo';
 import { menuOrigin, openMenu } from './ContextMenu';
 import { openAppearance } from './Appearance';
+import { SaveSwitcher } from './SaveSwitcher';
+import { THEME_INFO, useShade, useTheme } from '../theme';
+import { requestUi } from './actions';
 import { useEffect, useRef, useState, type Dispatch } from 'react';
 import type { EditorAction, EditorState } from '../model/store';
 import type { Stage } from '../model/types';
+import { ProjectSwitch } from './ProjectSwitch';
 
 /**
  * Stage tabs: as many as you like. The strip scrolls sideways (mouse wheel works)
@@ -124,6 +129,9 @@ function StageTabs({ stages, active, dispatch }: { stages: Stage[]; active: stri
 
 export function TopBar({ state, dispatch, agents, onShip }: { state: EditorState; dispatch: Dispatch<EditorAction>; agents: number; onShip: () => void }) {
   const stages = state.project.stages;
+  const [theme, setTheme] = useTheme();
+  const [shade, setShade] = useShade();
+  const info = THEME_INFO.find((t) => t.id === theme) ?? THEME_INFO[0];
   let shipping = 0;
   let failing = 0;
   for (const list of Object.values(state.project.behaviors))
@@ -137,32 +145,60 @@ export function TopBar({ state, dispatch, agents, onShip }: { state: EditorState
     <header className="topbar">
       <div className="topbar-left">
         <div className="brand">
-          <div className="brand-mark">
-            <Icon name="brand" size={16} />
-          </div>
+          <Logo />
           <span className="brand-name">Akimbo</span>
         </div>
-        <button className="project-switch">
-          <span>{state.project.name}</span>
-          <Icon name="chevronDown" size={12} />
-        </button>
+        <ProjectSwitch state={state} dispatch={dispatch} />
         <StageTabs stages={stages} active={state.stageId} dispatch={dispatch} />
       </div>
 
 
-      <div className="transport">
-        <button className={`transport-btn play ${state.play === 'running' ? 'active' : ''}`} title={state.play === 'running' ? 'Pause' : 'Play stage'} onClick={() => dispatch({ type: 'togglePlay' })}>
+      <div className="transport" role="group" aria-label="Stage playback">
+        <button className={`transport-btn play ${state.play === 'running' ? 'active' : ''}`} aria-label={state.play === 'running' ? 'Pause' : 'Play stage'} title={state.play === 'running' ? 'Pause' : 'Play stage'} onClick={() => dispatch({ type: 'togglePlay' })}>
           {state.play === 'running' ? <Icon name="pause" size={20} /> : <Icon name="play" size={20} />}
         </button>
-        <button className="transport-btn" title="Step one tick" disabled={state.play === 'running'} onClick={() => dispatch({ type: 'stepTick' })}>
+        <button className="transport-btn" aria-label="Step one tick" title="Step one tick" disabled={state.play === 'running'} onClick={() => dispatch({ type: 'stepTick' })}>
           <Icon name="step" size={20} />
         </button>
-        <button className="transport-btn" title="Stop" disabled={state.play === 'stopped'} onClick={() => dispatch({ type: 'stopPlay' })}>
+        <button className="transport-btn" aria-label="Stop" title="Stop" disabled={state.play === 'stopped'} onClick={() => dispatch({ type: 'stopPlay' })}>
           <Icon name="stop" size={20} />
         </button>
+        <SaveSwitcher state={state} dispatch={dispatch} />
       </div>
 
       <div className="topbar-right">
+        <button className="btn guide-btn" title="Guide: how to build a game in Akimbo (F1)" onClick={() => requestUi('guide')}>
+          <Icon name="scroll" size={16} />
+          Guide
+        </button>
+        <button className="btn guide-btn" title="Docs: the manual and a reference for every class (⇧F1)" onClick={() => requestUi('docs')}>
+          <Icon name="library" size={16} />
+          Docs
+        </button>
+        <button
+          className="btn theme-pick"
+          title="Visual mode"
+          onClick={(e) =>
+            openMenu(e, [
+              { heading: 'Visual mode' },
+              ...THEME_INFO.map((t) => ({ label: `${t.label} · ${shade === 'dark' ? t.dark : t.light}`, checked: t.id === theme, onSelect: () => setTheme(t.id) })),
+              'sep',
+              { label: 'Light', icon: 'sun', checked: shade === 'light', onSelect: () => setShade('light') },
+              { label: 'Dark', icon: 'moon', checked: shade === 'dark', onSelect: () => setShade('dark') },
+            ])
+          }
+        >
+          <span>{info.short}</span>
+          <Icon name="chevronDown" size={12} />
+        </button>
+        <button
+          className="icon-btn shade-btn"
+          title={`${shade === 'dark' ? info.light : info.dark}: ${shade === 'dark' ? 'light' : 'dark'} ${info.label}`}
+          aria-pressed={shade === 'dark'}
+          onClick={() => setShade(shade === 'dark' ? 'light' : 'dark')}
+        >
+          <Icon name={shade === 'dark' ? 'sun' : 'moon'} size={16} />
+        </button>
         <button className="agent-pill" title="Agent activity: open the Ship panel" onClick={onShip}>
           <Icon name="agent" size={20} />
           <span>{agents > 0 ? `${agents} agent${agents === 1 ? '' : 's'} at work` : shipping > 0 ? `${shipping} shipping` : 'Agents idle'}</span>

@@ -14,7 +14,7 @@ fn scene(player_behaviors: &str, extra: &str) -> String {
   "entities": [
     {{ "id": "ground", "name": "Ground", "chain": ["Tilemap","Node2D"], "fields": {{ "position": [0,0] }}, "tiles": {{ "cells": "{GROUND}", "layer": "Solid", "collides": true, "style": "meadow" }} }},
     {{ "id": "p", "name": "Player", "chain": ["Player","Body","Node2D"], "sprite": "player",
-       "fields": {{ "position": [5, 4], "velocity": [0,0], "size": [0.8, 1], "gravity_scale": 1, "max_speed": 8, "acceleration": 60, "air_control": 0.7, "jump_height": 3.5, "coyote_time": 0.1, "jump_buffer": 0.1, "health": 3, "animation": "idle",
+       "fields": {{ "collects": true, "bumps_blocks": true, "breaks_blocks": true, "uses_lives": true, "attack_input": "attack", "jump_input": "jump", "position": [5, 4], "velocity": [0,0], "size": [0.8, 1], "gravity_scale": 1, "max_speed": 8, "acceleration": 60, "air_control": 0.7, "jump_height": 3.5, "coyote_time": 0.1, "jump_buffer": 0.1, "health": 3, "animation": "idle",
                    "team": "Player", "stomp_damage": 1, "stomp_bounce": 2, "invincible_time": 1, "knockback": 6, "on_death": "Restart stage",
                    "attack_damage": 1, "attack_range": 1.2, "attack_cooldown": 0.35 }},
        "behaviors": [{player_behaviors}] }}
@@ -104,11 +104,11 @@ fn undeclared_write_is_a_local_fault() {
 
 #[test]
 fn unshipped_behaviors_are_reported() {
-    let hop = r#"{ "key": "Slime.Hop", "trigger": {"kind":"tick"}, "reads": [], "writes": ["velocity.y"], "emits": [] }"#;
+    let hop = r#"{ "key": "Slime.NeverShipped", "trigger": {"kind":"tick"}, "reads": [], "writes": ["velocity.y"], "emits": [] }"#;
     let mut e = engine(&scene(hop, ""));
     e.step(1);
     let snap: Value = serde_json::from_str(&e.snapshot()).unwrap();
-    assert_eq!(snap["unimplemented"][0], "Slime.Hop");
+    assert_eq!(snap["unimplemented"][0], "Slime.NeverShipped");
 }
 
 #[test]
@@ -305,10 +305,10 @@ fn unreachable_triggers_and_reads_are_warnings() {
 
 #[test]
 fn unshipped_is_known_at_load() {
-    let hop = r#"{ "key": "Slime.Hop", "trigger": {"kind":"tick"}, "reads": [], "writes": ["velocity.y"], "emits": [] }"#;
+    let hop = r#"{ "key": "Slime.NeverShipped", "trigger": {"kind":"tick"}, "reads": [], "writes": ["velocity.y"], "emits": [] }"#;
     let e = engine(&scene(hop, ""));
     let snap: Value = serde_json::from_str(&e.snapshot()).unwrap();
-    assert_eq!(snap["unimplemented"][0], "Slime.Hop", "before the first tick");
+    assert_eq!(snap["unimplemented"][0], "Slime.NeverShipped", "before the first tick");
 }
 
 // ── Conditions and checkpoints ───────────────────────────────────────────────

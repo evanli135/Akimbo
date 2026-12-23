@@ -60,6 +60,18 @@ export interface Deps {
 }
 
 /** Why `now` no longer matches what a behavior was shipped against (empty = nothing it relies on changed). */
+/**
+ * What a project's code was verified against: its own record, else (older locks, or a single
+ * project) the shared one. A project that has never shipped a behavior other projects ship
+ * has nothing to compare: its ship verifies the code in its own stages anyway.
+ */
+export function depsFor(e: LockEntry, project?: string): Deps | undefined {
+  if (project && e.depsByProject) return e.depsByProject[project];
+  // An older entry several projects share: its one record is whichever shipped last's.
+  if (project && (e.projects?.length ?? 0) > 1) return undefined;
+  return e.deps;
+}
+
 export function depsChanges(was: Deps | undefined, now: Deps): string[] {
   if (!was) return []; // shipped before dependencies were recorded: the next ship records them
   const out: string[] = [];
@@ -93,6 +105,8 @@ export interface NodeBrief {
   behaviors: BehaviorBrief[];
   /** Events its behaviors trigger on or emit, and the ones it declares. */
   events?: EventBrief[];
+  /** When a behavior reads `Tiles`: block classes with fields of their own, readable through `ctx.block_at`. */
+  blocks?: { kind: string; extends?: string; fields: FieldBrief[] }[];
 }
 
 export interface ShipRequest {
@@ -101,6 +115,12 @@ export interface ShipRequest {
   scenes: { stage: string; json: string }[];
   /** Registered animation clips (`player@run`), so `animation is in clips` checks verify headlessly. */
   clips: string[];
+  /**
+   * Which project is shipping (its id). The behaviors crate is shared by every project,
+   * so a ship only retires behaviors this project owned; other projects' code stays.
+   * Absent: the request owns the whole crate (older callers, tests).
+   */
+  project?: string;
 }
 
 // ── Plan ─────────────────────────────────────────────────────────────────────
@@ -148,14 +168,18 @@ export interface BehaviorResult {
   status: BehaviorStatus;
   /** Why it isn't verified (compile errors, faults, checkpoint breaks). */
   report: string[];
+  /** Verified, but no verification script made it run: it compiled and nothing more was tested. */
+  unexercised?: boolean;
 }
 
 export interface ShipResult {
   ok: boolean;
-  agent: 'claude' | 'stub';
+  agent: 'claude' | 'stub' | 'hand';
   behaviors: BehaviorResult[];
   rounds: number;
   tokens: { input: number; output: number };
+  /** The same tokens split by model, since agents start on Sonnet and may escalate to Opus. */
+  tokensByModel?: Record<string, { input: number; output: number }>;
   error?: string;
 }
 
@@ -178,17 +202,36 @@ export interface LockEntry {
   code?: string;
   /** What the code relied on when it was verified (absent in entries shipped before it was recorded). */
   deps?: Deps;
+  /**
+   * The same, per project. A behavior key is shared by every project that ships it, and each
+   * project has its own classes (one adds `max_health` to Player, another doesn't), so each
+   * compares against what *it* had when the code was verified.
+   */
+  depsByProject?: Record<string, Deps>;
+  /** Projects (ids) that ship this behavior. Absent in older locks: then whichever project ships next owns it. */
+  projects?: string[];
+  /**
+   * The last ship that failed, while everything above is still the last *verified* version
+   * (its code is what the engine runs): the contract it tried, and why it failed.
+   */
+  attempt?: { hash: string; report: string[]; at: string };
+}
+
+/** Does this lock entry belong to some project other than `project` (so its ship must leave it alone)? */
+export function ownedElsewhere(e: LockEntry, project: string | undefined): boolean {
+  return !!project && !!e.projects?.some((p) => p !== project);
 }
 
 /**
  * A lock entry a behavior can take over when its class was renamed: same
  * behavior name, same contract, verified, and its old class no longer has it.
  */
-export function movedFrom(lock: Lock, key: string, contract: string, stillThere: (key: string) => boolean): string | undefined {
+export function movedFrom(lock: Lock, key: string, contract: string, stillThere: (key: string) => boolean, project?: string): string | undefined {
   const name = key.slice(key.indexOf('.') + 1);
   return Object.keys(lock.behaviors).find((k) => {
     const e = lock.behaviors[k];
-    return k !== key && k.slice(k.indexOf('.') + 1) === name && e.hash === contract && e.status === 'verified' && !stillThere(k);
+    // Only code this project owns can move: another project's identical behavior isn't a rename.
+    return k !== key && k.slice(k.indexOf('.') + 1) === name && e.hash === contract && e.status === 'verified' && !stillThere(k) && !ownedElsewhere(e, project);
   });
 }
 

@@ -1,7 +1,8 @@
 // Typed wrapper over the engine's raw wasm exports (ENGINE.md, "Host API").
 
 import wasmUrl from './akimbo.wasm?url';
-import { rasterizeAll } from './sprites';
+import { rasterizeAll, rasterizeProject } from './sprites';
+import type { ProjectArt } from '../model/art';
 
 /** Host interface version this editor speaks (kernel `host::API_VERSION`). */
 export const ENGINE_API = 4;
@@ -39,6 +40,9 @@ export interface SnapshotEntity {
   animation?: string;
   /** Every field's live value (long text left out). */
   fields?: Record<string, unknown>;
+  /** While wrapped (ENGINE.md, "Wrapping"): the class it is now, and its wraps, innermost first (`left` null = until unwrapped). */
+  class?: string;
+  wraps?: { class: string; left: number | null }[];
 }
 
 export interface Snapshot {
@@ -50,7 +54,7 @@ export interface Snapshot {
   view: { center: [number, number]; zoom: number; scale: number; origin: [number, number]; frame: [number, number] };
   entities: SnapshotEntity[];
   /** `scope`: an undeclared read/write/emit (delta dropped). `checkpoint`: a condition broke (reported only). */
-  faults: { kind: 'scope' | 'checkpoint'; entity: string; behavior: string; message: string; tick: number }[];
+  faults: { kind: 'scope' | 'checkpoint' | 'request'; entity: string; behavior: string; message: string; tick: number }[];
   unimplemented: string[];
   diagnostics: Diagnostic[];
 }
@@ -85,8 +89,9 @@ export class AkimboEngine {
     for (const c of art.clips) this.registerClip(c.name, c.fps, c.frames, c.loop);
   }
 
-  static async load(url: string = wasmUrl): Promise<AkimboEngine> {
-    const bytes = await fetch(url, { cache: 'no-store' }).then((r) => r.arrayBuffer());
+  /** From a URL (the bundled build), or from bytes (the installed app's own build after a ship). */
+  static async load(from: string | BufferSource = wasmUrl): Promise<AkimboEngine> {
+    const bytes = typeof from === 'string' ? await fetch(from, { cache: 'no-store' }).then((r) => r.arrayBuffer()) : from;
     const { instance } = await WebAssembly.instantiate(bytes, {});
     const ex = instance.exports as unknown as Exports;
     // Handshake: never drive an engine built for a different host interface.
@@ -118,6 +123,17 @@ export class AkimboEngine {
   registerSprite(name: string, w: number, h: number, rgba: Uint8Array): void {
     const n = enc.encode(name);
     this.withBytes(n, (np, nl) => this.withBytes(rgba, (rp) => this.ex.q_register_sprite(np, nl, w, h, rp)));
+  }
+
+  private artSent: ProjectArt | undefined;
+
+  /** Hand the engine the project's own sprite sheets (only when they changed). Call before loading a scene. */
+  syncArt(art: ProjectArt | undefined): void {
+    if (!art || art === this.artSent) return;
+    this.artSent = art;
+    const r = rasterizeProject(art);
+    for (const s of r.sprites) this.registerSprite(s.name, s.w, s.h, s.rgba);
+    for (const c of r.clips) this.registerClip(c.name, c.fps, c.frames, c.loop);
   }
 
   registerClip(name: string, fps: number, frames: number, loop: boolean): void {
@@ -173,7 +189,32 @@ const swapListeners = new Set<(e: AkimboEngine) => void>();
 
 /** The shared engine instance (loaded once, replaced when a new build arrives). */
 export function engine(): Promise<AkimboEngine> {
-  return (ready ??= AkimboEngine.load());
+  return (ready ??= userBuild().then((bytes) => (bytes ? AkimboEngine.load(bytes).catch(() => AkimboEngine.load()) : AkimboEngine.load())));
+}
+
+/** The installed app's own engine build, if a ship made one (main/governance: gov:wasm). */
+function userBuild(): Promise<Uint8Array | null> {
+  const g = (window as unknown as { akimbo?: { governance?: { wasm?: () => Promise<Uint8Array | null> } } }).akimbo?.governance;
+  return g?.wasm ? g.wasm().catch(() => null) : Promise.resolve(null);
+}
+
+// The installed app has no dev server: after a ship the main process rebuilds the engine and
+// says so; swap it in place, as the dev server's hot reload does.
+{
+  const g = (window as unknown as { akimbo?: { governance?: { onEngineBuilt?: (cb: () => void) => void } } }).akimbo?.governance;
+  g?.onEngineBuilt?.(() => {
+    void userBuild().then((bytes) => {
+      if (!bytes) return;
+      const next = AkimboEngine.load(bytes);
+      next.then(
+        (e) => {
+          ready = next;
+          swapListeners.forEach((cb) => cb(e));
+        },
+        () => undefined, // a build the editor can't drive: keep the running engine
+      );
+    });
+  });
 }
 
 /** Called with the new engine whenever a rebuilt wasm replaces the running one. */

@@ -4,7 +4,7 @@
 //!   runs every tick
 //!   reads follow
 //!   writes position
-//!   uses at most 2000 ops per tick
+//!   uses at most 2000 operations each run
 //!   always position is within 12 of follow
 //!   goal in run_right: stays within 3 tiles of follow
 //!   intent: Follow the target inside the deadzone, leading in proportion to its speed. Hold still vertically during jumps; re-centre on landing.

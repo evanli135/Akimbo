@@ -129,3 +129,74 @@ test('typed sentences become contract items', () => {
   assert.ok('error' in bad && bad.hint === 'keeps {field} between {min} and {max}', JSON.stringify(bad));
   assert.ok('error' in parseSentence('always velocity.y >= -20', 'rule'), 'a checkpoint is not a rule');
 });
+
+// ── The rule set (contracts.ts): every rule is a limit, in four families ─────
+
+import { item, itemDefs, insertItem, RULE_GROUPS, behavior as makeBehavior } from '../src/renderer/src/model/contracts';
+import { parseSentence } from '../src/renderer/src/model/script/contract';
+
+test('every rule belongs to a family, and families list in order', () => {
+  const rules = itemDefs('rule');
+  assert.deepEqual(rules.filter((d) => !d.group).map((d) => d.type), []);
+  const order = rules.map((d) => RULE_GROUPS.indexOf(d.group as (typeof RULE_GROUPS)[number]));
+  assert.deepEqual(order, [...order].sort((a, b) => a - b), 'the registry lists each family together, in RULE_GROUPS order');
+});
+
+test('every rule prints and parses back, with singular and plural units', () => {
+  const b = makeBehavior('Open', { kind: 'event', event: 'Keyboard.interact.pressed' }, {
+    rules: [
+      item('writes', { fields: ['velocity.x'] }),
+      item('spawns', { classes: ['Coin'], max: 3 }),
+      item('cooldown', { seconds: 0.5 }),
+      item('delay', { seconds: 1 }),
+      item('limit', { times: 1 }),
+      item('unpausable'),
+      item('clamp', { field: 'velocity.x', min: '-speed', max: 'speed' }),
+      item('floor', { field: 'velocity.x', min: '-speed' }),
+      item('ceiling', { field: 'velocity.x', max: 'speed' }),
+      item('rate', { field: 'velocity.x', amount: '20' }),
+      item('budget', { ops: 300 }),
+    ],
+  });
+  const src = printBehavior(b, 'Slime');
+  for (const line of [
+    'waits at least 0.5 s between runs',
+    'waits 1 s after appearing before it first runs',
+    'runs at most 1 time',
+    'keeps velocity.x no lower than -speed',
+    'keeps velocity.x no higher than speed',
+    'changes velocity.x by at most 20 per second',
+    'uses at most 300 operations each run',
+  ])
+    assert.ok(src.includes(line), `missing \`${line}\` in\n${src}`);
+  const back = parseBehavior(src);
+  assert.deepEqual(back.issues, []);
+  assert.deepEqual(strip(back.behavior).rules, strip(b).rules);
+  assert.equal(back.behavior.trigger.kind, 'event', '`runs at most 1 time` is a rule, not the trigger');
+  b.rules.find((r) => r.type === 'limit')!.params.times = 3;
+  assert.ok(printBehavior(b).includes('runs at most 3 times'));
+});
+
+test('older wordings still parse into the same rules', () => {
+  const r = (s: string) => {
+    const x = parseSentence(s, 'rule');
+    assert.ok('item' in x, `${s}: ${'error' in x ? x.error : ''}`);
+    return x.item;
+  };
+  assert.equal(r('runs at most once every 2 s').type, 'cooldown');
+  assert.equal(r('uses at most 500 ops per tick').params.ops, 500);
+  assert.equal(r('spawns Arrow up to 6 at a time').params.max, 6);
+  assert.equal(r('runs at most once').params.times, 1);
+});
+
+test('asking a rule to make something happen explains what to use instead', () => {
+  const x = parseSentence('runs at least once every 2 s', 'rule');
+  assert.ok('error' in x && /trigger/.test(x.error) && x.hint === 'runs every 0.5 s', JSON.stringify(x));
+});
+
+test('a new rule lands with its family, not at the end', () => {
+  const items = [item('reads', { targets: ['Player'] }), item('budget', { ops: 100 })];
+  const out = insertItem(items, item('cooldown', { seconds: 1 }));
+  assert.deepEqual(out.map((x) => x.type), ['reads', 'cooldown', 'budget']);
+  assert.deepEqual(insertItem(out, item('writes', { fields: ['x'] })).map((x) => x.type), ['reads', 'writes', 'cooldown', 'budget']);
+});

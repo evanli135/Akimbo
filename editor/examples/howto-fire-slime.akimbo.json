@@ -1,0 +1,1363 @@
+{
+  "name": "How-to: Fire Slime",
+  "version": 6,
+  "registered": [
+    "Node2D",
+    "Stage",
+    "Camera",
+    "Tilemap",
+    "Sprite",
+    "Body",
+    "Player",
+    "Enemy",
+    "Collectible",
+    "Goal",
+    "Area",
+    "Keyboard",
+    "Mouse",
+    "Projectile"
+  ],
+  "classes": [
+    {
+      "kind": "Slime",
+      "extends": "Enemy",
+      "description": "A slow, bouncy enemy. Most stages use a few."
+    },
+    {
+      "kind": "Coin",
+      "extends": "Collectible",
+      "description": "The standard pickup, worth 1."
+    },
+    {
+      "kind": "CinderSlime",
+      "extends": "Slime",
+      "sprite": "cinder_slime",
+      "description": "A molten slime crowned with flame. Dies in a lava eruption."
+    },
+    {
+      "kind": "RimeSlime",
+      "extends": "Slime",
+      "sprite": "rime_slime",
+      "description": "A frozen slime. Shatters into a star of ice when it dies."
+    },
+    {
+      "kind": "BlightSlime",
+      "extends": "Slime",
+      "sprite": "blight_slime",
+      "description": "A toxic slime. Pops like a bubble and leaves drifting spores."
+    },
+    {
+      "kind": "SlimeRegent",
+      "extends": "Slime",
+      "sprite": "slime_regent",
+      "description": "The crowned ruler of the slimes. Goes out in a blast of gold and confetti."
+    },
+    {
+      "kind": "DeathBurst",
+      "extends": "Node2D",
+      "description": "A one-shot effect: plays its `death` clip where it appears, then goes away. Subclasses pick the art.",
+      "fields": [
+        {
+          "key": "burst_time",
+          "label": "Burst Time",
+          "type": "float",
+          "default": 0.6,
+          "unit": "s",
+          "min": 0.1,
+          "max": 10,
+          "step": 0.05,
+          "hint": "How long the clip plays before the effect goes away.",
+          "group": "Burst"
+        }
+      ]
+    },
+    {
+      "kind": "SlimeDeath",
+      "extends": "DeathBurst",
+      "sprite": "slime_death",
+      "description": "Green goo and candy-bright droplets."
+    },
+    {
+      "kind": "CinderDeath",
+      "extends": "DeathBurst",
+      "sprite": "cinder_death",
+      "description": "A lava eruption with rising embers."
+    },
+    {
+      "kind": "RimeDeath",
+      "extends": "DeathBurst",
+      "sprite": "rime_death",
+      "description": "A shattering star of ice."
+    },
+    {
+      "kind": "BlightDeath",
+      "extends": "DeathBurst",
+      "sprite": "blight_death",
+      "description": "A popping bubble and drifting spores."
+    },
+    {
+      "kind": "RegentDeath",
+      "extends": "DeathBurst",
+      "sprite": "regent_death",
+      "description": "A royal blast of gold and confetti."
+    },
+    {
+      "kind": "DeathFx",
+      "extends": "Node2D",
+      "description": "Listens for deaths and plays each slime kind's death effect where it fell. One per stage."
+    },
+    {
+      "kind": "Ember",
+      "extends": "Projectile",
+      "description": "A custom Projectile.",
+      "sprite": "fireball"
+    },
+    {
+      "kind": "FireSlime",
+      "extends": "Enemy",
+      "description": "A custom Enemy.",
+      "sprite": "cinder_slime"
+    }
+  ],
+  "behaviors": {
+    "Camera": [
+      {
+        "id": "bmx6up1v61w",
+        "name": "Track",
+        "trigger": {
+          "kind": "tick"
+        },
+        "intent": "Follow the target inside the deadzone, leading in proportion to its speed. Hold still vertically during jumps; re-centre on landing.",
+        "rules": [
+          {
+            "id": "imx6up1v61r",
+            "type": "reads",
+            "params": {
+              "targets": [
+                "follow"
+              ]
+            }
+          },
+          {
+            "id": "imx6up1v61s",
+            "type": "writes",
+            "params": {
+              "fields": [
+                "position"
+              ]
+            }
+          },
+          {
+            "id": "imx6up1v61t",
+            "type": "budget",
+            "params": {
+              "ops": 2000
+            }
+          }
+        ],
+        "checks": [
+          {
+            "id": "imx6up1v61u",
+            "type": "always",
+            "params": {
+              "expr": "position is within 12 of follow"
+            }
+          }
+        ],
+        "goals": [
+          {
+            "id": "imx6up1v61v",
+            "type": "distance_to",
+            "params": {
+              "max": 3,
+              "target": "follow",
+              "scenario": "run_right",
+              "weight": 1,
+              "required": false
+            }
+          }
+        ],
+        "status": "verified",
+        "score": 0.97
+      }
+    ],
+    "Player": [
+      {
+        "id": "bmx6up1v623",
+        "name": "Move",
+        "trigger": {
+          "kind": "tick"
+        },
+        "intent": "Run left/right from input; accelerate and decelerate smoothly.",
+        "rules": [
+          {
+            "id": "imx6up1v61x",
+            "type": "reads",
+            "params": {
+              "targets": [
+                "Keyboard.left",
+                "Keyboard.right"
+              ]
+            }
+          },
+          {
+            "id": "imx6up1v61y",
+            "type": "writes",
+            "params": {
+              "fields": [
+                "velocity.x"
+              ]
+            }
+          },
+          {
+            "id": "imx6up1v61z",
+            "type": "clamp",
+            "params": {
+              "field": "velocity.x",
+              "min": "-max_speed",
+              "max": "max_speed"
+            }
+          }
+        ],
+        "checks": [
+          {
+            "id": "imx6up1v620",
+            "type": "always",
+            "params": {
+              "expr": "not stuck"
+            }
+          }
+        ],
+        "goals": [
+          {
+            "id": "imx6up1v621",
+            "type": "time_to_speed",
+            "params": {
+              "min": 0.2,
+              "max": 0.4,
+              "scenario": "run_right",
+              "weight": 1,
+              "required": false
+            }
+          },
+          {
+            "id": "imx6up1v622",
+            "type": "reach",
+            "params": {
+              "target": "Goal",
+              "scenario": "auto",
+              "weight": 1,
+              "required": true
+            }
+          }
+        ],
+        "status": "verified",
+        "score": 1
+      },
+      {
+        "id": "bmx6up1v629",
+        "name": "Jump",
+        "trigger": {
+          "kind": "tick"
+        },
+        "intent": "Variable-height jump; release early to cut it short. Honour coyote_time after leaving a ledge and jump_buffer before landing.",
+        "rules": [
+          {
+            "id": "imx6up1v624",
+            "type": "reads",
+            "params": {
+              "targets": [
+                "Keyboard.jump"
+              ]
+            }
+          },
+          {
+            "id": "imx6up1v625",
+            "type": "writes",
+            "params": {
+              "fields": [
+                "velocity.y"
+              ]
+            }
+          }
+        ],
+        "checks": [
+          {
+            "id": "imx6up1v626",
+            "type": "always",
+            "params": {
+              "expr": "velocity.y is at least -20"
+            }
+          }
+        ],
+        "goals": [
+          {
+            "id": "imx6up1v627",
+            "type": "apex",
+            "params": {
+              "min": 3,
+              "max": 4,
+              "scenario": "jump_once",
+              "weight": 1,
+              "required": false
+            }
+          },
+          {
+            "id": "imx6up1v628",
+            "type": "airtime",
+            "params": {
+              "min": 0.5,
+              "max": 0.8,
+              "scenario": "jump_once",
+              "weight": 0.5,
+              "required": false
+            }
+          }
+        ],
+        "status": "verified",
+        "score": 0.92
+      },
+      {
+        "id": "bmx6up1v62c",
+        "name": "Animate",
+        "trigger": {
+          "kind": "tick"
+        },
+        "intent": "Pick a clip from motion: jump while rising, fall while descending, run when moving on the ground, idle otherwise.",
+        "rules": [
+          {
+            "id": "imx6up1v62a",
+            "type": "writes",
+            "params": {
+              "fields": [
+                "animation"
+              ]
+            }
+          }
+        ],
+        "checks": [
+          {
+            "id": "imx6up1v62b",
+            "type": "always",
+            "params": {
+              "expr": "animation is in clips"
+            }
+          }
+        ],
+        "goals": [],
+        "status": "verified",
+        "score": 1
+      }
+    ],
+    "Enemy": [
+      {
+        "id": "bmx6up1v62i",
+        "name": "Patrol",
+        "trigger": {
+          "kind": "tick"
+        },
+        "intent": "Walk between patrol bounds, turning at walls and ledges.",
+        "rules": [
+          {
+            "id": "imx6up1v62d",
+            "type": "reads",
+            "params": {
+              "targets": [
+                "Tiles"
+              ]
+            }
+          },
+          {
+            "id": "imx6up1v62e",
+            "type": "writes",
+            "params": {
+              "fields": [
+                "velocity.x",
+                "facing"
+              ]
+            }
+          },
+          {
+            "id": "imx6up1v62f",
+            "type": "clamp",
+            "params": {
+              "field": "velocity.x",
+              "min": "-speed",
+              "max": "speed"
+            }
+          }
+        ],
+        "checks": [
+          {
+            "id": "imx6up1v62g",
+            "type": "always",
+            "params": {
+              "expr": "position.x - spawn.x is between patrol_min and patrol_max"
+            }
+          }
+        ],
+        "goals": [
+          {
+            "id": "imx6up1v62h",
+            "type": "turn_time",
+            "params": {
+              "max": 0.1,
+              "scenario": "wall_bounce",
+              "weight": 1,
+              "required": false
+            }
+          }
+        ],
+        "status": "failing",
+        "score": 0.61
+      },
+      {
+        "id": "bmx6up1v62l",
+        "name": "Animate",
+        "trigger": {
+          "kind": "tick"
+        },
+        "intent": "Walk while moving, idle while still.",
+        "rules": [
+          {
+            "id": "imx6up1v62j",
+            "type": "writes",
+            "params": {
+              "fields": [
+                "animation"
+              ]
+            }
+          }
+        ],
+        "checks": [
+          {
+            "id": "imx6up1v62k",
+            "type": "always",
+            "params": {
+              "expr": "animation is in clips"
+            }
+          }
+        ],
+        "goals": [],
+        "status": "verified",
+        "score": 1
+      }
+    ],
+    "Collectible": [
+      {
+        "id": "bmx6up1v62n",
+        "name": "PopStart",
+        "trigger": {
+          "kind": "event",
+          "event": "Dropped"
+        },
+        "intent": "A block dropped this: remember the time, and the bottom of the block it came from, as the start of the pop-out.",
+        "rules": [
+          {
+            "id": "imx6up1v62m",
+            "type": "writes",
+            "params": {
+              "fields": [
+                "pop_start",
+                "pop_from"
+              ]
+            }
+          }
+        ],
+        "checks": [],
+        "goals": [],
+        "status": "unshipped"
+      },
+      {
+        "id": "bmx6up1v62p",
+        "name": "PopRise",
+        "trigger": {
+          "kind": "tick"
+        },
+        "intent": "While a pop-out is under way (pop_start is not -1), rise out of the block: from where the pop began, move up `rise` tiles over `pop_time` seconds, then rest on top of it.",
+        "rules": [
+          {
+            "id": "imx6up1v62o",
+            "type": "writes",
+            "params": {
+              "fields": [
+                "position"
+              ]
+            }
+          }
+        ],
+        "checks": [],
+        "goals": [],
+        "status": "unshipped"
+      },
+      {
+        "id": "bmx6up1v62t",
+        "name": "Collect",
+        "trigger": {
+          "kind": "touch",
+          "target": "Player"
+        },
+        "intent": "Disappear and emit Collected when the player touches it.",
+        "rules": [
+          {
+            "id": "imx6up1v62q",
+            "type": "writes",
+            "params": {
+              "fields": [
+                "collected"
+              ]
+            }
+          },
+          {
+            "id": "imx6up1v62r",
+            "type": "emits",
+            "params": {
+              "events": [
+                "Collected"
+              ]
+            }
+          }
+        ],
+        "checks": [
+          {
+            "id": "imx6up1v62s",
+            "type": "after",
+            "params": {
+              "expr": "collected"
+            }
+          }
+        ],
+        "goals": [],
+        "status": "verified",
+        "score": 1
+      }
+    ],
+    "Goal": [
+      {
+        "id": "bmx6up1v62w",
+        "name": "Complete",
+        "trigger": {
+          "kind": "touch",
+          "target": "Player",
+          "where": "not require_all or all_collected"
+        },
+        "intent": "Finish the stage.",
+        "rules": [
+          {
+            "id": "imx6up1v62u",
+            "type": "emits",
+            "params": {
+              "events": [
+                "StageComplete"
+              ]
+            }
+          }
+        ],
+        "checks": [
+          {
+            "id": "imx6up1v62v",
+            "type": "on",
+            "params": {
+              "event": "StageComplete",
+              "expr": "not require_all or all_collected"
+            }
+          }
+        ],
+        "goals": [],
+        "status": "verified",
+        "score": 1
+      }
+    ],
+    "Area": [
+      {
+        "id": "bmx6up1v62y",
+        "name": "Fire",
+        "trigger": {
+          "kind": "touch",
+          "target": "Player"
+        },
+        "intent": "Emit this area’s event when the player enters.",
+        "rules": [
+          {
+            "id": "imx6up1v62x",
+            "type": "emits",
+            "params": {
+              "events": [
+                "Entered"
+              ]
+            }
+          }
+        ],
+        "checks": [],
+        "goals": [],
+        "status": "shipping"
+      }
+    ],
+    "Slime": [
+      {
+        "id": "bmx6up1v633",
+        "name": "Hop",
+        "trigger": {
+          "kind": "every",
+          "seconds": 2
+        },
+        "intent": "Hop in place every couple of seconds while patrolling.",
+        "rules": [
+          {
+            "id": "imx6up1v62z",
+            "type": "writes",
+            "params": {
+              "fields": [
+                "velocity.y"
+              ]
+            }
+          },
+          {
+            "id": "imx6up1v630",
+            "type": "clamp",
+            "params": {
+              "field": "velocity.y",
+              "min": "-10",
+              "max": "0"
+            }
+          }
+        ],
+        "checks": [
+          {
+            "id": "imx6up1v631",
+            "type": "always",
+            "params": {
+              "expr": "velocity.y is at least -10"
+            }
+          }
+        ],
+        "goals": [
+          {
+            "id": "imx6up1v632",
+            "type": "airtime",
+            "params": {
+              "min": 0.3,
+              "max": 0.6,
+              "scenario": "idle",
+              "weight": 1,
+              "required": false
+            }
+          }
+        ],
+        "status": "unshipped"
+      }
+    ],
+    "DeathBurst": [
+      {
+        "id": "bmx6up1v636",
+        "name": "Play",
+        "trigger": {
+          "kind": "tick"
+        },
+        "intent": "Play the `death` clip. Once it has been playing for `burst_time` seconds (anim_time), go away.",
+        "rules": [
+          {
+            "id": "imx6up1v634",
+            "type": "writes",
+            "params": {
+              "fields": [
+                "animation"
+              ]
+            }
+          }
+        ],
+        "checks": [
+          {
+            "id": "imx6up1v635",
+            "type": "always",
+            "params": {
+              "expr": "animation is \"idle\" or animation is in clips"
+            }
+          }
+        ],
+        "goals": [],
+        "status": "unshipped"
+      }
+    ],
+    "DeathFx": [
+      {
+        "id": "bmx6up1v638",
+        "name": "Slime",
+        "trigger": {
+          "kind": "event",
+          "event": "Died",
+          "where": "\"Slime\" is in event.source.classes and not (\"CinderSlime\" is in event.source.classes or \"RimeSlime\" is in event.source.classes or \"BlightSlime\" is in event.source.classes or \"SlimeRegent\" is in event.source.classes)"
+        },
+        "intent": "A plain Slime died (not one of its elemental kinds): spawn a SlimeDeath where it fell, at the event's x and y.",
+        "rules": [
+          {
+            "id": "imx6up1v637",
+            "type": "spawns",
+            "params": {
+              "classes": [
+                "SlimeDeath"
+              ],
+              "max": 4
+            }
+          }
+        ],
+        "checks": [],
+        "goals": [],
+        "status": "unshipped"
+      },
+      {
+        "id": "bmx6up1v63a",
+        "name": "Cinder",
+        "trigger": {
+          "kind": "event",
+          "event": "Died",
+          "where": "\"CinderSlime\" is in event.source.classes"
+        },
+        "intent": "A CinderSlime died: spawn a CinderDeath where it fell, at the event's x and y.",
+        "rules": [
+          {
+            "id": "imx6up1v639",
+            "type": "spawns",
+            "params": {
+              "classes": [
+                "CinderDeath"
+              ],
+              "max": 4
+            }
+          }
+        ],
+        "checks": [],
+        "goals": [],
+        "status": "unshipped"
+      },
+      {
+        "id": "bmx6up1v63c",
+        "name": "Rime",
+        "trigger": {
+          "kind": "event",
+          "event": "Died",
+          "where": "\"RimeSlime\" is in event.source.classes"
+        },
+        "intent": "A RimeSlime died: spawn a RimeDeath where it fell, at the event's x and y.",
+        "rules": [
+          {
+            "id": "imx6up1v63b",
+            "type": "spawns",
+            "params": {
+              "classes": [
+                "RimeDeath"
+              ],
+              "max": 4
+            }
+          }
+        ],
+        "checks": [],
+        "goals": [],
+        "status": "unshipped"
+      },
+      {
+        "id": "bmx6up1v63e",
+        "name": "Blight",
+        "trigger": {
+          "kind": "event",
+          "event": "Died",
+          "where": "\"BlightSlime\" is in event.source.classes"
+        },
+        "intent": "A BlightSlime died: spawn a BlightDeath where it fell, at the event's x and y.",
+        "rules": [
+          {
+            "id": "imx6up1v63d",
+            "type": "spawns",
+            "params": {
+              "classes": [
+                "BlightDeath"
+              ],
+              "max": 4
+            }
+          }
+        ],
+        "checks": [],
+        "goals": [],
+        "status": "unshipped"
+      },
+      {
+        "id": "bmx6up1v63g",
+        "name": "Regent",
+        "trigger": {
+          "kind": "event",
+          "event": "Died",
+          "where": "\"SlimeRegent\" is in event.source.classes"
+        },
+        "intent": "A SlimeRegent died: spawn a RegentDeath where it fell, at the event's x and y.",
+        "rules": [
+          {
+            "id": "imx6up1v63f",
+            "type": "spawns",
+            "params": {
+              "classes": [
+                "RegentDeath"
+              ],
+              "max": 4
+            }
+          }
+        ],
+        "checks": [],
+        "goals": [],
+        "status": "unshipped"
+      }
+    ],
+    "Projectile": [],
+    "FireSlime": [
+      {
+        "id": "bmx6up1v83k",
+        "name": "Spit",
+        "trigger": {
+          "kind": "every",
+          "seconds": 2
+        },
+        "intent": "If the player is within 8 tiles, spit an Ember from my middle straight at the player.",
+        "rules": [
+          {
+            "id": "imx6up1v83i",
+            "type": "reads",
+            "params": {
+              "targets": [
+                "Player"
+              ]
+            }
+          },
+          {
+            "id": "imx6up1v83j",
+            "type": "spawns",
+            "params": {
+              "classes": [
+                "Ember"
+              ],
+              "max": 3
+            }
+          }
+        ],
+        "checks": [],
+        "goals": [],
+        "status": "unshipped",
+        "draft": false
+      }
+    ]
+  },
+  "disabledBehaviors": {},
+  "classDefaults": {
+    "Slime": {
+      "speed": 1.5,
+      "gravity_scale": 1.2,
+      "size": {
+        "x": 0.9,
+        "y": 0.7
+      }
+    },
+    "SlimeRegent": {
+      "health": 3,
+      "size": {
+        "x": 1.3,
+        "y": 1
+      }
+    },
+    "SlimeDeath": {
+      "burst_time": 0.5
+    },
+    "CinderDeath": {
+      "burst_time": 0.58
+    },
+    "RimeDeath": {
+      "burst_time": 0.6
+    },
+    "BlightDeath": {
+      "burst_time": 0.8
+    },
+    "RegentDeath": {
+      "burst_time": 0.65
+    },
+    "Coin": {
+      "radius": 0.35
+    },
+    "Ember": {
+      "speed": 6,
+      "lifetime": 3
+    },
+    "FireSlime": {
+      "health": 2,
+      "speed": 1.5
+    }
+  },
+  "globals": {
+    "nmx6up1v6z": {
+      "id": "nmx6up1v6z",
+      "kind": "Keyboard",
+      "name": "Keyboard",
+      "parent": null,
+      "children": [],
+      "values": {}
+    },
+    "nmx6up1v610": {
+      "id": "nmx6up1v610",
+      "kind": "Mouse",
+      "name": "Mouse",
+      "parent": null,
+      "children": [],
+      "values": {}
+    }
+  },
+  "stages": [
+    {
+      "id": "stage-meadow",
+      "name": "Meadow",
+      "rootId": "nmx6up1v611",
+      "nodes": {
+        "nmx6up1v611": {
+          "id": "nmx6up1v611",
+          "kind": "Stage",
+          "name": "Stage",
+          "parent": null,
+          "children": [
+            "nmx6up1v612",
+            "nmx6up1v614",
+            "nmx6up1v615",
+            "nmx6up1v616",
+            "nmx6up1v617",
+            "nmx6up1v61e",
+            "nmx6up1v61f",
+            "nmx6up1v61l",
+            "nmx6up1v61m",
+            "nmx6up1v91x"
+          ],
+          "values": {
+            "bounds": {
+              "x": 140,
+              "y": 24
+            },
+            "background": "#1d2a52",
+            "spawn": "nmx6up1v612"
+          }
+        },
+        "nmx6up1v612": {
+          "id": "nmx6up1v612",
+          "kind": "Player",
+          "name": "Player",
+          "parent": "nmx6up1v611",
+          "children": [
+            "nmx6up1v613"
+          ],
+          "values": {
+            "position": {
+              "x": 3,
+              "y": 20
+            }
+          }
+        },
+        "nmx6up1v613": {
+          "id": "nmx6up1v613",
+          "kind": "Sprite",
+          "name": "Sprite",
+          "parent": "nmx6up1v612",
+          "children": [],
+          "values": {}
+        },
+        "nmx6up1v614": {
+          "id": "nmx6up1v614",
+          "kind": "Camera",
+          "name": "Camera",
+          "parent": "nmx6up1v611",
+          "children": [],
+          "values": {
+            "follow": "nmx6up1v612",
+            "position": {
+              "x": 10,
+              "y": 17.5
+            }
+          }
+        },
+        "nmx6up1v615": {
+          "id": "nmx6up1v615",
+          "kind": "Tilemap",
+          "name": "Ground",
+          "parent": "nmx6up1v611",
+          "children": [],
+          "values": {
+            "tileset": "tiles/meadow.tset",
+            "cells": "............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n....................................................................#####...................................................................\n............................................................................................................................................\n......................................................######................................................................................\n............................................................................................................................................\n...........................#######...................................................................#####..................................\n....................................................................................#######.................................................\n............................................................................................................................................\n..........######............................................................................................................................\n..............................................................................................................########......................\n..........................#.................########..........................................................########......................\n..........................#.................########..............##############..............................########......................\n##############################################################....##############################....########################################\n##############################################################....##############################....########################################\n##############################################################....##############################....########################################\n##############################################################....##############################....########################################"
+          }
+        },
+        "nmx6up1v616": {
+          "id": "nmx6up1v616",
+          "kind": "Tilemap",
+          "name": "Backdrop",
+          "parent": "nmx6up1v611",
+          "children": [],
+          "values": {
+            "tileset": "tiles/meadow.tset",
+            "cells": "............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n.....................................###....................................................###.............................................\n....###..............................###...................###..............................###...................###.......................\n....###...................###........###...................###...................###........###...................###...................###.\n....###...................###........###........###........###...................###........###........###........###...................###.\n....###........###........###........###........###........###........###........###........###........###........###........###........###.\n....###........###........###........###........###........###........###........###........###........###........###........###........###.\n....###........###........###........###........###........###........###........###........###........###........###........###........###.\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................",
+            "layer": "Background",
+            "collision": false,
+            "z_index": -10
+          }
+        },
+        "nmx6up1v617": {
+          "id": "nmx6up1v617",
+          "kind": "Directory",
+          "name": "Enemies",
+          "parent": "nmx6up1v611",
+          "children": [
+            "nmx6up1v618",
+            "nmx6up1v61a",
+            "nmx6up1v61c",
+            "nmx6up1v61d"
+          ],
+          "values": {}
+        },
+        "nmx6up1v618": {
+          "id": "nmx6up1v618",
+          "kind": "Slime",
+          "name": "Slime",
+          "parent": "nmx6up1v617",
+          "children": [
+            "nmx6up1v619"
+          ],
+          "values": {
+            "position": {
+              "x": 21,
+              "y": 20
+            }
+          }
+        },
+        "nmx6up1v619": {
+          "id": "nmx6up1v619",
+          "kind": "Sprite",
+          "name": "Sprite",
+          "parent": "nmx6up1v618",
+          "children": [],
+          "values": {}
+        },
+        "nmx6up1v61a": {
+          "id": "nmx6up1v61a",
+          "kind": "Slime",
+          "name": "Slime Fast",
+          "parent": "nmx6up1v617",
+          "children": [
+            "nmx6up1v61b"
+          ],
+          "values": {
+            "position": {
+              "x": 48,
+              "y": 18
+            },
+            "speed": 4.5
+          }
+        },
+        "nmx6up1v61b": {
+          "id": "nmx6up1v61b",
+          "kind": "Sprite",
+          "name": "Sprite",
+          "parent": "nmx6up1v61a",
+          "children": [],
+          "values": {
+            "tint": "#c9b8ff"
+          }
+        },
+        "nmx6up1v61c": {
+          "id": "nmx6up1v61c",
+          "kind": "CinderSlime",
+          "name": "Cinder Slime",
+          "parent": "nmx6up1v617",
+          "children": [],
+          "values": {
+            "position": {
+              "x": 36,
+              "y": 20
+            }
+          }
+        },
+        "nmx6up1v61d": {
+          "id": "nmx6up1v61d",
+          "kind": "RimeSlime",
+          "name": "Rime Slime",
+          "parent": "nmx6up1v617",
+          "children": [],
+          "values": {
+            "position": {
+              "x": 62,
+              "y": 20
+            }
+          }
+        },
+        "nmx6up1v61e": {
+          "id": "nmx6up1v61e",
+          "kind": "DeathFx",
+          "name": "Death Effects",
+          "parent": "nmx6up1v611",
+          "children": [],
+          "values": {}
+        },
+        "nmx6up1v61f": {
+          "id": "nmx6up1v61f",
+          "kind": "Directory",
+          "name": "Coins",
+          "parent": "nmx6up1v611",
+          "children": [
+            "nmx6up1v61g",
+            "nmx6up1v61h",
+            "nmx6up1v61i",
+            "nmx6up1v61j",
+            "nmx6up1v61k"
+          ],
+          "values": {}
+        },
+        "nmx6up1v61g": {
+          "id": "nmx6up1v61g",
+          "kind": "Coin",
+          "name": "Coin 1",
+          "parent": "nmx6up1v61f",
+          "children": [],
+          "values": {
+            "position": {
+              "x": 12.5,
+              "y": 15.5
+            }
+          }
+        },
+        "nmx6up1v61h": {
+          "id": "nmx6up1v61h",
+          "kind": "Coin",
+          "name": "Coin 2",
+          "parent": "nmx6up1v61f",
+          "children": [],
+          "values": {
+            "position": {
+              "x": 13.5,
+              "y": 15.5
+            }
+          }
+        },
+        "nmx6up1v61i": {
+          "id": "nmx6up1v61i",
+          "kind": "Coin",
+          "name": "Coin 3",
+          "parent": "nmx6up1v61f",
+          "children": [],
+          "values": {
+            "position": {
+              "x": 30.5,
+              "y": 12.5
+            }
+          }
+        },
+        "nmx6up1v61j": {
+          "id": "nmx6up1v61j",
+          "kind": "Coin",
+          "name": "Coin 4",
+          "parent": "nmx6up1v61f",
+          "children": [],
+          "values": {
+            "position": {
+              "x": 57,
+              "y": 10.5
+            }
+          }
+        },
+        "nmx6up1v61k": {
+          "id": "nmx6up1v61k",
+          "kind": "Coin",
+          "name": "Coin 5",
+          "parent": "nmx6up1v61f",
+          "children": [],
+          "values": {
+            "position": {
+              "x": 70.5,
+              "y": 8.5
+            }
+          }
+        },
+        "nmx6up1v61l": {
+          "id": "nmx6up1v61l",
+          "kind": "Area",
+          "name": "Secret Trigger",
+          "parent": "nmx6up1v611",
+          "children": [],
+          "values": {
+            "position": {
+              "x": 70.5,
+              "y": 9
+            },
+            "event": "SecretFound"
+          }
+        },
+        "nmx6up1v61m": {
+          "id": "nmx6up1v61m",
+          "kind": "Goal",
+          "name": "Flag",
+          "parent": "nmx6up1v611",
+          "children": [],
+          "values": {
+            "position": {
+              "x": 134,
+              "y": 20
+            },
+            "next_stage": "stage-caverns"
+          }
+        },
+        "nmx6up1v91x": {
+          "id": "nmx6up1v91x",
+          "kind": "FireSlime",
+          "name": "Fire Slime",
+          "parent": "nmx6up1v611",
+          "children": [],
+          "values": {
+            "position": {
+              "x": 14,
+              "y": 20
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "stage-caverns",
+      "name": "Caverns",
+      "rootId": "nmx6up1v61n",
+      "nodes": {
+        "nmx6up1v61n": {
+          "id": "nmx6up1v61n",
+          "kind": "Stage",
+          "name": "Stage",
+          "parent": null,
+          "children": [
+            "nmx6up1v61o",
+            "nmx6up1v61q",
+            "nmx6up1v61r",
+            "nmx6up1v61s",
+            "nmx6up1v61t",
+            "nmx6up1v61u",
+            "nmx6up1v61v",
+            "nmx6up1v61w"
+          ],
+          "values": {
+            "gravity": 26,
+            "bounds": {
+              "x": 90,
+              "y": 40
+            },
+            "background": "#120f2b",
+            "spawn": "nmx6up1v61o"
+          }
+        },
+        "nmx6up1v61o": {
+          "id": "nmx6up1v61o",
+          "kind": "Player",
+          "name": "Player",
+          "parent": "nmx6up1v61n",
+          "children": [
+            "nmx6up1v61p"
+          ],
+          "values": {
+            "position": {
+              "x": 3,
+              "y": 6
+            }
+          }
+        },
+        "nmx6up1v61p": {
+          "id": "nmx6up1v61p",
+          "kind": "Sprite",
+          "name": "Sprite",
+          "parent": "nmx6up1v61o",
+          "children": [],
+          "values": {}
+        },
+        "nmx6up1v61q": {
+          "id": "nmx6up1v61q",
+          "kind": "Camera",
+          "name": "Camera",
+          "parent": "nmx6up1v61n",
+          "children": [],
+          "values": {
+            "follow": "nmx6up1v61o",
+            "position": {
+              "x": 10,
+              "y": 6
+            }
+          }
+        },
+        "nmx6up1v61r": {
+          "id": "nmx6up1v61r",
+          "kind": "Tilemap",
+          "name": "Rock",
+          "parent": "nmx6up1v61n",
+          "children": [],
+          "values": {
+            "tileset": "tiles/cave.tset",
+            "cells": "##########################################################################################\n##########################################################################################\n#.......#........#........#........#........#........#........#........#........#........#\n#........................................................................................#\n#........................................................................................#\n#........................................................................................#\n############.............................................................................#\n############.............................................................................#\n#........................................................................................#\n#........................................................................................#\n#..............#########.................................................................#\n#..............#########.................................................................#\n#........................................................................................#\n#........................................................................................#\n#.....########...........................................................................#\n#.....########...........................................................................#\n#........................................................................................#\n#........................................................................................#\n#.................############...........................................................#\n#.................############...........................................................#\n#........................................................................................#\n#.........................############...................................................#\n#.........................############...................................................#\n#........................................................................................#\n#........................................................................................#\n#.......................................##########.......................................#\n#.......................................##########.......................................#\n#........................................................................................#\n#.....................................................########...........................#\n#.....................................................########...........................#\n#........................................................................................#\n#...............................................................##########...............#\n#...............................................................##########...............#\n#...........................................................................########.....#\n#...........................................................................########.....#\n#........................................................................................#\n##########################################################################################\n##########################################################################################\n##########################################################################################\n##########################################################################################"
+          }
+        },
+        "nmx6up1v61s": {
+          "id": "nmx6up1v61s",
+          "kind": "Slime",
+          "name": "Cave Slime",
+          "parent": "nmx6up1v61n",
+          "children": [],
+          "values": {
+            "position": {
+              "x": 32,
+              "y": 21
+            }
+          }
+        },
+        "nmx6up1v61t": {
+          "id": "nmx6up1v61t",
+          "kind": "BlightSlime",
+          "name": "Blight Slime",
+          "parent": "nmx6up1v61n",
+          "children": [],
+          "values": {
+            "position": {
+              "x": 52,
+              "y": 21
+            }
+          }
+        },
+        "nmx6up1v61u": {
+          "id": "nmx6up1v61u",
+          "kind": "SlimeRegent",
+          "name": "Slime Regent",
+          "parent": "nmx6up1v61n",
+          "children": [],
+          "values": {
+            "position": {
+              "x": 74,
+              "y": 21
+            }
+          }
+        },
+        "nmx6up1v61v": {
+          "id": "nmx6up1v61v",
+          "kind": "DeathFx",
+          "name": "Death Effects",
+          "parent": "nmx6up1v61n",
+          "children": [],
+          "values": {}
+        },
+        "nmx6up1v61w": {
+          "id": "nmx6up1v61w",
+          "kind": "Goal",
+          "name": "Exit",
+          "parent": "nmx6up1v61n",
+          "children": [],
+          "values": {
+            "position": {
+              "x": 86,
+              "y": 36
+            }
+          }
+        }
+      }
+    }
+  ],
+  "id": "howto-fire-slime"
+}

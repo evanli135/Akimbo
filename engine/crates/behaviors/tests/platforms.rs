@@ -18,9 +18,9 @@ fn scene(player: (f32, f32), player_vy: f32, travel: (f32, f32), walls: &[(usize
     {{ "id": "map", "name": "Map", "chain": ["Tilemap","Node2D"], "fields": {{ "position": [0,0] }},
        "tiles": {{ "cells": "{cells}", "layer": "Solid", "collides": true, "style": "meadow", "palette": [{{ "char": "#", "name": "Ground" }}] }} }},
     {{ "id": "plat", "name": "Platform", "chain": ["MovingPlatform","Body","Node2D"], "sprite": "platform",
-       "fields": {{ "position": [5, 5], "velocity": [0,0], "size": [3, 0.5], "gravity_scale": 0, "travel": [{tx}, {ty}], "period": 4, "team": "Neutral" }}, "behaviors": [] }},
+       "fields": {{ "platform": true, "position": [5, 5], "velocity": [0,0], "size": [3, 0.5], "gravity_scale": 0, "travel": [{tx}, {ty}], "period": 4, "team": "Neutral" }}, "behaviors": [] }},
     {{ "id": "p", "name": "Player", "chain": ["Player","Body","Node2D"], "sprite": "player",
-       "fields": {{ "position": [{px}, {py}], "velocity": [0, {player_vy}], "size": [0.8, 1], "gravity_scale": 1, "health": 3, "team": "Player" }}, "behaviors": [] }}
+       "fields": {{ "collects": true, "bumps_blocks": true, "breaks_blocks": true, "uses_lives": true, "attack_input": "attack", "jump_input": "jump", "position": [{px}, {py}], "velocity": [0, {player_vy}], "size": [0.8, 1], "gravity_scale": 1, "health": 3, "team": "Player" }}, "behaviors": [] }}
   ]
 }}"##,
         tx = travel.0,

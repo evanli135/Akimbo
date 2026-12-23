@@ -4,12 +4,13 @@
 // says so for its *current* contract hash. While a ship runs, the behaviors it
 // is working on show "shipping".
 
+import type { ToolchainStatus } from '../../../main/governance/toolchain';
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch } from 'react';
 import type { AgentState, Lock, ShipEvent, ShipPlan, ShipResult } from '../../../shared/governance';
 import type { Project } from '../model/types';
 import type { EditorAction } from '../model/store';
 import { buildShipRequest, shipStatus } from './brief';
-import { costUsd } from './pricing';
+import { shipCostUsd } from './pricing';
 
 export interface AgentRow {
   kind: string;
@@ -19,7 +20,7 @@ export interface AgentRow {
 
 export interface Governance {
   available: boolean;
-  info: { agent: 'claude' | 'stub'; model: string; credentials: boolean; source: string } | null;
+  info: { agent: 'claude' | 'stub'; model: string; escalation?: string; credentials: boolean; source: string; toolchain?: ToolchainStatus } | null;
   plan: ShipPlan | null;
   planError: string | null;
   running: boolean;
@@ -30,6 +31,12 @@ export interface Governance {
   ship: () => void;
   /** Check and save a Claude API key (to ~/.config/akimbo, never the project). Rejects with a readable message. */
   setKey: (key: string) => Promise<void>;
+  /** Install Akimbo's own Rust; `setup` shows its progress. */
+  installRust: () => Promise<void>;
+  /** Open Apple's Command Line Tools installer, then re-check when the window regains focus. */
+  installXcode: () => void;
+  /** The Rust setup in progress (or its last message). */
+  setup: { busy: boolean; text: string; error?: boolean } | null;
   /** Leave the result view and plan again. */
   reset: () => void;
   /** Dollars spent on agent tokens by ships from this editor (kept across sessions). */
@@ -69,7 +76,7 @@ export function useGovernance(project: Project, dispatch: Dispatch<EditorAction>
   const addSpend = useCallback((r: ShipResult) => {
     if (!r.tokens.input && !r.tokens.output) return;
     setSpend((s) => {
-      const next = { usd: s.usd + costUsd(model.current, r.tokens), input: s.input + r.tokens.input, output: s.output + r.tokens.output };
+      const next = { usd: s.usd + shipCostUsd(model.current, r), input: s.input + r.tokens.input, output: s.output + r.tokens.output };
       try {
         localStorage.setItem(SPEND_KEY, JSON.stringify(next));
       } catch {
@@ -145,10 +152,33 @@ export function useGovernance(project: Project, dispatch: Dispatch<EditorAction>
     }
   }, []);
 
+  const [setup, setSetup] = useState<Governance['setup']>(null);
+  const installRust = useCallback(async () => {
+    const g = api();
+    if (!g) return;
+    setSetup({ busy: true, text: 'Starting…' });
+    const off = g.onToolchainEvent((e) => setSetup({ busy: e.stage !== 'done' && e.stage !== 'error', text: e.text, error: e.stage === 'error' }));
+    try {
+      setInfo(await g.installRust());
+    } finally {
+      off();
+      setSetup((s) => (s ? { ...s, busy: false } : s));
+    }
+  }, []);
+  const installXcode = useCallback(() => {
+    const g = api();
+    if (!g) return;
+    void g.installXcode();
+    // Apple's installer runs on its own; look again whenever the user comes back.
+    const again = () => g.info().then(setInfo, () => undefined);
+    window.addEventListener('focus', again);
+    setTimeout(() => window.removeEventListener('focus', again), 30 * 60_000);
+  }, []);
+
   const reset = useCallback(() => {
     setResult(null);
     refreshPlan();
   }, [refreshPlan]);
 
-  return { available: !!api(), info, plan, planError, running, agents, log, result, refreshPlan, ship, setKey, reset, spentUsd: spend.usd, spentTokens: { input: spend.input, output: spend.output } };
+  return { available: !!api(), info, plan, planError, running, agents, log, result, refreshPlan, ship, setKey, installRust, installXcode, setup, reset, spentUsd: spend.usd, spentTokens: { input: spend.input, output: spend.output } };
 }

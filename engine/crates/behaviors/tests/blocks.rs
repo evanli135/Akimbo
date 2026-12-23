@@ -27,7 +27,7 @@ fn scene(rows: &[(usize, &str)], player_at: (f32, f32), behaviors: &str, drops: 
     {{ "id": "map", "name": "Map", "chain": ["Tilemap","Node2D"], "fields": {{ "position": [0,0] }},
        "tiles": {{ "cells": "{cells}", "layer": "Solid", "collides": true, "style": "meadow", "palette": {PALETTE}, "drops": [{drops}] }} }},
     {{ "id": "p", "name": "Player", "chain": ["Player","Body","Node2D"], "sprite": "player",
-       "fields": {{ "position": [{px}, {py}], "velocity": [0,0], "size": [0.8, 1], "gravity_scale": 1, "max_speed": 8, "acceleration": 60, "air_control": 0.7, "jump_height": 3.5, "coyote_time": 0.1, "jump_buffer": 0.1,
+       "fields": {{ "collects": true, "bumps_blocks": true, "breaks_blocks": true, "uses_lives": true, "attack_input": "attack", "jump_input": "jump", "position": [{px}, {py}], "velocity": [0,0], "size": [0.8, 1], "gravity_scale": 1, "max_speed": 8, "acceleration": 60, "air_control": 0.7, "jump_height": 3.5, "coyote_time": 0.1, "jump_buffer": 0.1,
                    "health": 3, "animation": "idle", "team": "Player", "invincible_time": 1, "knockback": 6, "on_death": "Respawn" }},
        "behaviors": [{behaviors}] }}
     {extra}

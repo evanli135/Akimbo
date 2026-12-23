@@ -1,0 +1,158 @@
+# Akimbo CI: test the engine and the editor, package the desktop app for
+# macOS, Windows and Linux, check each packaged app really runs, and on a
+# version tag (v1.2.3) publish them as a GitHub release.
+#
+#   push / PR ──► engine ─────┐
+#             ├─► editor ─────┤
+#             └─► governance ─┴─► package (mac, win, linux) + smoke test ──► release (tags only)
+#
+# The engine job includes the adversarial suite (crates/behaviors/tests/adversarial.rs):
+# every contract guarantee is a test, so breaking one fails CI.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  engine:
+    name: Engine · Rust tests + wasm
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: engine
+      - run: cargo test --workspace
+      - run: cargo build --release --target wasm32-unknown-unknown -p akimbo-wasm
+
+  editor:
+    name: Editor · typecheck + tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editor
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: editor/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  governance:
+    name: Governance · Ship pipeline end to end
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editor
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: engine
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: editor/package-lock.json
+      - run: npm ci
+      # Stub agents and real cargo builds: failing code never ships, contract problems
+      # stay with the developer, multi-project ownership, renames (test/governance.test.ts).
+      - run: npm run test:governance
+
+  package:
+    name: Package · ${{ matrix.name }}
+    needs: [engine, editor, governance]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS, os: macos-latest }
+          - { name: Windows, os: windows-latest }
+          - { name: Linux, os: ubuntu-latest }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: editor
+        shell: bash
+    env:
+      # Unsigned builds until signing secrets exist (electron-builder.yml, mac.identity).
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: engine
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: editor/package-lock.json
+      - name: Use the runner's macOS SDK
+        # engine/.cargo/config.toml pins one machine's SDK path; an env var takes precedence.
+        if: runner.os == 'macOS'
+        run: echo "SDKROOT=$(xcrun --sdk macosx --show-sdk-path)" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm run dist
+      - name: Smoke test the packaged app
+        if: runner.os != 'Linux'
+        run: npm run smoke:packaged
+      - name: Smoke test the packaged app (virtual display)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a npm run smoke:packaged
+      - uses: actions/upload-artifact@v4
+        with:
+          name: akimbo-${{ matrix.name }}
+          if-no-files-found: error
+          path: |
+            editor/dist/*.dmg
+            editor/dist/*.zip
+            editor/dist/*.exe
+            editor/dist/*.AppImage
+            editor/dist/*.blockmap
+            editor/dist/latest*.yml
+
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          generate_release_notes: true
+          draft: true

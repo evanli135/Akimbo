@@ -5,14 +5,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sampleProject } from '../src/renderer/src/model/project';
 import { behavior, item } from '../src/renderer/src/model/contracts';
-import { allFields, syncProject } from '../src/renderer/src/model/kinds';
-import { addEvent, addField, fieldNameProblem, newField, removeField, renameClass, updateEvent, updateField } from '../src/renderer/src/model/extend';
+import { allFields, classDefault, inheritedDefault, syncProject } from '../src/renderer/src/model/kinds';
+import { addEvent, addField, declared, editEvent, fieldNameProblem, newField, removeField, renameClass, updateEvent, updateField } from '../src/renderer/src/model/extend';
 import { eventCatalog } from '../src/renderer/src/model/events';
 import { validateBehavior } from '../src/renderer/src/model/validate';
 import { buildScene } from '../src/renderer/src/engine/scene';
 import { buildShipRequest, contractHash, shipStatus } from '../src/renderer/src/governance/brief';
 import type { Lock } from '../src/shared/governance';
 import { parseBehavior, printBehavior } from '../src/renderer/src/model/script/contract';
+import { classScript as printClass } from '../src/renderer/src/model/script/classScript';
 import type { Project } from '../src/renderer/src/model/types';
 
 function sceneOf(p: Project) {
@@ -75,7 +76,8 @@ test('a class declares events with data; renaming one updates every trigger, emi
   syncProject(p);
   const splat = eventCatalog(p).find((e) => e.name === 'Splat')!;
   assert.equal(splat.source, 'declared');
-  assert.deepEqual(sceneOf(p).events, [{ name: 'Splat', data: [{ key: 'size', type: 'number' }] }]);
+  // The kernel is told the event and its data (other classes may declare events of their own).
+  assert.deepEqual(sceneOf(p).events.find((e: { name: string }) => e.name === 'Splat'), { name: 'Splat', data: [{ key: 'size', type: 'number' }] });
 
   p = updateEvent(p, 'Slime', 'Splat', { name: 'Burst' });
   const burst = p.behaviors.Slime.find((b) => b.name === 'Burst')!;
@@ -246,4 +248,183 @@ test('renaming a class renames it in every contract; its own contracts keep thei
   const lock: Lock = { version: 1, behaviors: { 'Slime.Hop': { hash: hop, status: 'verified', file: '', shippedAt: '', by: 'stub', report: [] } } };
   assert.match(shipStatus(p, lock)['Blob.Hop'].report.join(), /Ship moves Slime\.Hop's verified code here/);
   syncProject(sampleProject());
+});
+
+test('a new block type made from a cell carries its values, and its fields reach the engine', async () => {
+  const { reducer } = await import('../src/renderer/src/model/store');
+  const { blockAt, tilemapsOf, specialOf } = await import('../src/renderer/src/model/terrain');
+  let p = sampleProject();
+  syncProject(p);
+  const stage = p.stages[0];
+  const map = tilemapsOf(stage)[0];
+  // Find a painted cell, and make it a slippery one-off first.
+  const rows = String(map.values.cells).split('\n');
+  const y = rows.findIndex((r) => /[^. ]/.test(r));
+  const x = rows[y].search(/[^. ]/);
+  const base = blockAt(map, x, y)!;
+  map.values.special = { ...specialOf(map), [`${x},${y}`]: { friction: 0.05 } };
+  let s = { project: p, stageId: stage.id, selection: null, collapsed: {}, view: 'scene', play: 'stopped', stepNonce: 0, history: { past: [], future: [], lastKey: '', lastAt: 0 } } as never;
+  s = reducer(s, { type: 'blockTypeFromCell', mapId: map.id, x, y, name: 'IcyGround' });
+  p = (s as { project: Project }).project;
+  syncProject(p);
+  const after = p.stages[0].nodes[map.id];
+  assert.equal(blockAt(after, x, y), 'IcyGround', 'the cell is repainted with the new type');
+  assert.ok(!(`${x},${y}` in specialOf(after)), 'and is no longer a one-off');
+  assert.equal(p.classes.find((c) => c.kind === 'IcyGround')!.extends, base);
+  assert.equal(p.classDefaults.IcyGround.friction, 0.05, 'its one-off value became the class value');
+
+  // A field added to the block class reaches the engine's palette, with the class chain.
+  p = addField(p, 'IcyGround', newField('slip', 'float', { default: 0.9 }));
+  const tiles = sceneOf(p).entities.find((e: { id: string }) => e.id === map.id).tiles;
+  const icy = tiles.palette.find((b: { name: string }) => b.name === 'IcyGround');
+  assert.equal(icy.fields.slip, 0.9);
+  assert.equal(icy.friction, 0.05);
+  assert.deepEqual(icy.classes.slice(-2), [base === 'Block' ? 'Block' : base, 'Block'].slice(base === 'Block' ? 1 : 0));
+});
+
+test('a behavior that spawns things: the rule round-trips through Akimbo Script and the scene gets a pool', () => {
+  let p = sampleProject();
+  syncProject(p);
+  const fire = behavior('Fire', { kind: 'every', seconds: 1 }, { rules: [item('spawns', { classes: ['Coin'], max: 3 })] });
+  const text = printBehavior(fire, 'Slime');
+  assert.match(text, /spawns Coin, up to 3 at a time/);
+  const back = parseBehavior(text);
+  assert.deepEqual(back.behavior.rules.find((r) => r.type === 'spawns')!.params, { classes: ['Coin'], max: 3 });
+  assert.equal(back.issues.length, 0);
+  assert.equal(validateBehavior('Slime', fire, p).filter((i) => i.level === 'error').length, 0);
+  assert.ok(validateBehavior('Slime', behavior('Bad', { kind: 'tick' }, { rules: [item('spawns', { classes: ['Ground'], max: 2 })] }), p).some((i) => /can't be spawned/.test(i.message)));
+
+  p = { ...p, behaviors: { ...p.behaviors, Slime: [...(p.behaviors.Slime ?? []), fire] } };
+  const scene = sceneOf(p);
+  const slime = scene.entities.find((e: { chain: string[] }) => e.chain[0] === 'Slime');
+  const pool = scene.entities.filter((e: { id: string }) => e.id.startsWith(`${slime.id}:spawn:Coin:`));
+  assert.equal(pool.length, 3);
+  assert.ok(pool.every((e: { pool: boolean; spawner: string; fields: { visible: boolean } }) => e.pool && e.spawner === slime.id && e.fields.visible === false));
+  assert.deepEqual(slime.behaviors.find((b: { key: string }) => b.key === 'Slime.Fire').spawns, [{ class: 'Coin', max: 3 }]);
+});
+
+test('the scene tells the kernel which engine-kept numbers a Change request may adjust', () => {
+  const p = sampleProject();
+  const scene = sceneOf(p);
+  const player = scene.entities.find((e: { chain: string[] }) => e.chain[0] === 'Player');
+  assert.deepEqual(player.changeable, ['health']);
+  const names = eventCatalog(p).map((e) => e.name);
+  for (const n of ['Change', 'Attack', 'Spawned']) assert.ok(names.includes(n), n);
+});
+
+test('a behavior can keep running while the game is paused, and pausing is a Change to Game time_scale', () => {
+  const p = sampleProject();
+  syncProject(p);
+  const menu = behavior('Menu', { kind: 'tick' }, { rules: [item('unpausable'), item('emits', { events: ['Change'] })] });
+  const text = printBehavior(menu, 'Slime');
+  assert.match(text, /keeps running while the game is paused/);
+  const back = parseBehavior(text);
+  assert.equal(back.issues.length, 0);
+  assert.ok(back.behavior.rules.some((r) => r.type === 'unpausable'));
+  const withMenu = { ...p, behaviors: { ...p.behaviors, Slime: [...(p.behaviors.Slime ?? []), menu] } };
+  const slime = sceneOf(withMenu).entities.find((e: { chain: string[] }) => e.chain[0] === 'Slime');
+  assert.equal(slime.behaviors.find((b: { key: string }) => b.key === 'Slime.Menu').unpausable, true);
+});
+
+test('list fields: a developer adds dialogue lines and prices, and the scene sends them as lists', () => {
+  let p = sampleProject();
+  p = addField(p, 'Slime', newField('lines', 'textList', { default: ['Hi!', 'Bye.'] }));
+  p = addField(p, 'Slime', newField('prices', 'numberList', { default: [5, 12] }));
+  const slime = sceneOf(p).entities.find((e: { chain: string[] }) => e.chain[0] === 'Slime');
+  assert.deepEqual(slime.fields.lines, { list: ['Hi!', 'Bye.'] });
+  assert.deepEqual(slime.fields.prices, { list: [5, 12] }, 'two numbers stay a list, not a vec2');
+});
+
+test('added fields can be organized under groups', () => {
+  let p = sampleProject();
+  p = addField(p, 'Player', newField('mana', 'float', { group: 'Magic' }));
+  p = addField(p, 'Player', newField('mana_regen', 'float', { group: 'Magic' }));
+  p = addField(p, 'Player', newField('lives', 'int'));
+  syncProject(p);
+  assert.equal(allFields('Player').find((f) => f.key === 'mana_regen')!.group, 'Magic');
+  // Grouped first, ungrouped last (under "Added" on a built-in class), the way the Inspector lists them.
+  assert.match(printClass(p, 'Player'), /# ── Magic\n {2}field mana: float = 0\n {2}field mana_regen: float = 0\n {2}# ── Added\n {2}field lives: integer = 0/);
+  // Moving a field to another group, or out of every group.
+  p = updateField(p, 'Player', 'lives', { group: 'Magic' });
+  p = updateField(p, 'Player', 'mana', { group: undefined });
+  syncProject(p);
+  assert.equal(allFields('Player').find((f) => f.key === 'lives')!.group, 'Magic');
+  assert.equal(declared(p, 'Player').fields.find((f) => f.key === 'mana')!.group, undefined);
+  assert.equal(allFields('Player').find((f) => f.key === 'mana')!.group, 'Added', 'a built-in class lists it under Added');
+});
+
+test('a value equal to the inherited one is not stored, so it keeps following the class', async () => {
+  const { reducer, initialState, activeStage } = await import('../src/renderer/src/model/store');
+  let s = initialState();
+  syncProject(s.project);
+  const coin = Object.values(activeStage(s).nodes).find((n) => n.kind === 'Coin')!;
+  const radius = () => activeStage(s).nodes[coin.id].values.radius;
+  const base = classDefault('Coin', 'radius', s.project.classDefaults);
+  s = reducer(s, { type: 'setField', target: 'instance', id: coin.id, key: 'radius', value: 0.9 });
+  assert.equal(radius(), 0.9, 'a real override is kept');
+  s = reducer(s, { type: 'setField', target: 'instance', id: coin.id, key: 'radius', value: base! });
+  assert.equal(radius(), undefined, 'back to the class value: no hidden copy');
+  // Subclasses follow the same rule against their parent.
+  s = reducer(s, { type: 'setClassDefault', kind: 'Coin', key: 'value', value: 5 });
+  assert.equal(s.project.classDefaults.Coin.value, 5);
+  s = reducer(s, { type: 'setClassDefault', kind: 'Coin', key: 'value', value: inheritedDefault('Coin', 'value', s.project.classDefaults)! });
+  assert.ok(!('value' in s.project.classDefaults.Coin));
+});
+
+test('every event a class sends shows up in its Events tab', async () => {
+  const { undeclaredEmits } = await import('../src/renderer/src/model/events');
+  let p = sampleProject();
+  syncProject(p);
+  // The built-in pickups, goals and areas declare what they send.
+  for (const kind of ['Coin', 'Goal', 'Area']) assert.deepEqual(undeclaredEmits(p, kind), [], kind);
+  assert.equal(eventCatalog(p).find((e) => e.name === 'Collected')!.owner, 'Collectible');
+  // A behavior that sends an event nobody declared: listed as sent, and declaring it clears that.
+  p = { ...p, behaviors: { ...p.behaviors, Slime: [...(p.behaviors.Slime ?? []), behavior('Squeal', { kind: 'tick' }, { intent: 'x', rules: [item('emits', { events: ['Squealed'] })] })] } };
+  syncProject(p);
+  assert.deepEqual(undeclaredEmits(p, 'Slime'), [{ name: 'Squealed', by: ['Slime.Squeal'] }]);
+  p = addEvent(p, 'Slime', { name: 'Squealed', description: '', data: [] });
+  syncProject(p);
+  assert.deepEqual(undeclaredEmits(p, 'Slime'), []);
+});
+
+test('class names are checked against the project, not a registry synced to an older snapshot', async () => {
+  const { classNameProblem } = await import('../src/renderer/src/model/store');
+  const { syncProject, hasKind } = await import('../src/renderer/src/model/kinds');
+  const { buildShipRequest } = await import('../src/renderer/src/governance/brief');
+  const now = sampleProject();
+  const before = { ...now, classes: [...now.classes, { kind: 'FireFlower', extends: 'Coin', description: '' }] };
+  syncProject(now);
+  // Building a plan from the older snapshot leaves the registry as it was.
+  buildShipRequest(before);
+  assert.equal(hasKind('FireFlower'), false);
+  // Even if the registry is stale, the name is free in this project.
+  syncProject(before);
+  assert.equal(classNameProblem(now, 'Slime', 'FireFlower'), null);
+  assert.match(classNameProblem(before, 'Slime', 'FireFlower') ?? '', /already a class called FireFlower/);
+  syncProject(now);
+});
+
+test('a library event can be described and given more data; what it already carries stays', () => {
+  let p = sampleProject();
+  syncProject(p);
+  const before = eventCatalog(p).find((e) => e.name === 'Collected')!;
+  p = editEvent(p, 'Collected', { description: 'A coin was grabbed.', data: [{ key: 'combo', type: 'number', description: 'pickups in a row' }] });
+  syncProject(p);
+  const after = eventCatalog(p).find((e) => e.name === 'Collected')!;
+  assert.equal(after.description, 'A coin was grabbed.');
+  assert.deepEqual(after.data.map((d) => d.key), [...before.data.map((d) => d.key), 'combo'], 'declared data first, then the extra');
+  // The engine is told, so a behavior that sends Collected with `combo` isn't faulted.
+  const scene = sceneOf(p);
+  assert.ok(scene.events.find((e: { name: string }) => e.name === 'Collected').data.some((d: { key: string }) => d.key === 'combo'));
+  // Its declared data can't be shadowed, and the engine's own events keep their data.
+  assert.throws(() => editEvent(p, 'Collected', { data: [{ key: before.data[0]?.key ?? 'value', type: 'text' }, ...(before.data.length ? [] : [{ key: 'value', type: 'text' as const }])] }), /same name/);
+  assert.throws(() => editEvent(p, 'Hit', { data: [{ key: 'crit', type: 'bool' }] }), /fixed by the engine/);
+  p = editEvent(p, 'Hit', { description: 'Ouch.' });
+  syncProject(p);
+  assert.equal(eventCatalog(p).find((e) => e.name === 'Hit')!.description, 'Ouch.');
+  // Reset: back to the library's.
+  p = editEvent(editEvent(p, 'Collected', null), 'Hit', null);
+  syncProject(p);
+  assert.deepEqual(eventCatalog(p).find((e) => e.name === 'Collected'), before);
+  assert.deepEqual(p.eventEdits, {});
 });

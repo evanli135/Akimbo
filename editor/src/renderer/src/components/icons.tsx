@@ -11,6 +11,7 @@
 import { memo } from 'react';
 import { GLYPHS, SPRITES, type GlyphId, type SpriteId } from './pixelart';
 import { VECTOR } from './glyphs';
+import { artVersion, projectSprite } from '../model/art';
 
 /** A pixel sprite or glyph, or any name in the vector set (glyphs.tsx). */
 export type IconId = GlyphId | SpriteId | (string & {});
@@ -19,11 +20,18 @@ type Run = { x: number; y: number; w: number; fill: string; opacity?: number };
 
 const cache = new Map<string, Run[]>();
 
+/** A pixel sprite by name: the project's own art first, then the built-in set. */
+function spriteOf(name: string): { rows: string[]; palette: Record<string, string> } | undefined {
+  return projectSprite(name) ?? (SPRITES as Record<string, { rows: string[]; palette: Record<string, string> }>)[name];
+}
+
 function runsFor(name: IconId): Run[] {
-  const hit = cache.get(name);
+  const own = projectSprite(name);
+  const key = own ? `${name}@v${artVersion()}` : name;
+  const hit = cache.get(key);
   if (hit) return hit;
   const runs: Run[] = [];
-  const sprite = (SPRITES as Record<string, { rows: string[]; palette: Record<string, string> }>)[name];
+  const sprite = spriteOf(name);
   const rows = sprite ? sprite.rows : (GLYPHS as Record<string, string[]>)[name];
   rows.forEach((row, y) => {
     let x = 0;
@@ -38,22 +46,22 @@ function runsFor(name: IconId): Run[] {
       x = end;
     }
   });
-  cache.set(name, runs);
+  cache.set(key, runs);
   return runs;
 }
 
 /** Pixel size of a sprite (most are 16×16) or glyph (8×8). */
 function dims(name: IconId): { w: number; h: number } {
-  const rows = (SPRITES as Record<string, { rows: string[] }>)[name]?.rows ?? (GLYPHS as Record<string, string[]>)[name];
+  const rows = spriteOf(name)?.rows ?? (GLYPHS as Record<string, string[]>)[name];
   return { w: rows[0].length, h: rows.length };
 }
 
 export function isSprite(name: IconId): name is SpriteId {
-  return name in SPRITES;
+  return name in SPRITES || !!projectSprite(name);
 }
 
 function hasPixels(name: IconId): boolean {
-  return name in SPRITES || name in GLYPHS;
+  return isSprite(name) || name in GLYPHS;
 }
 
 /**

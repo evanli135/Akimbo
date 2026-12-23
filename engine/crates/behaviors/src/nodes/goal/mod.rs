@@ -8,5 +8,5 @@ use akimbo_kernel::api::*;
 mod goal_complete;
 
 pub const SHIPPED: &[(&str, Shipped)] = &[
-    ("Goal.Complete", ship!(goal_complete::goal_complete, contract "e15e332edd4d9c40", code include_bytes!("goal_complete.rs"), "touch:Player", reads [], writes [], emits ["StageComplete"])),
+    ("Goal.Complete", ship!(goal_complete::goal_complete, contract "20c32e10a06c8216", code include_bytes!("goal_complete.rs"), "touch:Player", reads [], writes [], emits ["StageComplete"])),
 ];

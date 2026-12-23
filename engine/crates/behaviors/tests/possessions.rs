@@ -15,7 +15,7 @@ fn scene(px: f32, player: &str, rows: &str, palette: &str, extra: &str) -> Strin
     {{ "id": "map", "name": "Map", "chain": ["Tilemap","Terrain","Node2D"], "fields": {{ "position": [0,0] }},
        "tiles": {{ "cells": "{rows}####################\n####################", "layer": "Solid", "collides": true, "style": "meadow", "palette": [{palette}] }} }},
     {{ "id": "p", "name": "Player", "chain": ["Player","Body","Node2D"], "sprite": "player",
-       "fields": {{ "position": [{px}, 8], "velocity": [0,0], "size": [0.8, 1], "gravity_scale": 1, "health": 3, "team": "Player", "on_death": "Respawn", "max_speed": 8, "jump_height": 3.5, "attack_damage": 0, "attack_range": 1.2, "attack_cooldown": 0.35 {player} }}, "behaviors": [] }}
+       "fields": {{ "collects": true, "bumps_blocks": true, "breaks_blocks": true, "uses_lives": true, "attack_input": "attack", "jump_input": "jump", "position": [{px}, 8], "velocity": [0,0], "size": [0.8, 1], "gravity_scale": 1, "health": 3, "team": "Player", "on_death": "Respawn", "max_speed": 8, "jump_height": 3.5, "attack_damage": 0, "attack_range": 1.2, "attack_cooldown": 0.35 {player} }}, "behaviors": [] }}
     {extra}
   ]
 }}"##
@@ -26,7 +26,9 @@ const GROUND: &str = r##"{ "char": "#", "name": "Ground", "collision": "Solid" }
 const EMPTY: &str = r"\n\n\n\n\n\n\n\n";
 
 fn item(id: &str, chain: &str, x: f32, fields: &str) -> String {
-    format!(r#", {{ "id": "{id}", "name": "{id}", "chain": [{chain}], "sprite": "gem", "fields": {{ "position": [{x}, 8], "pickup_radius": 0.5 {fields} }}, "behaviors": [] }}"#)
+    // The editor sends every field its class declares; an Item declares `stack` (its key field, caps.rs).
+    let stack = if chain.contains("\"Item\"") && !fields.contains("\"stack\"") { r#", "stack": 1"# } else { "" };
+    format!(r#", {{ "id": "{id}", "name": "{id}", "chain": [{chain}], "sprite": "gem", "fields": {{ "position": [{x}, 8], "pickup_radius": 0.5 {stack} {fields} }}, "behaviors": [] }}"#)
 }
 
 fn engine(src: &str) -> Engine {
@@ -113,26 +115,69 @@ fn a_matching_key_opens_a_lock_block() {
     assert!(!events(&mut e).contains(&"Unlocked".into()));
 }
 
-#[test]
-fn a_power_up_wears_off_and_puts_things_back() {
-    let mut e = engine(&scene(5.0, "", EMPTY, GROUND, &item("star", POWER, 5.0, r#", "effect": "Speed", "strength": 1.5, "duration": 0.5"#)));
-    e.step(2);
-    assert_eq!(fields(&e, "p")["max_speed"], 12.0);
-    assert!(events(&mut e).contains(&"PoweredUp".into()));
-    e.step(40);
-    assert_eq!(fields(&e, "p")["max_speed"], 8.0);
-    assert!(events(&mut e).contains(&"PowerEnded".into()));
+fn drained(e: &mut Engine) -> Vec<Value> {
+    let v: Value = serde_json::from_str(&e.drain_events()).unwrap();
+    v.as_array().unwrap().clone()
 }
 
 #[test]
-fn invincibility_ignores_damage() {
+fn a_power_up_tells_its_holder_and_changes_nothing_itself() {
+    let mut e = engine(&scene(5.0, "", EMPTY, GROUND, &item("star", POWER, 5.0, r#", "power": "Star", "duration": 3"#)));
+    e.step(2);
+    let evs = drained(&mut e);
+    let up = evs.iter().find(|x| x["name"] == "PoweredUp").unwrap_or_else(|| panic!("no PoweredUp: {evs:?}"));
+    assert_eq!(up["target"], "p", "sent to the holder: {up}");
+    assert_eq!(up["source"], "star", "from the power-up: {up}");
+    assert_eq!(up["data"]["power"], "Star");
+    assert_eq!(up["data"]["duration"], 3.0);
+    assert_eq!(fields(&e, "star")["spent"], true, "used up on the spot");
+    assert_eq!(fields(&e, "p")["max_speed"], 8.0, "the kernel changes nothing about the holder");
+    e.step(60 * 4);
+    assert!(!events(&mut e).contains(&"PoweredUp".into()), "said once");
+}
+
+#[test]
+fn a_power_up_with_no_name_is_called_by_its_class() {
+    let flower = item("flower", r#""FireFlower","PowerUp","Possession","Node2D""#, 5.0, r#", "power": "", "duration": 5"#);
+    let mut e = engine(&scene(5.0, "", EMPTY, GROUND, &flower));
+    e.step(2);
+    let evs = drained(&mut e);
+    let up = evs.iter().find(|x| x["name"] == "PoweredUp").expect("PoweredUp");
+    assert_eq!(up["data"]["power"], "FireFlower");
+}
+
+/// The holder's own behavior decides what a power means (here: faster).
+fn haste(ctx: &akimbo_kernel::api::Ctx, me: &akimbo_kernel::api::Me, out: &mut akimbo_kernel::api::Out) {
+    if ctx.event().is_some_and(|ev| ev.text("power") == "Haste") { out.set_num("max_speed", me.num("max_speed") * 1.5); }
+}
+
+#[test]
+fn the_holder_decides_what_a_power_means() {
+    use akimbo_kernel::api::{Shipped, Signature};
+    fn lookup(key: &str) -> Option<Shipped> {
+        (key == "Player.Haste").then_some(Shipped { run: haste, signature: Signature { trigger: "event:PoweredUp", reads: &[], writes: &["max_speed"], emits: &[] }, contract: "", code: 0 })
+    }
+    let src = scene(5.0, "", EMPTY, GROUND, &item("boot", POWER, 5.0, r#", "power": "Haste", "duration": 0"#)).replacen(
+        r#""attack_cooldown": 0.35  }, "behaviors": []"#,
+        r#""attack_cooldown": 0.35  }, "behaviors": [{ "key": "Player.Haste", "trigger": { "kind": "event", "event": "PoweredUp" }, "reads": [], "writes": ["max_speed"], "emits": [] }]"#,
+        1,
+    );
+    assert!(src.contains("Player.Haste"), "the player got the behavior");
+    let mut e = Engine::new(lookup);
+    e.load_scene(&src).expect("scene loads");
+    e.set_mode(Mode::Play);
+    e.step(3);
+    assert_eq!(fields(&e, "p")["max_speed"], 12.0);
+}
+
+#[test]
+fn an_invulnerable_body_takes_no_damage() {
     // A spike slides into the player a second after the stage starts.
     let spike = r#", { "id": "spike", "name": "Spike", "chain": ["Hazard","Body","Node2D"], "fields": { "position": [8, 8], "velocity": [-3, 0], "size": [0.4, 0.5], "gravity_scale": 0, "contact_damage": 1, "team": "Enemy", "health": 99 }, "behaviors": [] }"#;
-    let extra = format!("{}{spike}", item("star", POWER, 5.0, r#", "effect": "Invincible", "duration": 5"#));
-    let mut e = engine(&scene(5.0, "", EMPTY, GROUND, &extra));
+    let mut e = engine(&scene(5.0, r#", "invulnerable": true"#, EMPTY, GROUND, spike));
     e.step(90);
-    assert_eq!(fields(&e, "p")["health"], 3.0, "the star blocks the hit");
-    // Without the star, the same spike hurts.
+    assert_eq!(fields(&e, "p")["health"], 3.0, "nothing gets through");
+    // Without it, the same spike hurts.
     let mut e = engine(&scene(5.0, "", EMPTY, GROUND, spike));
     e.step(90);
     assert!(fields(&e, "p")["health"].as_f64().unwrap() < 3.0);

@@ -56,14 +56,15 @@ export function agentCode(file: string): string {
 }
 
 /** `nodes/<node>/mod.rs`: modules plus the SHIPPED table with orchestrator-made signatures. */
-export function nodeModule(kind: string, shipped: BehaviorBrief[]): string {
-  const mods = shipped.map((b) => `mod ${b.fn};`).join('\n');
+export function nodeModule(kind: string, shipped: BehaviorBrief[], kept: ShippedRow[] = []): string {
+  const mods = [...shipped.map((b) => `mod ${b.fn};`), ...kept.map((k) => k.mod)].join('\n');
   const rows = shipped
     .map((b) => {
       const s = b.signature;
       const list = (xs: string[]) => lit([...xs].sort());
       return `    (${JSON.stringify(b.key)}, ship!(${b.fn}::${b.fn}, contract ${JSON.stringify(b.hash)}, code include_bytes!(${JSON.stringify(`${b.fn}.rs`)}), ${JSON.stringify(s.trigger)}, reads ${list(s.reads)}, writes ${list(s.writes)}, emits ${list(s.emits)})),`;
     })
+    .concat(kept.map((k) => k.row))
     .join('\n');
   return `//! ${kind}: behaviors shipped by the ${kind} node agent.
 //!
@@ -78,6 +79,23 @@ pub const SHIPPED: &[(&str, Shipped)] = &[
 ${rows}
 ];
 `;
+}
+
+/** One generated SHIPPED row, carried over as is (a behavior another project ships). */
+export interface ShippedRow {
+  key: string;
+  mod: string;
+  row: string;
+}
+
+/** The SHIPPED rows of a node's generated mod.rs, by behavior key. */
+export function shippedRows(src: string): Map<string, ShippedRow> {
+  const out = new Map<string, ShippedRow>();
+  for (const line of src.split('\n')) {
+    const m = /^\s*\("([^"]+)", ship!\((\w+)::/.exec(line);
+    if (m) out.set(m[1], { key: m[1], mod: `mod ${m[2]};`, row: line });
+  }
+  return out;
 }
 
 /** `nodes/mod.rs`: every node module and the registry the crate's `lookup` searches. */

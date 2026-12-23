@@ -1,4 +1,5 @@
 import { Icon } from './icons';
+import { SceneryLayers, SceneryPicker } from './SceneryPicker';
 import { trackPointer } from './drag';
 import { Combobox, type ComboOption } from './Combobox';
 import { useEffect, useRef, useState, type ComponentType } from 'react';
@@ -289,6 +290,8 @@ registerFieldWidget('enum', ({ field, value, onChange }) => (
 ));
 registerFieldWidget('text', ({ value, onChange }) => <TextInput value={value as string} onChange={onChange} />);
 registerFieldWidget('asset', ({ field, value, onChange }) => <AssetInput value={value as string} assetType={field.assetType} onChange={onChange} />);
+registerFieldWidget('scenery', ({ value, onChange, stage, nodeId }) => <SceneryPicker value={value as string} onChange={onChange} stage={stage} nodeId={nodeId} />);
+registerFieldWidget('sceneryLayers', ({ value, onChange, stage, nodeId }) => <SceneryLayers value={value as string} onChange={onChange} stage={stage} nodeId={nodeId} />);
 registerFieldWidget('stageRef', ({ value, onChange, project }) => (
   <Select value={value as string} options={[{ value: '', label: 'None' }, ...project.stages.map((s) => ({ value: s.id, label: s.name }))]} onChange={onChange} />
 ));

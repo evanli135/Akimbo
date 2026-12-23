@@ -1,0 +1,320 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   Akimbo Linux — CDE and Motif, by way of a Slackware box in 1996.
+
+   Scoped to html[data-theme='linux']; 95 and XP don't see any of it. Same
+   approach as theme-xp.css: re-point the tokens styles.css builds every bevel
+   from, then patch the handful of rules that hard-code 95's black edges.
+
+   What it should feel like: warm sand-grey windows with soft two-tone bevels
+   (Motif never used black), square corners, Helvetica. Each window gets a flat
+   title bar in its own colour, the way CDE tinted the active window. Windows
+   sit apart on a slate desktop with the X root-window weave showing through.
+   The top bar's stripe is the four workspace buttons from the CDE front panel.
+
+   Hues keep their meaning from 95: teal instance/selection, grey class,
+   peach global, sage stage, violet browser, green ok, red failing.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+:root[data-theme='linux'] {
+  color-scheme: light;
+
+  --surface: #d8d3ca;
+  --surface-hi: #ebe7e0;
+  --shadow: #a39d92;
+  --edge: #6f695f;          /* the darkest line anything gets */
+  --light: #f6f3ee;         /* bevel highlight, warmer than #fff */
+  --desktop: #4f6b7e;
+  --navy: #3f7a92;          /* CDE's slate teal; selection and "instance" */
+  --tip: #fbf2d4;
+  --typing: #fcf6dc;
+
+  --bg-0: #f9f7f3;
+  --bg-3: #cbc5bb;
+  --field: #f9f7f3;
+  --field-hover: #f9f7f3;
+  --hover: rgba(63, 122, 146, 0.08);
+  --press: rgba(63, 122, 146, 0.16);
+  --line: var(--shadow);
+  --line-soft: #bdb7ad;
+  --line-strong: #6f695f;
+  --grid: rgba(255, 255, 255, 0.06);
+  --grid-major: rgba(255, 255, 255, 0.13);
+
+  --text: #24221e;
+  --text-2: #35322c;
+  --text-3: #58534a;
+  --text-4: #7a7467;
+
+  --accent-soft: rgba(63, 122, 146, 0.12);
+  --accent-line: rgba(63, 122, 146, 0.6);
+  --periwinkle: #5a6fb0;
+  --sky: #2f7f8c;
+  --mint: #3f8a46;
+  --pink: #8a5aa0;
+  --peach: #b8682f;
+  --rose: #b83a2e;
+  --butter: #8a6420;
+
+  --font: 'Helvetica Neue', Helvetica, 'Nimbus Sans', 'Liberation Sans', Arial, sans-serif;
+  --mono: 'DejaVu Sans Mono', Menlo, Monaco, 'Courier New', monospace;
+  --label: 700 11px/1 var(--font);
+
+  /* Motif bevels: light top-left, dark bottom-right, nothing pure black */
+  --raised: inset 1px 1px var(--light), inset -1px -1px var(--edge), inset 2px 2px var(--surface-hi), inset -2px -2px var(--shadow);
+  --raised-thin: inset 1px 1px var(--light), inset -1px -1px var(--shadow);
+  --sunken: inset 1px 1px var(--edge), inset -1px -1px var(--light), inset 2px 2px var(--shadow), inset -2px -2px var(--surface-hi);
+  --sunken-thin: inset 1px 1px var(--shadow), inset -1px -1px var(--light);
+  --checker: repeating-conic-gradient(#cdc7bd 0 25%, #d8d3ca 0 50%) 0 0 / 2px 2px;
+  --pop: 0 0 0 1px var(--edge), var(--raised), 3px 3px 0 rgba(30, 40, 50, 0.18);
+
+  /* flat title bars, each with Motif's thin raised edge */
+  --tb-edge: inset 1px 1px rgba(255, 255, 255, 0.32), inset -1px -1px rgba(0, 0, 0, 0.28);
+  --tb-navy: #3f7a92;
+  --tb-teal: #5b8c71;
+  --tb-plum: #85699e;
+  --tb-slate: #747f8b;
+  --tb-amber: #c9844c;
+
+  --chip-blue: #dbe7ec;   --chip-blue-line: #82a8b8;
+  --chip-gold: #f4e2c3;   --chip-gold-line: #c99856;
+  --chip-green: #dbe9d6;  --chip-green-line: #7aa97a;
+  --chip-red: #f2d8d2;    --chip-red-line: #c47a6e;
+  --chip-pink: #eadcef;   --chip-pink-line: #a689b6;
+  --chip-gray: #e5e1d9;   --chip-gray-line: #a39d92;
+}
+
+/* ── The desktop: slate, with the X root weave ───────────────────────────── */
+
+html[data-theme='linux'] body {
+  background: repeating-conic-gradient(#516e81 0 25%, #4b6679 0 50%) 0 0 / 4px 4px;
+  font-family: var(--font);
+  font-size: 12px;
+  -webkit-font-smoothing: antialiased;
+}
+html[data-theme='linux'] ::selection { background: var(--navy); color: #fff; }
+html[data-theme='linux'] :focus-visible { outline: 1px solid var(--edge); outline-offset: -3px; }
+html[data-theme='linux'] button:disabled { color: #a8a296; text-shadow: 1px 1px 0 var(--light); }
+
+/* windows float apart, like a window manager drew them */
+html[data-theme='linux'] .workspace { padding: 5px; }
+html[data-theme='linux'] .center-column > .dock, html[data-theme='linux'] .side-panel > .orchestrator { margin-top: 5px; }
+html[data-theme='linux'] .side-panel { margin-left: 5px; }
+
+/* ── Scrollbars: Motif trough and slider ─────────────────────────────────── */
+
+html[data-theme='linux'] ::-webkit-scrollbar { width: 15px; height: 15px; }
+html[data-theme='linux'] ::-webkit-scrollbar-track { background: #c3bdb2; box-shadow: inset 1px 1px var(--shadow); }
+html[data-theme='linux'] ::-webkit-scrollbar-thumb { background: var(--surface); box-shadow: var(--raised); min-height: 28px; }
+html[data-theme='linux'] ::-webkit-scrollbar-thumb:hover { background: var(--surface-hi); }
+html[data-theme='linux'] ::-webkit-scrollbar-corner { background: #c3bdb2; }
+
+/* ── Windows ─────────────────────────────────────────────────────────────── */
+
+html[data-theme='linux'] :is(.dock, .viewport, .ship-panel, .orchestrator) {
+  padding: 4px;
+  box-shadow: 0 0 0 1px var(--edge), var(--raised), 2px 2px 0 rgba(20, 30, 40, 0.22);
+}
+
+html[data-theme='linux'] :is(.titlebar, .panel-header, .ship-head) {
+  height: 23px;
+  box-shadow: var(--tb-edge);
+  font-weight: 700;
+  letter-spacing: 0.1px;
+}
+html[data-theme='linux'] :is(.menu-title, .ap-head, .report-head, .paint-head) { box-shadow: var(--tb-edge); }
+html[data-theme='linux'] :is(.titlebar, .panel-header, .ship-head) .icon-btn { box-shadow: var(--raised-thin), 0 0 0 1px rgba(0, 0, 0, 0.25); }
+html[data-theme='linux'] .ship-title small { color: rgba(255, 255, 255, 0.75); }
+
+html[data-theme='linux'] .viewport-toolbar { border-bottom-color: var(--shadow); box-shadow: 0 1px 0 var(--light); }
+
+/* wells */
+html[data-theme='linux'] :is(.tree, .script-text, .ship-report, .ship-log, .engine-report) { background: var(--bg-0); }
+
+/* the stage: the same slate desktop, under the grid */
+html[data-theme='linux'] .viewport-area,
+html[data-theme='linux'] .viewport-area.with-grid {
+  background:
+    linear-gradient(var(--grid-major) 1px, transparent 1px) -1px -1px / 80px 80px,
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px) -1px -1px / 80px 80px,
+    linear-gradient(var(--grid) 1px, transparent 1px) -1px -1px / 16px 16px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) -1px -1px / 16px 16px,
+    repeating-conic-gradient(#516e81 0 25%, #4b6679 0 50%) 0 0 / 4px 4px;
+}
+html[data-theme='linux'] .camera-frame { box-shadow: 0 0 0 1px #1f2a33, 0 0 0 2px var(--light); }
+html[data-theme='linux'] .corner { border-color: var(--light); }
+html[data-theme='linux'] :is(.frame-label, .live-badge, .viewport-hud, .last-updated) { box-shadow: var(--raised-thin), 0 0 0 1px var(--edge); }
+html[data-theme='linux'] .hud-sep { box-shadow: 1px 0 0 var(--light); }
+
+/* ── Buttons: square, softly raised; pressed sinks, no dither ────────────── */
+
+html[data-theme='linux'] :is(.btn, .mini-btn, .icon-btn, .tool-btn, .transport-btn, .project-switch, .agent-pill, .save-switch,
+  .view-toggle button, .lib-bar .seg button, .script-toggle button, .cell-scope button,
+  .lib-add, .report-goto, .ship-link-btn, .add-chip, .menu-foot, .report-caret, .clip-chip, .block-tile, .scenery-card,
+  .asset-none, .special-cell-open):hover:not(:disabled) {
+  background: var(--surface-hi);
+}
+html[data-theme='linux'] :is(.tool-btn.active, .tool-btn.on, .transport-btn.play.active, .icon-btn.active,
+  .view-toggle button.active, .lib-bar .seg button.active, .script-toggle button.active, .cell-scope button.active,
+  .clip-chip.on, .scenery-card.on, .asset-none.on) {
+  background: var(--toggled, #c6c0b5) !important;
+}
+
+/* The default button (Ship, Publish, Deploy): slate teal, with the extra
+   ring Motif drew around a dialog's default button. */
+html[data-theme='linux'] :is(.btn.primary, .mini-btn:not(.ghost):not(.danger)) {
+  color: #fff;
+  background: var(--navy);
+  box-shadow: 0 0 0 1px #24495a, inset 1px 1px #86b5c8, inset -1px -1px #2a5668;
+}
+html[data-theme='linux'] :is(.btn.primary, .mini-btn:not(.ghost):not(.danger)):hover:not(:disabled) { color: #fff; background: #4a87a0; }
+html[data-theme='linux'] :is(.btn.primary, .mini-btn:not(.ghost):not(.danger)):active:not(:disabled) {
+  background: #376b80;
+  box-shadow: 0 0 0 1px #24495a, inset 1px 1px #2a5668, inset -1px -1px #86b5c8;
+}
+html[data-theme='linux'] .btn.primary .icon { color: #fff; }
+html[data-theme='linux'] .btn.primary:disabled { color: #b9d2dc; text-shadow: none; }
+html[data-theme='linux'] .mini-btn.ghost { background: none; box-shadow: none; }
+
+html[data-theme='linux'] .tool-sep { box-shadow: inset 1px 0 var(--shadow), inset -1px 0 var(--light); }
+html[data-theme='linux'] .transport-btn.play { color: var(--mint); }
+html[data-theme='linux'] .theme-switch button { min-width: 30px; }
+
+/* ── Fields ──────────────────────────────────────────────────────────────── */
+
+html[data-theme='linux'] :is(.num-input:focus-within, .text-input:focus, .combo.field:not(.token):focus-within, .decl-input:focus, .search:focus-within,
+  .menu-search:focus, .intent-input:focus, .ship-key-input:focus, .ap-name:focus, .list-input:focus, .select-trigger.open, .asset-input.open) {
+  box-shadow: var(--sunken), 0 0 0 1px var(--navy);
+}
+html[data-theme='linux'] .select-chevron, html[data-theme='linux'] .combo-chevron, html[data-theme='linux'] .asset-caret,
+html[data-theme='linux'] .twisty { color: var(--text-2); }
+
+/* ── Tabs: a Motif notebook ──────────────────────────────────────────────── */
+
+html[data-theme='linux'] .tab { box-shadow: inset 1px 1px var(--light), inset -1px 0 var(--edge), inset -2px 0 var(--shadow), inset 0 -1px var(--light); }
+html[data-theme='linux'] .tab.active { box-shadow: inset 1px 1px var(--light), inset -1px 0 var(--edge), inset -2px 0 var(--shadow), inset 0 2px 0 var(--navy); }
+html[data-theme='linux'] .inspector-body { box-shadow: inset 1px 0 var(--light), inset -1px 0 var(--edge), inset -2px 0 var(--shadow), inset 0 -1px var(--edge); }
+
+/* ── Group boxes: etched in warm tones ───────────────────────────────────── */
+
+html[data-theme='linux'] :is(.kind-section, .behavior-card, .event-row, .event-decl, .instance-row, .lib-detail, .ship-node, .ship-agent, .ship-results li,
+  .contract-section, .decl-form, .cell-made, .off-row, .action-card, .mode-banner, .ship-note, .item-row, .report-row) {
+  border-color: var(--shadow) !important;
+  box-shadow: inset 1px 1px var(--light), 1px 1px 0 var(--light);
+}
+html[data-theme='linux'] .field-group-label::after { background: var(--shadow); box-shadow: 0 1px 0 var(--light); }
+html[data-theme='linux'] .banner-instance { box-shadow: inset 1px 1px var(--light), 1px 1px 0 var(--light), inset 4px 0 var(--tb-navy); }
+html[data-theme='linux'] .banner-class { box-shadow: inset 1px 1px var(--light), 1px 1px 0 var(--light), inset 4px 0 var(--tb-slate); }
+html[data-theme='linux'] .banner-global { box-shadow: inset 1px 1px var(--light), 1px 1px 0 var(--light), inset 4px 0 var(--tb-amber); }
+
+/* ── Tree and lists: selection takes the window colour ───────────────────── */
+
+html[data-theme='linux'] .tree-row.selected { background: var(--navy); }
+html[data-theme='linux'] .row-class.selected { background: var(--tb-slate); }
+html[data-theme='linux'] .row-global.selected { background: var(--tb-amber); }
+html[data-theme='linux'] .tree-row:hover:not(.selected) { background: var(--hover); }
+
+/* ── Menus, tooltips, toasts ─────────────────────────────────────────────── */
+
+html[data-theme='linux'] :is(.menu, .dropdown, .paint-palette, .report-body, .menu.context-menu, .menu.appearance-picker, .menu.shortcuts) {
+  box-shadow: var(--pop);
+}
+html[data-theme='linux'] :is(.menu-item:hover, .menu-item.active, .dropdown-item.active, .cm-item.active, .combo-item.active, .shortcut-row:hover:not(:disabled),
+  .asset-cell:hover, .ap-icon:hover, .paint-block:hover, .asset-tileset:hover) {
+  background: var(--navy);
+}
+html[data-theme='linux'] .tool-tip, html[data-theme='linux'] .hover-card { border-color: var(--edge); color: var(--text); box-shadow: 2px 2px 0 rgba(30, 40, 50, 0.16); }
+html[data-theme='linux'] .hc-sig, html[data-theme='linux'] .tool-tip-head kbd { color: var(--text); }
+html[data-theme='linux'] .ship-overlay, html[data-theme='linux'] .shortcuts-scrim { background: rgba(40, 55, 66, 0.35); }
+html[data-theme='linux'] :is(.toast, .toast.good, .toast.bad) { color: var(--text); box-shadow: var(--pop); }
+html[data-theme='linux'] .toast.good { background: #dbe9d6; }
+html[data-theme='linux'] .toast.bad { background: #f2d8d2; }
+
+/* ── Top bar: a menubar, with the four workspace colours along its edge ──── */
+
+html[data-theme='linux'] .topbar { box-shadow: inset 0 1px var(--light), inset 0 -1px var(--edge); }
+html[data-theme='linux'] .topbar::after {
+  height: 3px;
+  background: linear-gradient(90deg,
+    var(--tb-navy) 0 calc(25% - 1px), transparent 0 25%,
+    var(--tb-amber) 0 calc(50% - 1px), transparent 0 50%,
+    var(--tb-teal) 0 calc(75% - 1px), transparent 0 75%,
+    var(--tb-plum) 0);
+}
+html[data-theme='linux'] .brand { box-shadow: 1px 0 0 var(--light), inset -1px 0 var(--shadow); }
+html[data-theme='linux'] .brand-name { font: 700 13px var(--font); letter-spacing: -0.1px; }
+
+html[data-theme='linux'] .statusbar { box-shadow: inset 0 1px var(--light); }
+html[data-theme='linux'] .sb-item { box-shadow: var(--sunken-thin); }
+/* status lights: little square LEDs */
+html[data-theme='linux'] :is(.sb-dot.on, .sb-dot.live, .pulse, .live-dot) { background: #5bb35e; box-shadow: 0 0 0 1px #2f6b33; border-radius: 0; }
+
+/* Guide and Art Studio take the window colour for their selection too */
+html[data-theme='linux'] .guide-tab.active, html[data-theme='linux'] .art-sheet.active, html[data-theme='linux'] .art-clip.active { background: var(--navy); color: #fff; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Akimbo Linux, Charcoal: CDE's dark palette. Same Motif bevels and flat
+   title bars, in warm charcoal; the weave goes to midnight.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+:root[data-theme='linux'][data-shade='dark'] {
+  --surface: #3a3834;
+  --surface-hi: #4a4742;
+  --shadow: #26241f;
+  --edge: #151411;
+  --light: #5f5b54;
+  --desktop: #1f2a33;
+  --navy: #5f9db5;
+  --tip: #3a3524;
+  --typing: #36321f;
+
+  --bg-0: #24221f;
+  --bg-3: #302e2a;
+  --field: #24221f;
+  --field-hover: #282622;
+  --hover: rgba(95, 157, 181, 0.1);
+  --press: rgba(95, 157, 181, 0.18);
+  --line-soft: #2e2c28;
+  --line-strong: #8a8478;
+
+  --text: #ece7de;
+  --text-2: #d8d2c7;
+  --text-3: #b0a99c;
+  --text-4: #8f887b;
+  --accent-soft: rgba(95, 157, 181, 0.16);
+  --accent-line: rgba(95, 157, 181, 0.6);
+  --cat-core: #7fbdd4;
+  --syn-field: #8fc6db;
+
+  --checker: repeating-conic-gradient(#34322e 0 25%, #3a3834 0 50%) 0 0 / 2px 2px;
+  --pop: 0 0 0 1px var(--edge), var(--raised), 3px 3px 0 rgba(0, 0, 0, 0.35);
+  --tb-edge: inset 1px 1px rgba(255, 255, 255, 0.16), inset -1px -1px rgba(0, 0, 0, 0.4);
+  --tb-navy: #2f6378;
+  --tb-teal: #44705a;
+  --tb-plum: #6a5182;
+  --tb-slate: #59636e;
+  --tb-amber: #9c6438;
+  --toggled: #2c2a26;
+
+  --chip-blue: #263a42;   --chip-blue-line: #4f7f90;  --chip-blue-ink: #a9d6e6;
+  --chip-gold: #3d3324;   --chip-gold-line: #9a7a44;  --chip-gold-ink: #ecd08a;
+  --chip-green: #2a3a28;  --chip-green-line: #5c8a5a; --chip-green-ink: #b4dcae;
+  --chip-red: #45281f;    --chip-red-line: #9a5a4a;   --chip-red-ink: #f6b8aa;
+  --chip-pink: #3a2a40;   --chip-pink-line: #84689a;  --chip-pink-ink: #dcc0ea;
+  --chip-gray: #33312d;   --chip-gray-line: #5f5b54;
+}
+html[data-theme='linux'][data-shade='dark'] body,
+html[data-theme='linux'][data-shade='dark'] .viewport-area { background: repeating-conic-gradient(#222e37 0 25%, #1d2830 0 50%) 0 0 / 4px 4px; }
+html[data-theme='linux'][data-shade='dark'] .viewport-area.with-grid {
+  background:
+    linear-gradient(var(--grid-major) 1px, transparent 1px) -1px -1px / 80px 80px,
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px) -1px -1px / 80px 80px,
+    linear-gradient(var(--grid) 1px, transparent 1px) -1px -1px / 16px 16px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) -1px -1px / 16px 16px,
+    repeating-conic-gradient(#222e37 0 25%, #1d2830 0 50%) 0 0 / 4px 4px;
+}
+html[data-theme='linux'][data-shade='dark'] ::-webkit-scrollbar-track,
+html[data-theme='linux'][data-shade='dark'] ::-webkit-scrollbar-corner { background: #2c2a26; }
+html[data-theme='linux'][data-shade='dark'] button:disabled { color: #77715f; text-shadow: none; }
+html[data-theme='linux'][data-shade='dark'] .toast.good { background: #26382a; }
+html[data-theme='linux'][data-shade='dark'] .toast.bad { background: #43261f; }
+html[data-theme='linux'][data-shade='dark'] .camera-frame { box-shadow: 0 0 0 1px #000, 0 0 0 2px #cfc8bb; }

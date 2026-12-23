@@ -18,8 +18,8 @@
 //! * [`Out`] collects the proposed delta. Nothing is applied until the end of
 //!   the tick, and only within the contract's `writes` and `emits`.
 //!
-//! Every call into this API counts as one *op*; a contract's `budget` rule
-//! (`uses at most N ops per tick`) caps them per run.
+//! Every call into this API counts as one *op* (every method of every type here); a contract's `budget` rule
+//! (`uses at most N operations each run`) caps them per run.
 //!
 //! A fault (an undeclared read, write or emit, or going over budget) drops this behavior's delta
 //! for the tick and is reported to the editor. The rest of the world is
@@ -27,8 +27,8 @@
 
 use crate::input::InputState;
 pub use crate::math::{approach, clamp, lerp, sign, Vec2};
-use crate::world::{BehaviorSpec, DataKind, Entity, EntityId, Event, EventData, World};
-pub use crate::world::Value;
+use crate::world::{BehaviorSpec, BlockDef, DataKind, Entity, Event, EventData, World};
+pub use crate::world::{EntityId, Value};
 use std::cell::{Cell, RefCell};
 
 /// The signature every behavior implementation has.
@@ -104,6 +104,10 @@ pub struct Ctx<'a> {
     pub(crate) ops: &'a Cell<u32>,
     /// For event triggers: the event that fired this run.
     pub(crate) event: Option<&'a Event>,
+    /// For event triggers: every matching event this tick (the first is `event`).
+    pub(crate) events: Vec<&'a Event>,
+    /// For touch triggers: every matching entity being touched (the first is `other`).
+    pub(crate) others: Vec<EntityId>,
 }
 
 #[inline]
@@ -144,15 +148,16 @@ impl<'a> Ctx<'a> {
         count(self.ops);
         self.allowed(&format!("Keyboard.{name}")) && self.input.held(name)
     }
-    /// Did the named input go down this tick?
+    /// Did the named input go down this tick? (For a behavior that waits while the game is
+    /// paused or slowed: since it last ran, so a press during a frozen tick isn't lost.)
     pub fn pressed(&self, name: &str) -> bool {
         count(self.ops);
-        self.allowed(&format!("Keyboard.{name}")) && self.input.pressed(name)
+        self.allowed(&format!("Keyboard.{name}")) && if self.spec.unpausable { self.input.pressed(name) } else { self.input.pressed_since_live(name) }
     }
-    /// Did the named input go up this tick?
+    /// Did the named input go up this tick? (Since it last ran, like `pressed`.)
     pub fn released(&self, name: &str) -> bool {
         count(self.ops);
-        self.allowed(&format!("Keyboard.{name}")) && self.input.released(name)
+        self.allowed(&format!("Keyboard.{name}")) && if self.spec.unpausable { self.input.released(name) } else { self.input.released_since_live(name) }
     }
     /// Seconds since the named input was last pressed (infinite if never). For input
     /// buffering: `ctx.press_age("jump") <= me.num("jump_buffer")`.
@@ -188,6 +193,23 @@ impl<'a> Ctx<'a> {
         false
     }
 
+    /// The block at world point `p` (from the first solid tilemap with one there), or None
+    /// for empty space. Needs `Tiles` in `reads`. Blocks are tile types: read their
+    /// built-in fields (`friction`, `bounce`, `damage`, `collision`…) and any field the
+    /// developer added to the block's class (`ctx.block_under().map(|b| b.num("slip"))`).
+    pub fn block_at(&self, p: Vec2) -> Option<Block<'a>> {
+        count(self.ops);
+        if !self.allowed("Tiles") { return None; }
+        let (x, y) = (p.x.floor() as i32, p.y.floor() as i32);
+        self.world.cell(x, y).map(|h| Block { def: h.block, cell: (x, y), ops: self.ops })
+    }
+    /// The block this entity is standing on (the one under the middle of its feet), or
+    /// None in the air. Needs `Tiles` in `reads`.
+    pub fn block_under(&self) -> Option<Block<'a>> {
+        let feet = self.world.entities[self.me].position();
+        self.block_at(Vec2::new(feet.x, feet.y + 0.05))
+    }
+
     // ── other entities ──
 
     /// The nearest other entity of `class` (or a subclass). Needs `<class>` in `reads`.
@@ -213,16 +235,32 @@ impl<'a> Ctx<'a> {
         }
     }
 
-    /// For event triggers: the event that fired this run, with its data. Always allowed.
+    /// For event triggers: the event that fired this run (the first that matched this
+    /// tick; see `events()` for all of them), with its data. Always allowed.
     pub fn event(&self) -> Option<EventView<'a>> {
         count(self.ops);
         self.event.map(|ev| EventView { ev, data: &self.world.event_data, ops: self.ops })
+    }
+
+    /// For event triggers: every event that matched this tick, oldest first (several
+    /// can arrive in one tick: two coins collected, two hits). The behavior runs once
+    /// per tick, so handle them all here rather than assuming one. Always allowed.
+    pub fn events(&self) -> Vec<EventView<'a>> {
+        count(self.ops);
+        self.events.iter().map(|ev| EventView { ev, data: &self.world.event_data, ops: self.ops }).collect()
     }
 
     /// For `touch` triggers: the entity being touched. Always allowed.
     pub fn other(&self) -> Option<Other<'a>> {
         count(self.ops);
         self.other.map(|id| Other { e: &self.world.entities[id], ops: self.ops })
+    }
+
+    /// For `touch` triggers: every entity of the class being touched this tick
+    /// (`other()` is the first). Always allowed.
+    pub fn others(&self) -> Vec<Other<'a>> {
+        count(self.ops);
+        self.others.iter().map(|&id| Other { e: &self.world.entities[id], ops: self.ops }).collect()
     }
 
     // ── stage ──
@@ -260,11 +298,11 @@ impl EventView<'_> {
         count(self.ops);
         self.ev.get(key).cloned().or_else(|| self.data.get(&self.ev.name)?.iter().find(|(k, _)| k == key).map(|(_, kind)| kind.zero()))
     }
-    pub fn name(&self) -> &str { &self.ev.name }
+    pub fn name(&self) -> &str { count(self.ops); &self.ev.name }
     /// The entity that sent it, if any (the attacker for `Hit`).
-    pub fn source(&self) -> Option<EntityId> { self.ev.source }
+    pub fn source(&self) -> Option<EntityId> { count(self.ops); self.ev.source }
     /// The entity it was sent to, if it was targeted.
-    pub fn target(&self) -> Option<EntityId> { self.ev.target }
+    pub fn target(&self) -> Option<EntityId> { count(self.ops); self.ev.target }
     pub fn num(&self, key: &str) -> f32 { match self.get(key) { Some(Value::Num(n)) => n, _ => 0.0 } }
     pub fn bool(&self, key: &str) -> bool { matches!(self.get(key), Some(Value::Bool(true))) }
     pub fn text(&self, key: &str) -> String { match self.get(key) { Some(Value::Text(t)) => t, _ => String::new() } }
@@ -302,6 +340,18 @@ macro_rules! readers {
             pub fn vec2(&self, key: &str) -> Vec2 { count(self.ops); self.e.vec2(key) }
             /// A text or enum field. Missing → "".
             pub fn text(&self, key: &str) -> String { count(self.ops); self.e.text(key) }
+            /// How many items a list field has (0 if it isn't a list).
+            pub fn list_len(&self, key: &str) -> usize { count(self.ops); match self.e.get(key) { Some(Value::List(xs)) => xs.len(), _ => 0 } }
+            /// Item `i` of a list field as text ("" if missing; numbers read as text).
+            pub fn list_text(&self, key: &str, i: usize) -> String {
+                count(self.ops);
+                match self.e.get(key) { Some(Value::List(xs)) => match xs.get(i) { Some(Value::Text(t)) => t.clone(), Some(Value::Num(n)) => n.to_string(), _ => String::new() }, _ => String::new() }
+            }
+            /// Item `i` of a list field as a number (0 if missing or not a number).
+            pub fn list_num(&self, key: &str, i: usize) -> f32 {
+                count(self.ops);
+                match self.e.get(key) { Some(Value::List(xs)) => match xs.get(i) { Some(Value::Num(n)) => *n, Some(Value::Text(t)) => t.trim().parse().unwrap_or(0.0), _ => 0.0 }, _ => 0.0 }
+            }
             /// Bottom-center position in tiles.
             pub fn position(&self) -> Vec2 { count(self.ops); self.e.position() }
             /// Collision box size in tiles.
@@ -310,11 +360,46 @@ macro_rules! readers {
             pub fn grounded(&self) -> bool { count(self.ops); self.e.grounded }
             /// Seconds since last grounded (kernel-maintained, Bodies only).
             pub fn air_time(&self) -> f32 { count(self.ops); self.e.air_time }
+            /// Faces left (kernel-maintained: its `facing` field if it has one, else the way
+            /// it last moved). Aim a throw with it: `let dir = if me.faces_left() { -1.0 } else { 1.0 };`
+            pub fn faces_left(&self) -> bool { count(self.ops); self.e.face_left }
+            /// Seconds left before its newest wrap ends by itself (ENGINE.md, "Wrapping"):
+            /// 0 if it isn't wrapped, infinite if that wrap lasts until unwrapped.
+            pub fn wrap_left(&self) -> f32 { count(self.ops); self.e.wraps.last().map_or(0.0, |w| w.left.max(0.0)) }
+            /// How long its newest wrap was asked to last (the Wrap's `seconds`), so
+            /// `wrap_left() / wrap_length()` is the share left, for a timer bar. 0 if it
+            /// isn't wrapped; infinite if it lasts until unwrapped.
+            pub fn wrap_length(&self) -> f32 { count(self.ops); self.e.wraps.last().map_or(0.0, |w| w.length) }
         }
     };
 }
 readers!(Me);
 readers!(Other);
+
+/// A block (tile type) at one cell, from `Ctx::block_at` or `Ctx::block_under`.
+pub struct Block<'a> {
+    pub(crate) def: &'a BlockDef,
+    pub(crate) cell: (i32, i32),
+    pub(crate) ops: &'a Cell<u32>,
+}
+
+impl Block<'_> {
+    /// Its class (`Ice`, `IcyGround`…).
+    pub fn name(&self) -> &str { count(self.ops); &self.def.name }
+    /// Is it of `class` (or a subclass)? `b.is("Ground")` is true for any Ground subclass.
+    pub fn is(&self, class: &str) -> bool { count(self.ops); self.def.is(class) }
+    /// The world cell it fills (top-left corner of the tile).
+    pub fn cell(&self) -> Vec2 { count(self.ops); Vec2::new(self.cell.0 as f32, self.cell.1 as f32) }
+    /// A numeric field (built-in like `friction`, or one the developer added). Missing → 0.
+    pub fn num(&self, key: &str) -> f32 {
+        count(self.ops);
+        match self.def.get(key) { Some(Value::Num(n)) => n, Some(Value::Bool(b)) => b as u8 as f32, _ => 0.0 }
+    }
+    /// A boolean field. Missing → false.
+    pub fn bool(&self, key: &str) -> bool { count(self.ops); matches!(self.def.get(key), Some(Value::Bool(true))) }
+    /// A text or enum field. Missing → "".
+    pub fn text(&self, key: &str) -> String { count(self.ops); match self.def.get(key) { Some(Value::Text(t)) => t, _ => String::new() } }
+}
 
 impl Me<'_> {
     /// Position when the stage started.
@@ -327,22 +412,53 @@ impl Me<'_> {
 
 // ── Out ──────────────────────────────────────────────────────────────────────
 
+/// A value with every non-finite number (NaN, ±inf) replaced by 0: nothing a
+/// behavior proposes can put one into the world.
+pub(crate) fn finite(v: Value) -> Value {
+    let f = |n: f32| if n.is_finite() { n } else { 0.0 };
+    match v {
+        Value::Num(n) => Value::Num(f(n)),
+        Value::Vec2(p) => Value::Vec2(Vec2::new(f(p.x), f(p.y))),
+        Value::List(xs) => Value::List(xs.into_iter().map(finite).collect()),
+        v => v,
+    }
+}
+
 /// The delta a behavior proposes. Applied at the end of the tick, within its contract.
 pub struct Out<'a> {
     pub(crate) spec: &'a BehaviorSpec,
     pub(crate) writes: Vec<(String, Value)>,
+    pub(crate) list_edits: Vec<(String, ListEdit)>,
     pub(crate) emits: Vec<Emit>,
     pub(crate) faults: Vec<String>,
     pub(crate) ops: &'a Cell<u32>,
     pub(crate) data: &'a EventData,
+    pub(crate) spawns: Vec<Spawn>,
+    pub(crate) despawn: bool,
 }
+
+/// One change to one place in a list field: what `push`, `pop` and `set_at` propose.
+/// Each costs one op however long the list is, so a list can grow past what one run
+/// could rewrite (see `Out::list_push_num`).
+#[derive(Clone, Debug)]
+pub(crate) enum ListEdit {
+    Push(Value),
+    Pop,
+    SetAt(usize, Value),
+}
+
+/// The longest a list field may grow. Past it, a push is a fault and changes nothing.
+pub const MAX_LIST_LEN: usize = 1 << 20;
+
+/// A spawn a behavior proposes: class, where, and field values for the new entity.
+pub(crate) type Spawn = (String, Vec2, Vec<(String, Value)>);
 
 /// An event a behavior proposes: name, target, data.
 pub(crate) type Emit = (String, Option<EntityId>, Vec<(String, Value)>);
 
 impl<'a> Out<'a> {
     pub(crate) fn new(spec: &'a BehaviorSpec, ops: &'a Cell<u32>, data: &'a EventData) -> Self {
-        Out { spec, writes: Vec::new(), emits: Vec::new(), faults: Vec::new(), ops, data }
+        Out { spec, writes: Vec::new(), list_edits: Vec::new(), emits: Vec::new(), faults: Vec::new(), ops, data, spawns: Vec::new(), despawn: false }
     }
 
     fn may_write(&mut self, path: &str) -> bool {
@@ -351,6 +467,37 @@ impl<'a> Out<'a> {
         if !ok { self.faults.push(format!("wrote `{path}` without declaring it in `writes`")); }
         ok
     }
+
+    /// Propose a whole list field (`&[Value::Text("Sword".into()), Value::Num(3.0)]`): numbers and texts.
+    pub fn set_list(&mut self, path: &str, items: &[Value]) {
+        count(self.ops);
+        if self.may_write(path) {
+            let xs = items.iter().filter_map(|v| match v { Value::Num(n) if n.is_finite() => Some(Value::Num(*n)), Value::Text(t) => Some(Value::Text(t.clone())), _ => None }).collect();
+            self.writes.push((path.into(), Value::List(xs)));
+        }
+    }
+
+    fn list_edit(&mut self, path: &str, edit: ListEdit) {
+        count(self.ops);
+        if self.may_write(path) { self.list_edits.push((path.into(), edit)); }
+    }
+    /// Add a number to the end of a list field in one op, however long the list is.
+    /// With `list_pop` and `list_set_*` this is how a behavior keeps a stack, queue or
+    /// tape that outgrows any single run's budget. Edits land after this run's whole-field
+    /// writes, in order; the field must already be a list and `writes` must name it.
+    pub fn list_push_num(&mut self, path: &str, v: f32) {
+        if v.is_finite() { self.list_edit(path, ListEdit::Push(Value::Num(v))); }
+    }
+    /// Add a text to the end of a list field (see `list_push_num`).
+    pub fn list_push_text(&mut self, path: &str, v: &str) { self.list_edit(path, ListEdit::Push(Value::Text(v.into()))); }
+    /// Remove the last item of a list field (nothing, if it's empty).
+    pub fn list_pop(&mut self, path: &str) { self.list_edit(path, ListEdit::Pop); }
+    /// Replace item `i` of a list field with a number. An `i` past the end is a fault.
+    pub fn list_set_num(&mut self, path: &str, i: usize, v: f32) {
+        if v.is_finite() { self.list_edit(path, ListEdit::SetAt(i, Value::Num(v))); }
+    }
+    /// Replace item `i` of a list field with a text. An `i` past the end is a fault.
+    pub fn list_set_text(&mut self, path: &str, i: usize, v: &str) { self.list_edit(path, ListEdit::SetAt(i, Value::Text(v.into()))); }
 
     /// Propose a numeric field or sub-field (`velocity.x`).
     pub fn set_num(&mut self, path: &str, v: f32) {
@@ -363,7 +510,7 @@ impl<'a> Out<'a> {
     }
     pub fn set_vec2(&mut self, path: &str, v: Vec2) {
         count(self.ops);
-        if self.may_write(path) { self.writes.push((path.into(), Value::Vec2(v))); }
+        if self.may_write(path) { self.writes.push((path.into(), finite(Value::Vec2(v)))); }
     }
     pub fn set_text(&mut self, path: &str, v: &str) {
         count(self.ops);
@@ -404,12 +551,33 @@ impl<'a> Out<'a> {
 
     fn push_emit(&mut self, event: &str, target: Option<EntityId>, data: &[(&str, Value)]) {
         count(self.ops);
+        if event == "Wrap" {
+            let class = data.iter().find(|(k, _)| *k == "class").and_then(|(_, v)| match v { Value::Text(t) => Some(t.as_str()), _ => None }).unwrap_or("");
+            if !self.spec.wraps.iter().any(|c| c == class) {
+                self.faults.push(format!("asked for a wrap in `{class}` without declaring `wraps into {class}`"));
+                return;
+            }
+        }
         if self.may_emit(event) && self.data_ok(event, data) {
-            self.emits.push((event.into(), target, data.iter().map(|(k, v)| (k.to_string(), v.clone())).collect()));
+            self.emits.push((event.into(), target, data.iter().map(|(k, v)| (k.to_string(), finite(v.clone()))).collect()));
         }
     }
 
     /// Broadcast an event to every behavior triggered by it.
+    ///
+    /// If the contract says `sends <event> to …` (itself, the touched node, the sender,
+    /// `its <ref field>`, `any <Class>`), the event can only go there, and one emitted
+    /// to no one in particular goes to all of them: `out.emit("Open")` with
+    /// `sends Open to its door` opens the door this instance points at. Sending it to
+    /// anyone else with `emit_to` is a fault.
+    ///
+    /// Two requests change what a node *is* (ENGINE.md, "Wrapping"):
+    /// `Wrap {class, seconds}` makes the target (or, sent to no one, yourself) one of
+    /// its subclasses: its behaviors and values, then back after `seconds` (0 = until
+    /// unwrapped). It needs `wraps into <class>`. `Unwrap {to}` goes back one wrap, or
+    /// down to `to`. The node hears `Wrapped` / `Unwrapped` with the `class`. E.g. a
+    /// Fire Flower touching a Player (`sends Wrap to the touched node`):
+    /// `out.emit_with("Wrap", &[("class", Value::Text("FirePlayer".into())), ("seconds", Value::Num(10.0))]); out.despawn();`
     pub fn emit(&mut self, event: &str) { self.push_emit(event, None, &[]); }
     /// Send an event to one entity only.
     pub fn emit_to(&mut self, event: &str, target: EntityId) { self.push_emit(event, Some(target), &[]); }
@@ -419,4 +587,27 @@ impl<'a> Out<'a> {
     /// Send an event with data to one entity, e.g. hurt a body directly:
     /// `out.emit_to_with("Damage", enemy.id(), &[("amount", Value::Num(2.0))])`.
     pub fn emit_to_with(&mut self, event: &str, target: EntityId, data: &[(&str, Value)]) { self.push_emit(event, Some(target), data); }
+
+    /// Bring a `class` entity into the game at `at` (bottom-center, in tiles), setting
+    /// any of its fields first (`&[("velocity", Value::Vec2(v)), ("team", Value::Text("Enemy".into()))]`).
+    /// Needs `spawns <class>` in the contract, whose `up to N` is how many can be out at
+    /// once; when all N are out, nothing spawns. The new entity starts fresh (its
+    /// starting values, full health, at rest unless you set `velocity`) and receives a
+    /// `Spawned` event from you, so its own behaviors can react (`runs when Spawned`).
+    pub fn spawn(&mut self, class: &str, at: Vec2, set: &[(&str, Value)]) {
+        count(self.ops);
+        if !self.spec.spawns.iter().any(|(c, _)| c == class) {
+            self.faults.push(format!("spawned `{class}` without declaring `spawns {class}`"));
+            return;
+        }
+        let at = if at.x.is_finite() && at.y.is_finite() { at } else { Vec2::ZERO };
+        self.spawns.push((class.to_string(), at, set.iter().map(|(k, v)| (k.to_string(), finite(v.clone()))).collect()));
+    }
+
+    /// Take this entity out of the game: it disappears, stops running and, if it was
+    /// spawned, goes back to its spawner's pool to be spawned again. Always allowed.
+    pub fn despawn(&mut self) {
+        count(self.ops);
+        self.despawn = true;
+    }
 }

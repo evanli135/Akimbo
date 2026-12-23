@@ -1,0 +1,6115 @@
+{
+ "stage": {
+  "name": "Lab",
+  "gravity": 30,
+  "terminal_velocity": 20,
+  "bounds": [
+   92,
+   18
+  ],
+  "background": "#22305e",
+  "scenery": {
+   "style": "Auto",
+   "parallax": 1,
+   "hidden": []
+  }
+ },
+ "bindings": {
+  "left": [
+   "ArrowLeft",
+   "A"
+  ],
+  "right": [
+   "ArrowRight",
+   "D"
+  ],
+  "jump": [
+   "Space",
+   "W"
+  ],
+  "down": [
+   "ArrowDown",
+   "S"
+  ],
+  "attack": [
+   "X",
+   "J"
+  ],
+  "pause": [
+   "Escape"
+  ]
+ },
+ "events": [
+  {
+   "name": "Dropped",
+   "data": [
+    {
+     "key": "x",
+     "type": "number"
+    },
+    {
+     "key": "y",
+     "type": "number"
+    },
+    {
+     "key": "block",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Collected",
+   "data": []
+  },
+  {
+   "name": "StageComplete",
+   "data": []
+  },
+  {
+   "name": "Bumped",
+   "data": [
+    {
+     "key": "x",
+     "type": "number"
+    },
+    {
+     "key": "y",
+     "type": "number"
+    },
+    {
+     "key": "block",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Broken",
+   "data": [
+    {
+     "key": "x",
+     "type": "number"
+    },
+    {
+     "key": "y",
+     "type": "number"
+    },
+    {
+     "key": "block",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "PickedUp",
+   "data": []
+  },
+  {
+   "name": "PoweredUp",
+   "data": [
+    {
+     "key": "power",
+     "type": "text"
+    },
+    {
+     "key": "duration",
+     "type": "number"
+    }
+   ]
+  }
+ ],
+ "entities": [
+  {
+   "id": "nmx6j6z1z4",
+   "name": "Lab",
+   "chain": [
+    "Stage"
+   ],
+   "parent": null,
+   "sprite": "stage",
+   "fields": {
+    "gravity": 30,
+    "terminal_velocity": 20,
+    "time_scale": 1,
+    "bounds": [
+     92,
+     18
+    ],
+    "spawn": {
+     "ref": "nmx6j6z1z5"
+    },
+    "scenery": "Auto",
+    "background": "#22305e",
+    "scenery_layers": "",
+    "scenery_parallax": 1,
+    "music": ""
+   },
+   "behaviors": [],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmx6j6z1z5",
+   "name": "Hero",
+   "chain": [
+    "Hero",
+    "Player",
+    "Body",
+    "Node2D"
+   ],
+   "parent": "nmx6j6z1z4",
+   "sprite": "player",
+   "fields": {
+    "max_speed": 8,
+    "acceleration": 60,
+    "air_control": 0.7,
+    "jump_height": 3.5,
+    "coyote_time": 0.1,
+    "jump_buffer": 0.1,
+    "attack_damage": 1,
+    "attack_range": 1.2,
+    "attack_cooldown": 0.35,
+    "size": [
+     0.8,
+     1
+    ],
+    "collides": true,
+    "velocity": [
+     0,
+     0
+    ],
+    "gravity_scale": 1,
+    "grounded": false,
+    "team": "Player",
+    "health": 3,
+    "contact_damage": 0,
+    "stompable": false,
+    "stomp_damage": 1,
+    "stomp_bounce": 2,
+    "invincible_time": 1,
+    "invulnerable": false,
+    "knockback": 6,
+    "on_death": "Restart stage",
+    "collects": true,
+    "bumps_blocks": true,
+    "breaks_blocks": false,
+    "uses_lives": true,
+    "platform": false,
+    "attack_input": "attack",
+    "position": [
+     3,
+     15
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Player.Move",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [
+      "Keyboard.left",
+      "Keyboard.right"
+     ],
+     "writes": [
+      "velocity.x"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [
+      {
+       "field": "velocity.x",
+       "min": "-max_speed",
+       "max": "max_speed",
+       "min_expr": {
+        "k": "neg",
+        "a": {
+         "k": "name",
+         "path": "max_speed"
+        }
+       },
+       "max_expr": {
+        "k": "name",
+        "path": "max_speed"
+       }
+      }
+     ],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "not stuck",
+       "expr": {
+        "k": "not",
+        "a": {
+         "k": "name",
+         "path": "stuck"
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "fbff9e759a60f9dd",
+     "verified_code": null
+    },
+    {
+     "key": "Player.Jump",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [
+      "Keyboard.jump"
+     ],
+     "writes": [
+      "velocity.y"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "velocity.y is at least -20",
+       "expr": {
+        "k": "ge",
+        "a": {
+         "k": "name",
+         "path": "velocity.y"
+        },
+        "b": {
+         "k": "num",
+         "v": -20
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "676e01276a197c6f",
+     "verified_code": null
+    },
+    {
+     "key": "Player.Animate",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is in clips",
+       "expr": {
+        "k": "in",
+        "a": {
+         "k": "name",
+         "path": "animation"
+        },
+        "set": {
+         "k": "name",
+         "path": "clips"
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "c84c35ae4f96a960",
+     "verified_code": null
+    },
+    {
+     "key": "Hero.PowerUp",
+     "trigger": {
+      "kind": "event",
+      "event": "PoweredUp"
+     },
+     "reads": [],
+     "writes": [],
+     "emits": [
+      "Wrap"
+     ],
+     "spawns": [],
+     "wraps": [
+      "FireHero",
+      "HammerHero",
+      "UmbrellaHero"
+     ],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "13618d87f12d09d1",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": [],
+   "forms": [
+    {
+     "class": "FireHero",
+     "chain": [
+      "FireHero",
+      "Hero",
+      "Player",
+      "Body",
+      "Node2D"
+     ],
+     "sprite": "fire_hero",
+     "fields": {
+      "attack_input": ""
+     },
+     "behaviors": [
+      {
+       "key": "Player.Move",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [
+        "Keyboard.left",
+        "Keyboard.right"
+       ],
+       "writes": [
+        "velocity.x"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [
+        {
+         "field": "velocity.x",
+         "min": "-max_speed",
+         "max": "max_speed",
+         "min_expr": {
+          "k": "neg",
+          "a": {
+           "k": "name",
+           "path": "max_speed"
+          }
+         },
+         "max_expr": {
+          "k": "name",
+          "path": "max_speed"
+         }
+        }
+       ],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [
+        {
+         "when": "always",
+         "text": "not stuck",
+         "expr": {
+          "k": "not",
+          "a": {
+           "k": "name",
+           "path": "stuck"
+          }
+         }
+        }
+       ],
+       "remembers": [],
+       "contract": "fbff9e759a60f9dd",
+       "verified_code": null
+      },
+      {
+       "key": "Player.Jump",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [
+        "Keyboard.jump"
+       ],
+       "writes": [
+        "velocity.y"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [
+        {
+         "when": "always",
+         "text": "velocity.y is at least -20",
+         "expr": {
+          "k": "ge",
+          "a": {
+           "k": "name",
+           "path": "velocity.y"
+          },
+          "b": {
+           "k": "num",
+           "v": -20
+          }
+         }
+        }
+       ],
+       "remembers": [],
+       "contract": "676e01276a197c6f",
+       "verified_code": null
+      },
+      {
+       "key": "Player.Animate",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [],
+       "writes": [
+        "animation"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [
+        {
+         "when": "always",
+         "text": "animation is in clips",
+         "expr": {
+          "k": "in",
+          "a": {
+           "k": "name",
+           "path": "animation"
+          },
+          "set": {
+           "k": "name",
+           "path": "clips"
+          }
+         }
+        }
+       ],
+       "remembers": [],
+       "contract": "c84c35ae4f96a960",
+       "verified_code": null
+      },
+      {
+       "key": "Hero.PowerUp",
+       "trigger": {
+        "kind": "event",
+        "event": "PoweredUp"
+       },
+       "reads": [],
+       "writes": [],
+       "emits": [
+        "Wrap"
+       ],
+       "spawns": [],
+       "wraps": [
+        "FireHero",
+        "HammerHero",
+        "UmbrellaHero"
+       ],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "13618d87f12d09d1",
+       "verified_code": null
+      },
+      {
+       "key": "FireHero.Throw",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [
+        "Keyboard.attack"
+       ],
+       "writes": [],
+       "emits": [],
+       "spawns": [
+        {
+         "class": "Fireball",
+         "max": 2
+        }
+       ],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "6ba3ca04a419ab71",
+       "verified_code": null
+      }
+     ],
+     "changeable": [
+      "health"
+     ],
+     "limits": [],
+     "animate": []
+    },
+    {
+     "class": "HammerHero",
+     "chain": [
+      "HammerHero",
+      "Hero",
+      "Player",
+      "Body",
+      "Node2D"
+     ],
+     "sprite": "hammer_hero",
+     "fields": {
+      "breaks_blocks": true,
+      "attack_input": ""
+     },
+     "behaviors": [
+      {
+       "key": "Player.Move",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [
+        "Keyboard.left",
+        "Keyboard.right"
+       ],
+       "writes": [
+        "velocity.x"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [
+        {
+         "field": "velocity.x",
+         "min": "-max_speed",
+         "max": "max_speed",
+         "min_expr": {
+          "k": "neg",
+          "a": {
+           "k": "name",
+           "path": "max_speed"
+          }
+         },
+         "max_expr": {
+          "k": "name",
+          "path": "max_speed"
+         }
+        }
+       ],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [
+        {
+         "when": "always",
+         "text": "not stuck",
+         "expr": {
+          "k": "not",
+          "a": {
+           "k": "name",
+           "path": "stuck"
+          }
+         }
+        }
+       ],
+       "remembers": [],
+       "contract": "fbff9e759a60f9dd",
+       "verified_code": null
+      },
+      {
+       "key": "Player.Jump",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [
+        "Keyboard.jump"
+       ],
+       "writes": [
+        "velocity.y"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [
+        {
+         "when": "always",
+         "text": "velocity.y is at least -20",
+         "expr": {
+          "k": "ge",
+          "a": {
+           "k": "name",
+           "path": "velocity.y"
+          },
+          "b": {
+           "k": "num",
+           "v": -20
+          }
+         }
+        }
+       ],
+       "remembers": [],
+       "contract": "676e01276a197c6f",
+       "verified_code": null
+      },
+      {
+       "key": "Player.Animate",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [],
+       "writes": [
+        "animation"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [
+        {
+         "when": "always",
+         "text": "animation is in clips",
+         "expr": {
+          "k": "in",
+          "a": {
+           "k": "name",
+           "path": "animation"
+          },
+          "set": {
+           "k": "name",
+           "path": "clips"
+          }
+         }
+        }
+       ],
+       "remembers": [],
+       "contract": "c84c35ae4f96a960",
+       "verified_code": null
+      },
+      {
+       "key": "Hero.PowerUp",
+       "trigger": {
+        "kind": "event",
+        "event": "PoweredUp"
+       },
+       "reads": [],
+       "writes": [],
+       "emits": [
+        "Wrap"
+       ],
+       "spawns": [],
+       "wraps": [
+        "FireHero",
+        "HammerHero",
+        "UmbrellaHero"
+       ],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "13618d87f12d09d1",
+       "verified_code": null
+      },
+      {
+       "key": "HammerHero.Throw",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [
+        "Keyboard.attack"
+       ],
+       "writes": [],
+       "emits": [],
+       "spawns": [
+        {
+         "class": "ThrownHammer",
+         "max": 2
+        }
+       ],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "99f2b2eedfd9dea7",
+       "verified_code": null
+      }
+     ],
+     "changeable": [
+      "health"
+     ],
+     "limits": [],
+     "animate": []
+    },
+    {
+     "class": "UmbrellaHero",
+     "chain": [
+      "UmbrellaHero",
+      "Hero",
+      "Player",
+      "Body",
+      "Node2D"
+     ],
+     "sprite": "umbrella_hero",
+     "fields": {
+      "air_control": 1,
+      "gravity_scale": 0.3
+     },
+     "behaviors": [
+      {
+       "key": "Player.Move",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [
+        "Keyboard.left",
+        "Keyboard.right"
+       ],
+       "writes": [
+        "velocity.x"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [
+        {
+         "field": "velocity.x",
+         "min": "-max_speed",
+         "max": "max_speed",
+         "min_expr": {
+          "k": "neg",
+          "a": {
+           "k": "name",
+           "path": "max_speed"
+          }
+         },
+         "max_expr": {
+          "k": "name",
+          "path": "max_speed"
+         }
+        }
+       ],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [
+        {
+         "when": "always",
+         "text": "not stuck",
+         "expr": {
+          "k": "not",
+          "a": {
+           "k": "name",
+           "path": "stuck"
+          }
+         }
+        }
+       ],
+       "remembers": [],
+       "contract": "fbff9e759a60f9dd",
+       "verified_code": null
+      },
+      {
+       "key": "Player.Jump",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [
+        "Keyboard.jump"
+       ],
+       "writes": [
+        "velocity.y"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [
+        {
+         "when": "always",
+         "text": "velocity.y is at least -20",
+         "expr": {
+          "k": "ge",
+          "a": {
+           "k": "name",
+           "path": "velocity.y"
+          },
+          "b": {
+           "k": "num",
+           "v": -20
+          }
+         }
+        }
+       ],
+       "remembers": [],
+       "contract": "676e01276a197c6f",
+       "verified_code": null
+      },
+      {
+       "key": "Player.Animate",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [],
+       "writes": [
+        "animation"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [
+        {
+         "when": "always",
+         "text": "animation is in clips",
+         "expr": {
+          "k": "in",
+          "a": {
+           "k": "name",
+           "path": "animation"
+          },
+          "set": {
+           "k": "name",
+           "path": "clips"
+          }
+         }
+        }
+       ],
+       "remembers": [],
+       "contract": "c84c35ae4f96a960",
+       "verified_code": null
+      },
+      {
+       "key": "Hero.PowerUp",
+       "trigger": {
+        "kind": "event",
+        "event": "PoweredUp"
+       },
+       "reads": [],
+       "writes": [],
+       "emits": [
+        "Wrap"
+       ],
+       "spawns": [],
+       "wraps": [
+        "FireHero",
+        "HammerHero",
+        "UmbrellaHero"
+       ],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "13618d87f12d09d1",
+       "verified_code": null
+      }
+     ],
+     "changeable": [
+      "health"
+     ],
+     "limits": [],
+     "animate": []
+    }
+   ],
+   "changeable": [
+    "health"
+   ]
+  },
+  {
+   "id": "nmx6j6z1z6",
+   "name": "Camera",
+   "chain": [
+    "Camera",
+    "Node2D"
+   ],
+   "parent": "nmx6j6z1z4",
+   "sprite": "camera",
+   "fields": {
+    "follow": {
+     "ref": "nmx6j6z1z5"
+    },
+    "deadzone": [
+     2,
+     1.5
+    ],
+    "lookahead": 3,
+    "smoothing": 0.15,
+    "resolution": [
+     1280,
+     720
+    ],
+    "zoom": 1,
+    "clamp_to_stage": true,
+    "position": [
+     10,
+     10
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Camera.Track",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [
+      "follow"
+     ],
+     "writes": [
+      "position"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": 2000,
+     "checks": [
+      {
+       "when": "always",
+       "text": "position is within 12 of follow",
+       "expr": {
+        "k": "within",
+        "a": {
+         "k": "name",
+         "path": "position"
+        },
+        "d": {
+         "k": "num",
+         "v": 12
+        },
+        "b": {
+         "k": "name",
+         "path": "follow"
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "8acea209172a6820",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmx6j6z1z7",
+   "name": "Ground",
+   "chain": [
+    "Tilemap",
+    "Terrain",
+    "Node2D"
+   ],
+   "parent": "nmx6j6z1z4",
+   "sprite": "tilemap",
+   "fields": {
+    "tileset": "tiles/meadow.tset",
+    "palette": {
+     "#": "Ground",
+     "P": "PowerBlock",
+     "B": "Brick"
+    },
+    "special": {},
+    "tile_size": 16,
+    "layer": "Solid",
+    "collision": true,
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [],
+   "limits": [],
+   "animate": [],
+   "tiles": {
+    "cells": "#...........................................................................................\n#...........................................................................................\n#...........................................................................................\n#...........................................................................................\n#...........................................................................................\n#...........................................................................................\n#...........................................................................................\n#...........................................................................................\n#.............................................................########......................\n#...........................................................................................\n#...........................................................................................\n#......P...P...P...P...P...P........BBBBBBBB............###...............PP................\n#.................................................B.........................................\n#.................................................B.........................................\n#.................................................B.........................................\n############################################################################################\n############################################################################################\n############################################################################################",
+    "layer": "Solid",
+    "collides": true,
+    "style": "meadow",
+    "palette": [
+     {
+      "char": "#",
+      "name": "Ground",
+      "collision": "Solid",
+      "friction": 1,
+      "bounce": 0,
+      "damage": 0,
+      "breakable": false,
+      "becomes": "",
+      "sprite": "",
+      "lock": "",
+      "classes": [
+       "Ground",
+       "Block"
+      ],
+      "fields": {}
+     },
+     {
+      "char": "P",
+      "name": "PowerBlock",
+      "collision": "Solid",
+      "friction": 1,
+      "bounce": 0,
+      "damage": 0,
+      "breakable": false,
+      "becomes": "A",
+      "sprite": "block_treasure",
+      "lock": "",
+      "classes": [
+       "PowerBlock",
+       "TreasureBlock",
+       "Block"
+      ],
+      "fields": {}
+     },
+     {
+      "char": "B",
+      "name": "Brick",
+      "collision": "Solid",
+      "friction": 1,
+      "bounce": 0,
+      "damage": 0,
+      "breakable": true,
+      "becomes": "",
+      "sprite": "block_brick",
+      "lock": "",
+      "classes": [
+       "Brick",
+       "Block"
+      ],
+      "fields": {}
+     },
+     {
+      "char": "A",
+      "name": "SpentBlock",
+      "collision": "Solid",
+      "friction": 1,
+      "bounce": 0,
+      "damage": 0,
+      "breakable": false,
+      "becomes": "",
+      "sprite": "block_spent",
+      "lock": "",
+      "classes": [
+       "SpentBlock",
+       "Block"
+      ],
+      "fields": {}
+     }
+    ],
+    "drops": [
+     {
+      "x": 7,
+      "y": 11,
+      "ids": [
+       "nmx6j6z1z7:drop:7,11:0"
+      ]
+     },
+     {
+      "x": 11,
+      "y": 11,
+      "ids": [
+       "nmx6j6z1z7:drop:11,11:0"
+      ]
+     },
+     {
+      "x": 15,
+      "y": 11,
+      "ids": [
+       "nmx6j6z1z7:drop:15,11:0"
+      ]
+     },
+     {
+      "x": 19,
+      "y": 11,
+      "ids": [
+       "nmx6j6z1z7:drop:19,11:0"
+      ]
+     },
+     {
+      "x": 23,
+      "y": 11,
+      "ids": [
+       "nmx6j6z1z7:drop:23,11:0"
+      ]
+     },
+     {
+      "x": 27,
+      "y": 11,
+      "ids": [
+       "nmx6j6z1z7:drop:27,11:0"
+      ]
+     },
+     {
+      "x": 74,
+      "y": 11,
+      "ids": [
+       "nmx6j6z1z7:drop:74,11:0"
+      ]
+     },
+     {
+      "x": 75,
+      "y": 11,
+      "ids": [
+       "nmx6j6z1z7:drop:75,11:0"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "nmx6j6z1z8",
+   "name": "Power Bar",
+   "chain": [
+    "PowerBar",
+    "Node2D"
+   ],
+   "parent": "nmx6j6z1z4",
+   "sprite": "power_bar",
+   "fields": {
+    "position": [
+     3,
+     13
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 20,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "PowerBar.Show",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [
+      "Hero"
+     ],
+     "writes": [
+      "position",
+      "visible",
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is in clips",
+       "expr": {
+        "k": "in",
+        "a": {
+         "k": "name",
+         "path": "animation"
+        },
+        "set": {
+         "k": "name",
+         "path": "clips"
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "3191cbf308440219",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmx6j6z1z9",
+   "name": "Hint",
+   "chain": [
+    "TextBox",
+    "Visual",
+    "Node2D"
+   ],
+   "parent": "nmx6j6z1z4",
+   "sprite": null,
+   "fields": {
+    "text": "Bump a ? block from below.\nX or J uses the power.",
+    "on_screen": false,
+    "text_color": "#ffffff",
+    "text_size": 1,
+    "text_align": "Center",
+    "text_width": 0,
+    "panel": "#0d1030",
+    "panel_opacity": 0,
+    "position": [
+     15,
+     6
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmx6j6z1za",
+   "name": "Enemies",
+   "chain": [
+    "Directory",
+    "Node2D"
+   ],
+   "parent": "nmx6j6z1z4",
+   "sprite": "directory",
+   "fields": {
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmx6j6z1zb",
+   "name": "Slime 1",
+   "chain": [
+    "Enemy",
+    "Body",
+    "Node2D"
+   ],
+   "parent": "nmx6j6z1za",
+   "sprite": "enemy",
+   "fields": {
+    "speed": 1.6,
+    "patrol_min": -3,
+    "patrol_max": 3,
+    "facing": "Right",
+    "size": [
+     0.8,
+     1
+    ],
+    "collides": true,
+    "velocity": [
+     0,
+     0
+    ],
+    "gravity_scale": 1,
+    "grounded": false,
+    "team": "Enemy",
+    "health": 1,
+    "contact_damage": 1,
+    "stompable": true,
+    "stomp_damage": 0,
+    "stomp_bounce": 2,
+    "invincible_time": 0.2,
+    "invulnerable": false,
+    "knockback": 6,
+    "on_death": "Disappear",
+    "collects": false,
+    "bumps_blocks": false,
+    "breaks_blocks": false,
+    "uses_lives": false,
+    "platform": false,
+    "attack_input": "",
+    "position": [
+     32,
+     15
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Enemy.Patrol",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [
+      "Tiles"
+     ],
+     "writes": [
+      "velocity.x",
+      "facing"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [
+      {
+       "field": "velocity.x",
+       "min": "-speed",
+       "max": "speed",
+       "min_expr": {
+        "k": "neg",
+        "a": {
+         "k": "name",
+         "path": "speed"
+        }
+       },
+       "max_expr": {
+        "k": "name",
+        "path": "speed"
+       }
+      }
+     ],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "position.x - spawn.x is between patrol_min and patrol_max",
+       "expr": {
+        "k": "between",
+        "a": {
+         "k": "sub",
+         "a": {
+          "k": "name",
+          "path": "position.x"
+         },
+         "b": {
+          "k": "name",
+          "path": "spawn.x"
+         }
+        },
+        "lo": {
+         "k": "name",
+         "path": "patrol_min"
+        },
+        "hi": {
+         "k": "name",
+         "path": "patrol_max"
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "0c68db0912d498c8",
+     "verified_code": null
+    },
+    {
+     "key": "Enemy.Animate",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is in clips",
+       "expr": {
+        "k": "in",
+        "a": {
+         "k": "name",
+         "path": "animation"
+        },
+        "set": {
+         "k": "name",
+         "path": "clips"
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "39e6010e1f6de274",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": [],
+   "changeable": [
+    "health"
+   ]
+  },
+  {
+   "id": "nmx6j6z1zc",
+   "name": "Slime 2",
+   "chain": [
+    "Enemy",
+    "Body",
+    "Node2D"
+   ],
+   "parent": "nmx6j6z1za",
+   "sprite": "enemy",
+   "fields": {
+    "speed": 1.6,
+    "patrol_min": -3,
+    "patrol_max": 3,
+    "facing": "Right",
+    "size": [
+     0.8,
+     1
+    ],
+    "collides": true,
+    "velocity": [
+     0,
+     0
+    ],
+    "gravity_scale": 1,
+    "grounded": false,
+    "team": "Enemy",
+    "health": 1,
+    "contact_damage": 1,
+    "stompable": true,
+    "stomp_damage": 0,
+    "stomp_bounce": 2,
+    "invincible_time": 0.2,
+    "invulnerable": false,
+    "knockback": 6,
+    "on_death": "Disappear",
+    "collects": false,
+    "bumps_blocks": false,
+    "breaks_blocks": false,
+    "uses_lives": false,
+    "platform": false,
+    "attack_input": "",
+    "position": [
+     45,
+     15
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Enemy.Patrol",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [
+      "Tiles"
+     ],
+     "writes": [
+      "velocity.x",
+      "facing"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [
+      {
+       "field": "velocity.x",
+       "min": "-speed",
+       "max": "speed",
+       "min_expr": {
+        "k": "neg",
+        "a": {
+         "k": "name",
+         "path": "speed"
+        }
+       },
+       "max_expr": {
+        "k": "name",
+        "path": "speed"
+       }
+      }
+     ],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "position.x - spawn.x is between patrol_min and patrol_max",
+       "expr": {
+        "k": "between",
+        "a": {
+         "k": "sub",
+         "a": {
+          "k": "name",
+          "path": "position.x"
+         },
+         "b": {
+          "k": "name",
+          "path": "spawn.x"
+         }
+        },
+        "lo": {
+         "k": "name",
+         "path": "patrol_min"
+        },
+        "hi": {
+         "k": "name",
+         "path": "patrol_max"
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "0c68db0912d498c8",
+     "verified_code": null
+    },
+    {
+     "key": "Enemy.Animate",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is in clips",
+       "expr": {
+        "k": "in",
+        "a": {
+         "k": "name",
+         "path": "animation"
+        },
+        "set": {
+         "k": "name",
+         "path": "clips"
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "39e6010e1f6de274",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": [],
+   "changeable": [
+    "health"
+   ]
+  },
+  {
+   "id": "nmx6j6z1zd",
+   "name": "Slime 3",
+   "chain": [
+    "Enemy",
+    "Body",
+    "Node2D"
+   ],
+   "parent": "nmx6j6z1za",
+   "sprite": "enemy",
+   "fields": {
+    "speed": 1.6,
+    "patrol_min": -3,
+    "patrol_max": 3,
+    "facing": "Right",
+    "size": [
+     0.8,
+     1
+    ],
+    "collides": true,
+    "velocity": [
+     0,
+     0
+    ],
+    "gravity_scale": 1,
+    "grounded": false,
+    "team": "Enemy",
+    "health": 1,
+    "contact_damage": 1,
+    "stompable": true,
+    "stomp_damage": 0,
+    "stomp_bounce": 2,
+    "invincible_time": 0.2,
+    "invulnerable": false,
+    "knockback": 6,
+    "on_death": "Disappear",
+    "collects": false,
+    "bumps_blocks": false,
+    "breaks_blocks": false,
+    "uses_lives": false,
+    "platform": false,
+    "attack_input": "",
+    "position": [
+     58,
+     15
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Enemy.Patrol",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [
+      "Tiles"
+     ],
+     "writes": [
+      "velocity.x",
+      "facing"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [
+      {
+       "field": "velocity.x",
+       "min": "-speed",
+       "max": "speed",
+       "min_expr": {
+        "k": "neg",
+        "a": {
+         "k": "name",
+         "path": "speed"
+        }
+       },
+       "max_expr": {
+        "k": "name",
+        "path": "speed"
+       }
+      }
+     ],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "position.x - spawn.x is between patrol_min and patrol_max",
+       "expr": {
+        "k": "between",
+        "a": {
+         "k": "sub",
+         "a": {
+          "k": "name",
+          "path": "position.x"
+         },
+         "b": {
+          "k": "name",
+          "path": "spawn.x"
+         }
+        },
+        "lo": {
+         "k": "name",
+         "path": "patrol_min"
+        },
+        "hi": {
+         "k": "name",
+         "path": "patrol_max"
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "0c68db0912d498c8",
+     "verified_code": null
+    },
+    {
+     "key": "Enemy.Animate",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is in clips",
+       "expr": {
+        "k": "in",
+        "a": {
+         "k": "name",
+         "path": "animation"
+        },
+        "set": {
+         "k": "name",
+         "path": "clips"
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "39e6010e1f6de274",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": [],
+   "changeable": [
+    "health"
+   ]
+  },
+  {
+   "id": "nmx6j6z1ze",
+   "name": "Slime 4",
+   "chain": [
+    "Enemy",
+    "Body",
+    "Node2D"
+   ],
+   "parent": "nmx6j6z1za",
+   "sprite": "enemy",
+   "fields": {
+    "speed": 1.6,
+    "patrol_min": -3,
+    "patrol_max": 3,
+    "facing": "Right",
+    "size": [
+     0.8,
+     1
+    ],
+    "collides": true,
+    "velocity": [
+     0,
+     0
+    ],
+    "gravity_scale": 1,
+    "grounded": false,
+    "team": "Enemy",
+    "health": 1,
+    "contact_damage": 1,
+    "stompable": true,
+    "stomp_damage": 0,
+    "stomp_bounce": 2,
+    "invincible_time": 0.2,
+    "invulnerable": false,
+    "knockback": 6,
+    "on_death": "Disappear",
+    "collects": false,
+    "bumps_blocks": false,
+    "breaks_blocks": false,
+    "uses_lives": false,
+    "platform": false,
+    "attack_input": "",
+    "position": [
+     72,
+     15
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Enemy.Patrol",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [
+      "Tiles"
+     ],
+     "writes": [
+      "velocity.x",
+      "facing"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [
+      {
+       "field": "velocity.x",
+       "min": "-speed",
+       "max": "speed",
+       "min_expr": {
+        "k": "neg",
+        "a": {
+         "k": "name",
+         "path": "speed"
+        }
+       },
+       "max_expr": {
+        "k": "name",
+        "path": "speed"
+       }
+      }
+     ],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "position.x - spawn.x is between patrol_min and patrol_max",
+       "expr": {
+        "k": "between",
+        "a": {
+         "k": "sub",
+         "a": {
+          "k": "name",
+          "path": "position.x"
+         },
+         "b": {
+          "k": "name",
+          "path": "spawn.x"
+         }
+        },
+        "lo": {
+         "k": "name",
+         "path": "patrol_min"
+        },
+        "hi": {
+         "k": "name",
+         "path": "patrol_max"
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "0c68db0912d498c8",
+     "verified_code": null
+    },
+    {
+     "key": "Enemy.Animate",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is in clips",
+       "expr": {
+        "k": "in",
+        "a": {
+         "k": "name",
+         "path": "animation"
+        },
+        "set": {
+         "k": "name",
+         "path": "clips"
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "39e6010e1f6de274",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": [],
+   "changeable": [
+    "health"
+   ]
+  },
+  {
+   "id": "nmx6j6z1zf",
+   "name": "Slime 5",
+   "chain": [
+    "Enemy",
+    "Body",
+    "Node2D"
+   ],
+   "parent": "nmx6j6z1za",
+   "sprite": "enemy",
+   "fields": {
+    "speed": 1.6,
+    "patrol_min": -3,
+    "patrol_max": 3,
+    "facing": "Right",
+    "size": [
+     0.8,
+     1
+    ],
+    "collides": true,
+    "velocity": [
+     0,
+     0
+    ],
+    "gravity_scale": 1,
+    "grounded": false,
+    "team": "Enemy",
+    "health": 1,
+    "contact_damage": 1,
+    "stompable": true,
+    "stomp_damage": 0,
+    "stomp_bounce": 2,
+    "invincible_time": 0.2,
+    "invulnerable": false,
+    "knockback": 6,
+    "on_death": "Disappear",
+    "collects": false,
+    "bumps_blocks": false,
+    "breaks_blocks": false,
+    "uses_lives": false,
+    "platform": false,
+    "attack_input": "",
+    "position": [
+     82,
+     15
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Enemy.Patrol",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [
+      "Tiles"
+     ],
+     "writes": [
+      "velocity.x",
+      "facing"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [
+      {
+       "field": "velocity.x",
+       "min": "-speed",
+       "max": "speed",
+       "min_expr": {
+        "k": "neg",
+        "a": {
+         "k": "name",
+         "path": "speed"
+        }
+       },
+       "max_expr": {
+        "k": "name",
+        "path": "speed"
+       }
+      }
+     ],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "position.x - spawn.x is between patrol_min and patrol_max",
+       "expr": {
+        "k": "between",
+        "a": {
+         "k": "sub",
+         "a": {
+          "k": "name",
+          "path": "position.x"
+         },
+         "b": {
+          "k": "name",
+          "path": "spawn.x"
+         }
+        },
+        "lo": {
+         "k": "name",
+         "path": "patrol_min"
+        },
+        "hi": {
+         "k": "name",
+         "path": "patrol_max"
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "0c68db0912d498c8",
+     "verified_code": null
+    },
+    {
+     "key": "Enemy.Animate",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is in clips",
+       "expr": {
+        "k": "in",
+        "a": {
+         "k": "name",
+         "path": "animation"
+        },
+        "set": {
+         "k": "name",
+         "path": "clips"
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "39e6010e1f6de274",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": [],
+   "changeable": [
+    "health"
+   ]
+  },
+  {
+   "id": "nmx6j6z1zg",
+   "name": "Flag",
+   "chain": [
+    "Goal",
+    "Logic",
+    "Node2D"
+   ],
+   "parent": "nmx6j6z1z4",
+   "sprite": "goal",
+   "fields": {
+    "size": [
+     1,
+     3
+    ],
+    "next_stage": "",
+    "require_all": false,
+    "position": [
+     89,
+     15
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Goal.Complete",
+     "trigger": {
+      "kind": "touch",
+      "target": "Player",
+      "where": "not require_all or all_collected",
+      "where_expr": {
+       "k": "or",
+       "a": {
+        "k": "not",
+        "a": {
+         "k": "name",
+         "path": "require_all"
+        }
+       },
+       "b": {
+        "k": "name",
+        "path": "all_collected"
+       }
+      }
+     },
+     "reads": [],
+     "writes": [],
+     "emits": [
+      "StageComplete"
+     ],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "on",
+       "event": "StageComplete",
+       "text": "not require_all or all_collected",
+       "expr": {
+        "k": "or",
+        "a": {
+         "k": "not",
+         "a": {
+          "k": "name",
+          "path": "require_all"
+         }
+        },
+        "b": {
+         "k": "name",
+         "path": "all_collected"
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "20c32e10a06c8216",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmx6j6z1z7:drop:7,11:0",
+   "name": "MysteryPower",
+   "pool": true,
+   "chain": [
+    "MysteryPower",
+    "PowerUp",
+    "Possession",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "mystery_orb",
+   "fields": {
+    "power": "",
+    "duration": 5,
+    "pickup_radius": 0.6,
+    "pop_time": 0.4,
+    "rise": 1,
+    "pop_start": -1,
+    "pop_from": [
+     0,
+     0
+    ],
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Possession.PopStart",
+     "trigger": {
+      "kind": "event",
+      "event": "Dropped"
+     },
+     "reads": [],
+     "writes": [
+      "pop_start",
+      "pop_from"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "167b173c09f1de43",
+     "verified_code": null
+    },
+    {
+     "key": "Possession.PopRise",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "position"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "8796ae8ef3f19ef1",
+     "verified_code": null
+    },
+    {
+     "key": "MysteryPower.Reveal",
+     "trigger": {
+      "kind": "event",
+      "event": "Dropped"
+     },
+     "reads": [],
+     "writes": [],
+     "emits": [
+      "Wrap"
+     ],
+     "spawns": [],
+     "wraps": [
+      "FireFlower",
+      "Hammer",
+      "Umbrella"
+     ],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "851ee729cec40d68",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": [],
+   "forms": [
+    {
+     "class": "FireFlower",
+     "chain": [
+      "FireFlower",
+      "MysteryPower",
+      "PowerUp",
+      "Possession",
+      "Node2D"
+     ],
+     "sprite": "fire_flower_art",
+     "fields": {
+      "power": "Fire"
+     },
+     "behaviors": [
+      {
+       "key": "Possession.PopStart",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [
+        "pop_start",
+        "pop_from"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "167b173c09f1de43",
+       "verified_code": null
+      },
+      {
+       "key": "Possession.PopRise",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [],
+       "writes": [
+        "position"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "8796ae8ef3f19ef1",
+       "verified_code": null
+      },
+      {
+       "key": "MysteryPower.Reveal",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [],
+       "emits": [
+        "Wrap"
+       ],
+       "spawns": [],
+       "wraps": [
+        "FireFlower",
+        "Hammer",
+        "Umbrella"
+       ],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "851ee729cec40d68",
+       "verified_code": null
+      }
+     ],
+     "changeable": [],
+     "limits": [],
+     "animate": []
+    },
+    {
+     "class": "Hammer",
+     "chain": [
+      "Hammer",
+      "MysteryPower",
+      "PowerUp",
+      "Possession",
+      "Node2D"
+     ],
+     "sprite": "hammer_art",
+     "fields": {
+      "power": "Hammer"
+     },
+     "behaviors": [
+      {
+       "key": "Possession.PopStart",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [
+        "pop_start",
+        "pop_from"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "167b173c09f1de43",
+       "verified_code": null
+      },
+      {
+       "key": "Possession.PopRise",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [],
+       "writes": [
+        "position"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "8796ae8ef3f19ef1",
+       "verified_code": null
+      },
+      {
+       "key": "MysteryPower.Reveal",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [],
+       "emits": [
+        "Wrap"
+       ],
+       "spawns": [],
+       "wraps": [
+        "FireFlower",
+        "Hammer",
+        "Umbrella"
+       ],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "851ee729cec40d68",
+       "verified_code": null
+      }
+     ],
+     "changeable": [],
+     "limits": [],
+     "animate": []
+    },
+    {
+     "class": "Umbrella",
+     "chain": [
+      "Umbrella",
+      "MysteryPower",
+      "PowerUp",
+      "Possession",
+      "Node2D"
+     ],
+     "sprite": "umbrella_art",
+     "fields": {
+      "power": "Umbrella"
+     },
+     "behaviors": [
+      {
+       "key": "Possession.PopStart",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [
+        "pop_start",
+        "pop_from"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "167b173c09f1de43",
+       "verified_code": null
+      },
+      {
+       "key": "Possession.PopRise",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [],
+       "writes": [
+        "position"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "8796ae8ef3f19ef1",
+       "verified_code": null
+      },
+      {
+       "key": "MysteryPower.Reveal",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [],
+       "emits": [
+        "Wrap"
+       ],
+       "spawns": [],
+       "wraps": [
+        "FireFlower",
+        "Hammer",
+        "Umbrella"
+       ],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "851ee729cec40d68",
+       "verified_code": null
+      }
+     ],
+     "changeable": [],
+     "limits": [],
+     "animate": []
+    }
+   ]
+  },
+  {
+   "id": "nmx6j6z1z7:drop:11,11:0",
+   "name": "MysteryPower",
+   "pool": true,
+   "chain": [
+    "MysteryPower",
+    "PowerUp",
+    "Possession",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "mystery_orb",
+   "fields": {
+    "power": "",
+    "duration": 5,
+    "pickup_radius": 0.6,
+    "pop_time": 0.4,
+    "rise": 1,
+    "pop_start": -1,
+    "pop_from": [
+     0,
+     0
+    ],
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Possession.PopStart",
+     "trigger": {
+      "kind": "event",
+      "event": "Dropped"
+     },
+     "reads": [],
+     "writes": [
+      "pop_start",
+      "pop_from"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "167b173c09f1de43",
+     "verified_code": null
+    },
+    {
+     "key": "Possession.PopRise",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "position"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "8796ae8ef3f19ef1",
+     "verified_code": null
+    },
+    {
+     "key": "MysteryPower.Reveal",
+     "trigger": {
+      "kind": "event",
+      "event": "Dropped"
+     },
+     "reads": [],
+     "writes": [],
+     "emits": [
+      "Wrap"
+     ],
+     "spawns": [],
+     "wraps": [
+      "FireFlower",
+      "Hammer",
+      "Umbrella"
+     ],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "851ee729cec40d68",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": [],
+   "forms": [
+    {
+     "class": "FireFlower",
+     "chain": [
+      "FireFlower",
+      "MysteryPower",
+      "PowerUp",
+      "Possession",
+      "Node2D"
+     ],
+     "sprite": "fire_flower_art",
+     "fields": {
+      "power": "Fire"
+     },
+     "behaviors": [
+      {
+       "key": "Possession.PopStart",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [
+        "pop_start",
+        "pop_from"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "167b173c09f1de43",
+       "verified_code": null
+      },
+      {
+       "key": "Possession.PopRise",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [],
+       "writes": [
+        "position"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "8796ae8ef3f19ef1",
+       "verified_code": null
+      },
+      {
+       "key": "MysteryPower.Reveal",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [],
+       "emits": [
+        "Wrap"
+       ],
+       "spawns": [],
+       "wraps": [
+        "FireFlower",
+        "Hammer",
+        "Umbrella"
+       ],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "851ee729cec40d68",
+       "verified_code": null
+      }
+     ],
+     "changeable": [],
+     "limits": [],
+     "animate": []
+    },
+    {
+     "class": "Hammer",
+     "chain": [
+      "Hammer",
+      "MysteryPower",
+      "PowerUp",
+      "Possession",
+      "Node2D"
+     ],
+     "sprite": "hammer_art",
+     "fields": {
+      "power": "Hammer"
+     },
+     "behaviors": [
+      {
+       "key": "Possession.PopStart",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [
+        "pop_start",
+        "pop_from"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "167b173c09f1de43",
+       "verified_code": null
+      },
+      {
+       "key": "Possession.PopRise",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [],
+       "writes": [
+        "position"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "8796ae8ef3f19ef1",
+       "verified_code": null
+      },
+      {
+       "key": "MysteryPower.Reveal",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [],
+       "emits": [
+        "Wrap"
+       ],
+       "spawns": [],
+       "wraps": [
+        "FireFlower",
+        "Hammer",
+        "Umbrella"
+       ],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "851ee729cec40d68",
+       "verified_code": null
+      }
+     ],
+     "changeable": [],
+     "limits": [],
+     "animate": []
+    },
+    {
+     "class": "Umbrella",
+     "chain": [
+      "Umbrella",
+      "MysteryPower",
+      "PowerUp",
+      "Possession",
+      "Node2D"
+     ],
+     "sprite": "umbrella_art",
+     "fields": {
+      "power": "Umbrella"
+     },
+     "behaviors": [
+      {
+       "key": "Possession.PopStart",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [
+        "pop_start",
+        "pop_from"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "167b173c09f1de43",
+       "verified_code": null
+      },
+      {
+       "key": "Possession.PopRise",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [],
+       "writes": [
+        "position"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "8796ae8ef3f19ef1",
+       "verified_code": null
+      },
+      {
+       "key": "MysteryPower.Reveal",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [],
+       "emits": [
+        "Wrap"
+       ],
+       "spawns": [],
+       "wraps": [
+        "FireFlower",
+        "Hammer",
+        "Umbrella"
+       ],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "851ee729cec40d68",
+       "verified_code": null
+      }
+     ],
+     "changeable": [],
+     "limits": [],
+     "animate": []
+    }
+   ]
+  },
+  {
+   "id": "nmx6j6z1z7:drop:15,11:0",
+   "name": "MysteryPower",
+   "pool": true,
+   "chain": [
+    "MysteryPower",
+    "PowerUp",
+    "Possession",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "mystery_orb",
+   "fields": {
+    "power": "",
+    "duration": 5,
+    "pickup_radius": 0.6,
+    "pop_time": 0.4,
+    "rise": 1,
+    "pop_start": -1,
+    "pop_from": [
+     0,
+     0
+    ],
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Possession.PopStart",
+     "trigger": {
+      "kind": "event",
+      "event": "Dropped"
+     },
+     "reads": [],
+     "writes": [
+      "pop_start",
+      "pop_from"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "167b173c09f1de43",
+     "verified_code": null
+    },
+    {
+     "key": "Possession.PopRise",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "position"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "8796ae8ef3f19ef1",
+     "verified_code": null
+    },
+    {
+     "key": "MysteryPower.Reveal",
+     "trigger": {
+      "kind": "event",
+      "event": "Dropped"
+     },
+     "reads": [],
+     "writes": [],
+     "emits": [
+      "Wrap"
+     ],
+     "spawns": [],
+     "wraps": [
+      "FireFlower",
+      "Hammer",
+      "Umbrella"
+     ],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "851ee729cec40d68",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": [],
+   "forms": [
+    {
+     "class": "FireFlower",
+     "chain": [
+      "FireFlower",
+      "MysteryPower",
+      "PowerUp",
+      "Possession",
+      "Node2D"
+     ],
+     "sprite": "fire_flower_art",
+     "fields": {
+      "power": "Fire"
+     },
+     "behaviors": [
+      {
+       "key": "Possession.PopStart",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [
+        "pop_start",
+        "pop_from"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "167b173c09f1de43",
+       "verified_code": null
+      },
+      {
+       "key": "Possession.PopRise",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [],
+       "writes": [
+        "position"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "8796ae8ef3f19ef1",
+       "verified_code": null
+      },
+      {
+       "key": "MysteryPower.Reveal",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [],
+       "emits": [
+        "Wrap"
+       ],
+       "spawns": [],
+       "wraps": [
+        "FireFlower",
+        "Hammer",
+        "Umbrella"
+       ],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "851ee729cec40d68",
+       "verified_code": null
+      }
+     ],
+     "changeable": [],
+     "limits": [],
+     "animate": []
+    },
+    {
+     "class": "Hammer",
+     "chain": [
+      "Hammer",
+      "MysteryPower",
+      "PowerUp",
+      "Possession",
+      "Node2D"
+     ],
+     "sprite": "hammer_art",
+     "fields": {
+      "power": "Hammer"
+     },
+     "behaviors": [
+      {
+       "key": "Possession.PopStart",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [
+        "pop_start",
+        "pop_from"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "167b173c09f1de43",
+       "verified_code": null
+      },
+      {
+       "key": "Possession.PopRise",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [],
+       "writes": [
+        "position"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "8796ae8ef3f19ef1",
+       "verified_code": null
+      },
+      {
+       "key": "MysteryPower.Reveal",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [],
+       "emits": [
+        "Wrap"
+       ],
+       "spawns": [],
+       "wraps": [
+        "FireFlower",
+        "Hammer",
+        "Umbrella"
+       ],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "851ee729cec40d68",
+       "verified_code": null
+      }
+     ],
+     "changeable": [],
+     "limits": [],
+     "animate": []
+    },
+    {
+     "class": "Umbrella",
+     "chain": [
+      "Umbrella",
+      "MysteryPower",
+      "PowerUp",
+      "Possession",
+      "Node2D"
+     ],
+     "sprite": "umbrella_art",
+     "fields": {
+      "power": "Umbrella"
+     },
+     "behaviors": [
+      {
+       "key": "Possession.PopStart",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [
+        "pop_start",
+        "pop_from"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "167b173c09f1de43",
+       "verified_code": null
+      },
+      {
+       "key": "Possession.PopRise",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [],
+       "writes": [
+        "position"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "8796ae8ef3f19ef1",
+       "verified_code": null
+      },
+      {
+       "key": "MysteryPower.Reveal",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [],
+       "emits": [
+        "Wrap"
+       ],
+       "spawns": [],
+       "wraps": [
+        "FireFlower",
+        "Hammer",
+        "Umbrella"
+       ],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "851ee729cec40d68",
+       "verified_code": null
+      }
+     ],
+     "changeable": [],
+     "limits": [],
+     "animate": []
+    }
+   ]
+  },
+  {
+   "id": "nmx6j6z1z7:drop:19,11:0",
+   "name": "MysteryPower",
+   "pool": true,
+   "chain": [
+    "MysteryPower",
+    "PowerUp",
+    "Possession",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "mystery_orb",
+   "fields": {
+    "power": "",
+    "duration": 5,
+    "pickup_radius": 0.6,
+    "pop_time": 0.4,
+    "rise": 1,
+    "pop_start": -1,
+    "pop_from": [
+     0,
+     0
+    ],
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Possession.PopStart",
+     "trigger": {
+      "kind": "event",
+      "event": "Dropped"
+     },
+     "reads": [],
+     "writes": [
+      "pop_start",
+      "pop_from"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "167b173c09f1de43",
+     "verified_code": null
+    },
+    {
+     "key": "Possession.PopRise",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "position"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "8796ae8ef3f19ef1",
+     "verified_code": null
+    },
+    {
+     "key": "MysteryPower.Reveal",
+     "trigger": {
+      "kind": "event",
+      "event": "Dropped"
+     },
+     "reads": [],
+     "writes": [],
+     "emits": [
+      "Wrap"
+     ],
+     "spawns": [],
+     "wraps": [
+      "FireFlower",
+      "Hammer",
+      "Umbrella"
+     ],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "851ee729cec40d68",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": [],
+   "forms": [
+    {
+     "class": "FireFlower",
+     "chain": [
+      "FireFlower",
+      "MysteryPower",
+      "PowerUp",
+      "Possession",
+      "Node2D"
+     ],
+     "sprite": "fire_flower_art",
+     "fields": {
+      "power": "Fire"
+     },
+     "behaviors": [
+      {
+       "key": "Possession.PopStart",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [
+        "pop_start",
+        "pop_from"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "167b173c09f1de43",
+       "verified_code": null
+      },
+      {
+       "key": "Possession.PopRise",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [],
+       "writes": [
+        "position"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "8796ae8ef3f19ef1",
+       "verified_code": null
+      },
+      {
+       "key": "MysteryPower.Reveal",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [],
+       "emits": [
+        "Wrap"
+       ],
+       "spawns": [],
+       "wraps": [
+        "FireFlower",
+        "Hammer",
+        "Umbrella"
+       ],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "851ee729cec40d68",
+       "verified_code": null
+      }
+     ],
+     "changeable": [],
+     "limits": [],
+     "animate": []
+    },
+    {
+     "class": "Hammer",
+     "chain": [
+      "Hammer",
+      "MysteryPower",
+      "PowerUp",
+      "Possession",
+      "Node2D"
+     ],
+     "sprite": "hammer_art",
+     "fields": {
+      "power": "Hammer"
+     },
+     "behaviors": [
+      {
+       "key": "Possession.PopStart",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [
+        "pop_start",
+        "pop_from"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "167b173c09f1de43",
+       "verified_code": null
+      },
+      {
+       "key": "Possession.PopRise",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [],
+       "writes": [
+        "position"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "8796ae8ef3f19ef1",
+       "verified_code": null
+      },
+      {
+       "key": "MysteryPower.Reveal",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [],
+       "emits": [
+        "Wrap"
+       ],
+       "spawns": [],
+       "wraps": [
+        "FireFlower",
+        "Hammer",
+        "Umbrella"
+       ],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "851ee729cec40d68",
+       "verified_code": null
+      }
+     ],
+     "changeable": [],
+     "limits": [],
+     "animate": []
+    },
+    {
+     "class": "Umbrella",
+     "chain": [
+      "Umbrella",
+      "MysteryPower",
+      "PowerUp",
+      "Possession",
+      "Node2D"
+     ],
+     "sprite": "umbrella_art",
+     "fields": {
+      "power": "Umbrella"
+     },
+     "behaviors": [
+      {
+       "key": "Possession.PopStart",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [
+        "pop_start",
+        "pop_from"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "167b173c09f1de43",
+       "verified_code": null
+      },
+      {
+       "key": "Possession.PopRise",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [],
+       "writes": [
+        "position"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "8796ae8ef3f19ef1",
+       "verified_code": null
+      },
+      {
+       "key": "MysteryPower.Reveal",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [],
+       "emits": [
+        "Wrap"
+       ],
+       "spawns": [],
+       "wraps": [
+        "FireFlower",
+        "Hammer",
+        "Umbrella"
+       ],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "851ee729cec40d68",
+       "verified_code": null
+      }
+     ],
+     "changeable": [],
+     "limits": [],
+     "animate": []
+    }
+   ]
+  },
+  {
+   "id": "nmx6j6z1z7:drop:23,11:0",
+   "name": "MysteryPower",
+   "pool": true,
+   "chain": [
+    "MysteryPower",
+    "PowerUp",
+    "Possession",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "mystery_orb",
+   "fields": {
+    "power": "",
+    "duration": 5,
+    "pickup_radius": 0.6,
+    "pop_time": 0.4,
+    "rise": 1,
+    "pop_start": -1,
+    "pop_from": [
+     0,
+     0
+    ],
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Possession.PopStart",
+     "trigger": {
+      "kind": "event",
+      "event": "Dropped"
+     },
+     "reads": [],
+     "writes": [
+      "pop_start",
+      "pop_from"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "167b173c09f1de43",
+     "verified_code": null
+    },
+    {
+     "key": "Possession.PopRise",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "position"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "8796ae8ef3f19ef1",
+     "verified_code": null
+    },
+    {
+     "key": "MysteryPower.Reveal",
+     "trigger": {
+      "kind": "event",
+      "event": "Dropped"
+     },
+     "reads": [],
+     "writes": [],
+     "emits": [
+      "Wrap"
+     ],
+     "spawns": [],
+     "wraps": [
+      "FireFlower",
+      "Hammer",
+      "Umbrella"
+     ],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "851ee729cec40d68",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": [],
+   "forms": [
+    {
+     "class": "FireFlower",
+     "chain": [
+      "FireFlower",
+      "MysteryPower",
+      "PowerUp",
+      "Possession",
+      "Node2D"
+     ],
+     "sprite": "fire_flower_art",
+     "fields": {
+      "power": "Fire"
+     },
+     "behaviors": [
+      {
+       "key": "Possession.PopStart",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [
+        "pop_start",
+        "pop_from"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "167b173c09f1de43",
+       "verified_code": null
+      },
+      {
+       "key": "Possession.PopRise",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [],
+       "writes": [
+        "position"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "8796ae8ef3f19ef1",
+       "verified_code": null
+      },
+      {
+       "key": "MysteryPower.Reveal",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [],
+       "emits": [
+        "Wrap"
+       ],
+       "spawns": [],
+       "wraps": [
+        "FireFlower",
+        "Hammer",
+        "Umbrella"
+       ],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "851ee729cec40d68",
+       "verified_code": null
+      }
+     ],
+     "changeable": [],
+     "limits": [],
+     "animate": []
+    },
+    {
+     "class": "Hammer",
+     "chain": [
+      "Hammer",
+      "MysteryPower",
+      "PowerUp",
+      "Possession",
+      "Node2D"
+     ],
+     "sprite": "hammer_art",
+     "fields": {
+      "power": "Hammer"
+     },
+     "behaviors": [
+      {
+       "key": "Possession.PopStart",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [
+        "pop_start",
+        "pop_from"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "167b173c09f1de43",
+       "verified_code": null
+      },
+      {
+       "key": "Possession.PopRise",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [],
+       "writes": [
+        "position"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "8796ae8ef3f19ef1",
+       "verified_code": null
+      },
+      {
+       "key": "MysteryPower.Reveal",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [],
+       "emits": [
+        "Wrap"
+       ],
+       "spawns": [],
+       "wraps": [
+        "FireFlower",
+        "Hammer",
+        "Umbrella"
+       ],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "851ee729cec40d68",
+       "verified_code": null
+      }
+     ],
+     "changeable": [],
+     "limits": [],
+     "animate": []
+    },
+    {
+     "class": "Umbrella",
+     "chain": [
+      "Umbrella",
+      "MysteryPower",
+      "PowerUp",
+      "Possession",
+      "Node2D"
+     ],
+     "sprite": "umbrella_art",
+     "fields": {
+      "power": "Umbrella"
+     },
+     "behaviors": [
+      {
+       "key": "Possession.PopStart",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [
+        "pop_start",
+        "pop_from"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "167b173c09f1de43",
+       "verified_code": null
+      },
+      {
+       "key": "Possession.PopRise",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [],
+       "writes": [
+        "position"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "8796ae8ef3f19ef1",
+       "verified_code": null
+      },
+      {
+       "key": "MysteryPower.Reveal",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [],
+       "emits": [
+        "Wrap"
+       ],
+       "spawns": [],
+       "wraps": [
+        "FireFlower",
+        "Hammer",
+        "Umbrella"
+       ],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "851ee729cec40d68",
+       "verified_code": null
+      }
+     ],
+     "changeable": [],
+     "limits": [],
+     "animate": []
+    }
+   ]
+  },
+  {
+   "id": "nmx6j6z1z7:drop:27,11:0",
+   "name": "MysteryPower",
+   "pool": true,
+   "chain": [
+    "MysteryPower",
+    "PowerUp",
+    "Possession",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "mystery_orb",
+   "fields": {
+    "power": "",
+    "duration": 5,
+    "pickup_radius": 0.6,
+    "pop_time": 0.4,
+    "rise": 1,
+    "pop_start": -1,
+    "pop_from": [
+     0,
+     0
+    ],
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Possession.PopStart",
+     "trigger": {
+      "kind": "event",
+      "event": "Dropped"
+     },
+     "reads": [],
+     "writes": [
+      "pop_start",
+      "pop_from"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "167b173c09f1de43",
+     "verified_code": null
+    },
+    {
+     "key": "Possession.PopRise",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "position"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "8796ae8ef3f19ef1",
+     "verified_code": null
+    },
+    {
+     "key": "MysteryPower.Reveal",
+     "trigger": {
+      "kind": "event",
+      "event": "Dropped"
+     },
+     "reads": [],
+     "writes": [],
+     "emits": [
+      "Wrap"
+     ],
+     "spawns": [],
+     "wraps": [
+      "FireFlower",
+      "Hammer",
+      "Umbrella"
+     ],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "851ee729cec40d68",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": [],
+   "forms": [
+    {
+     "class": "FireFlower",
+     "chain": [
+      "FireFlower",
+      "MysteryPower",
+      "PowerUp",
+      "Possession",
+      "Node2D"
+     ],
+     "sprite": "fire_flower_art",
+     "fields": {
+      "power": "Fire"
+     },
+     "behaviors": [
+      {
+       "key": "Possession.PopStart",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [
+        "pop_start",
+        "pop_from"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "167b173c09f1de43",
+       "verified_code": null
+      },
+      {
+       "key": "Possession.PopRise",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [],
+       "writes": [
+        "position"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "8796ae8ef3f19ef1",
+       "verified_code": null
+      },
+      {
+       "key": "MysteryPower.Reveal",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [],
+       "emits": [
+        "Wrap"
+       ],
+       "spawns": [],
+       "wraps": [
+        "FireFlower",
+        "Hammer",
+        "Umbrella"
+       ],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "851ee729cec40d68",
+       "verified_code": null
+      }
+     ],
+     "changeable": [],
+     "limits": [],
+     "animate": []
+    },
+    {
+     "class": "Hammer",
+     "chain": [
+      "Hammer",
+      "MysteryPower",
+      "PowerUp",
+      "Possession",
+      "Node2D"
+     ],
+     "sprite": "hammer_art",
+     "fields": {
+      "power": "Hammer"
+     },
+     "behaviors": [
+      {
+       "key": "Possession.PopStart",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [
+        "pop_start",
+        "pop_from"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "167b173c09f1de43",
+       "verified_code": null
+      },
+      {
+       "key": "Possession.PopRise",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [],
+       "writes": [
+        "position"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "8796ae8ef3f19ef1",
+       "verified_code": null
+      },
+      {
+       "key": "MysteryPower.Reveal",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [],
+       "emits": [
+        "Wrap"
+       ],
+       "spawns": [],
+       "wraps": [
+        "FireFlower",
+        "Hammer",
+        "Umbrella"
+       ],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "851ee729cec40d68",
+       "verified_code": null
+      }
+     ],
+     "changeable": [],
+     "limits": [],
+     "animate": []
+    },
+    {
+     "class": "Umbrella",
+     "chain": [
+      "Umbrella",
+      "MysteryPower",
+      "PowerUp",
+      "Possession",
+      "Node2D"
+     ],
+     "sprite": "umbrella_art",
+     "fields": {
+      "power": "Umbrella"
+     },
+     "behaviors": [
+      {
+       "key": "Possession.PopStart",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [
+        "pop_start",
+        "pop_from"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "167b173c09f1de43",
+       "verified_code": null
+      },
+      {
+       "key": "Possession.PopRise",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [],
+       "writes": [
+        "position"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "8796ae8ef3f19ef1",
+       "verified_code": null
+      },
+      {
+       "key": "MysteryPower.Reveal",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [],
+       "emits": [
+        "Wrap"
+       ],
+       "spawns": [],
+       "wraps": [
+        "FireFlower",
+        "Hammer",
+        "Umbrella"
+       ],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "851ee729cec40d68",
+       "verified_code": null
+      }
+     ],
+     "changeable": [],
+     "limits": [],
+     "animate": []
+    }
+   ]
+  },
+  {
+   "id": "nmx6j6z1z7:drop:74,11:0",
+   "name": "MysteryPower",
+   "pool": true,
+   "chain": [
+    "MysteryPower",
+    "PowerUp",
+    "Possession",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "mystery_orb",
+   "fields": {
+    "power": "",
+    "duration": 5,
+    "pickup_radius": 0.6,
+    "pop_time": 0.4,
+    "rise": 1,
+    "pop_start": -1,
+    "pop_from": [
+     0,
+     0
+    ],
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Possession.PopStart",
+     "trigger": {
+      "kind": "event",
+      "event": "Dropped"
+     },
+     "reads": [],
+     "writes": [
+      "pop_start",
+      "pop_from"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "167b173c09f1de43",
+     "verified_code": null
+    },
+    {
+     "key": "Possession.PopRise",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "position"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "8796ae8ef3f19ef1",
+     "verified_code": null
+    },
+    {
+     "key": "MysteryPower.Reveal",
+     "trigger": {
+      "kind": "event",
+      "event": "Dropped"
+     },
+     "reads": [],
+     "writes": [],
+     "emits": [
+      "Wrap"
+     ],
+     "spawns": [],
+     "wraps": [
+      "FireFlower",
+      "Hammer",
+      "Umbrella"
+     ],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "851ee729cec40d68",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": [],
+   "forms": [
+    {
+     "class": "FireFlower",
+     "chain": [
+      "FireFlower",
+      "MysteryPower",
+      "PowerUp",
+      "Possession",
+      "Node2D"
+     ],
+     "sprite": "fire_flower_art",
+     "fields": {
+      "power": "Fire"
+     },
+     "behaviors": [
+      {
+       "key": "Possession.PopStart",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [
+        "pop_start",
+        "pop_from"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "167b173c09f1de43",
+       "verified_code": null
+      },
+      {
+       "key": "Possession.PopRise",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [],
+       "writes": [
+        "position"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "8796ae8ef3f19ef1",
+       "verified_code": null
+      },
+      {
+       "key": "MysteryPower.Reveal",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [],
+       "emits": [
+        "Wrap"
+       ],
+       "spawns": [],
+       "wraps": [
+        "FireFlower",
+        "Hammer",
+        "Umbrella"
+       ],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "851ee729cec40d68",
+       "verified_code": null
+      }
+     ],
+     "changeable": [],
+     "limits": [],
+     "animate": []
+    },
+    {
+     "class": "Hammer",
+     "chain": [
+      "Hammer",
+      "MysteryPower",
+      "PowerUp",
+      "Possession",
+      "Node2D"
+     ],
+     "sprite": "hammer_art",
+     "fields": {
+      "power": "Hammer"
+     },
+     "behaviors": [
+      {
+       "key": "Possession.PopStart",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [
+        "pop_start",
+        "pop_from"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "167b173c09f1de43",
+       "verified_code": null
+      },
+      {
+       "key": "Possession.PopRise",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [],
+       "writes": [
+        "position"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "8796ae8ef3f19ef1",
+       "verified_code": null
+      },
+      {
+       "key": "MysteryPower.Reveal",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [],
+       "emits": [
+        "Wrap"
+       ],
+       "spawns": [],
+       "wraps": [
+        "FireFlower",
+        "Hammer",
+        "Umbrella"
+       ],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "851ee729cec40d68",
+       "verified_code": null
+      }
+     ],
+     "changeable": [],
+     "limits": [],
+     "animate": []
+    },
+    {
+     "class": "Umbrella",
+     "chain": [
+      "Umbrella",
+      "MysteryPower",
+      "PowerUp",
+      "Possession",
+      "Node2D"
+     ],
+     "sprite": "umbrella_art",
+     "fields": {
+      "power": "Umbrella"
+     },
+     "behaviors": [
+      {
+       "key": "Possession.PopStart",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [
+        "pop_start",
+        "pop_from"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "167b173c09f1de43",
+       "verified_code": null
+      },
+      {
+       "key": "Possession.PopRise",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [],
+       "writes": [
+        "position"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "8796ae8ef3f19ef1",
+       "verified_code": null
+      },
+      {
+       "key": "MysteryPower.Reveal",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [],
+       "emits": [
+        "Wrap"
+       ],
+       "spawns": [],
+       "wraps": [
+        "FireFlower",
+        "Hammer",
+        "Umbrella"
+       ],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "851ee729cec40d68",
+       "verified_code": null
+      }
+     ],
+     "changeable": [],
+     "limits": [],
+     "animate": []
+    }
+   ]
+  },
+  {
+   "id": "nmx6j6z1z7:drop:75,11:0",
+   "name": "MysteryPower",
+   "pool": true,
+   "chain": [
+    "MysteryPower",
+    "PowerUp",
+    "Possession",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "mystery_orb",
+   "fields": {
+    "power": "",
+    "duration": 5,
+    "pickup_radius": 0.6,
+    "pop_time": 0.4,
+    "rise": 1,
+    "pop_start": -1,
+    "pop_from": [
+     0,
+     0
+    ],
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Possession.PopStart",
+     "trigger": {
+      "kind": "event",
+      "event": "Dropped"
+     },
+     "reads": [],
+     "writes": [
+      "pop_start",
+      "pop_from"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "167b173c09f1de43",
+     "verified_code": null
+    },
+    {
+     "key": "Possession.PopRise",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "position"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "8796ae8ef3f19ef1",
+     "verified_code": null
+    },
+    {
+     "key": "MysteryPower.Reveal",
+     "trigger": {
+      "kind": "event",
+      "event": "Dropped"
+     },
+     "reads": [],
+     "writes": [],
+     "emits": [
+      "Wrap"
+     ],
+     "spawns": [],
+     "wraps": [
+      "FireFlower",
+      "Hammer",
+      "Umbrella"
+     ],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "851ee729cec40d68",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": [],
+   "forms": [
+    {
+     "class": "FireFlower",
+     "chain": [
+      "FireFlower",
+      "MysteryPower",
+      "PowerUp",
+      "Possession",
+      "Node2D"
+     ],
+     "sprite": "fire_flower_art",
+     "fields": {
+      "power": "Fire"
+     },
+     "behaviors": [
+      {
+       "key": "Possession.PopStart",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [
+        "pop_start",
+        "pop_from"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "167b173c09f1de43",
+       "verified_code": null
+      },
+      {
+       "key": "Possession.PopRise",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [],
+       "writes": [
+        "position"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "8796ae8ef3f19ef1",
+       "verified_code": null
+      },
+      {
+       "key": "MysteryPower.Reveal",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [],
+       "emits": [
+        "Wrap"
+       ],
+       "spawns": [],
+       "wraps": [
+        "FireFlower",
+        "Hammer",
+        "Umbrella"
+       ],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "851ee729cec40d68",
+       "verified_code": null
+      }
+     ],
+     "changeable": [],
+     "limits": [],
+     "animate": []
+    },
+    {
+     "class": "Hammer",
+     "chain": [
+      "Hammer",
+      "MysteryPower",
+      "PowerUp",
+      "Possession",
+      "Node2D"
+     ],
+     "sprite": "hammer_art",
+     "fields": {
+      "power": "Hammer"
+     },
+     "behaviors": [
+      {
+       "key": "Possession.PopStart",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [
+        "pop_start",
+        "pop_from"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "167b173c09f1de43",
+       "verified_code": null
+      },
+      {
+       "key": "Possession.PopRise",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [],
+       "writes": [
+        "position"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "8796ae8ef3f19ef1",
+       "verified_code": null
+      },
+      {
+       "key": "MysteryPower.Reveal",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [],
+       "emits": [
+        "Wrap"
+       ],
+       "spawns": [],
+       "wraps": [
+        "FireFlower",
+        "Hammer",
+        "Umbrella"
+       ],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "851ee729cec40d68",
+       "verified_code": null
+      }
+     ],
+     "changeable": [],
+     "limits": [],
+     "animate": []
+    },
+    {
+     "class": "Umbrella",
+     "chain": [
+      "Umbrella",
+      "MysteryPower",
+      "PowerUp",
+      "Possession",
+      "Node2D"
+     ],
+     "sprite": "umbrella_art",
+     "fields": {
+      "power": "Umbrella"
+     },
+     "behaviors": [
+      {
+       "key": "Possession.PopStart",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [
+        "pop_start",
+        "pop_from"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "167b173c09f1de43",
+       "verified_code": null
+      },
+      {
+       "key": "Possession.PopRise",
+       "trigger": {
+        "kind": "tick"
+       },
+       "reads": [],
+       "writes": [
+        "position"
+       ],
+       "emits": [],
+       "spawns": [],
+       "wraps": [],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "8796ae8ef3f19ef1",
+       "verified_code": null
+      },
+      {
+       "key": "MysteryPower.Reveal",
+       "trigger": {
+        "kind": "event",
+        "event": "Dropped"
+       },
+       "reads": [],
+       "writes": [],
+       "emits": [
+        "Wrap"
+       ],
+       "spawns": [],
+       "wraps": [
+        "FireFlower",
+        "Hammer",
+        "Umbrella"
+       ],
+       "sends": [],
+       "unpausable": false,
+       "clamps": [],
+       "rates": [],
+       "cooldown": 0,
+       "delay": 0,
+       "limit": null,
+       "budget": null,
+       "checks": [],
+       "remembers": [],
+       "contract": "851ee729cec40d68",
+       "verified_code": null
+      }
+     ],
+     "changeable": [],
+     "limits": [],
+     "animate": []
+    }
+   ]
+  },
+  {
+   "id": "nmx6j6z1z5:spawn:Fireball:0",
+   "name": "Fireball 1",
+   "pool": true,
+   "spawner": "nmx6j6z1z5",
+   "chain": [
+    "Fireball",
+    "Projectile",
+    "Body",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "fireball_spin",
+   "fields": {
+    "speed": 11,
+    "lifetime": 1.2,
+    "pierce": 0,
+    "size": [
+     0.5,
+     0.5
+    ],
+    "collides": true,
+    "velocity": [
+     0,
+     0
+    ],
+    "gravity_scale": 0,
+    "grounded": false,
+    "team": "Player",
+    "health": 1,
+    "contact_damage": 1,
+    "stompable": false,
+    "stomp_damage": 0,
+    "stomp_bounce": 2,
+    "invincible_time": 0.5,
+    "invulnerable": false,
+    "knockback": 6,
+    "on_death": "Disappear",
+    "collects": false,
+    "bumps_blocks": false,
+    "breaks_blocks": false,
+    "uses_lives": false,
+    "platform": false,
+    "attack_input": "",
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [],
+   "limits": [],
+   "animate": [],
+   "changeable": [
+    "health"
+   ]
+  },
+  {
+   "id": "nmx6j6z1z5:spawn:Fireball:1",
+   "name": "Fireball 2",
+   "pool": true,
+   "spawner": "nmx6j6z1z5",
+   "chain": [
+    "Fireball",
+    "Projectile",
+    "Body",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "fireball_spin",
+   "fields": {
+    "speed": 11,
+    "lifetime": 1.2,
+    "pierce": 0,
+    "size": [
+     0.5,
+     0.5
+    ],
+    "collides": true,
+    "velocity": [
+     0,
+     0
+    ],
+    "gravity_scale": 0,
+    "grounded": false,
+    "team": "Player",
+    "health": 1,
+    "contact_damage": 1,
+    "stompable": false,
+    "stomp_damage": 0,
+    "stomp_bounce": 2,
+    "invincible_time": 0.5,
+    "invulnerable": false,
+    "knockback": 6,
+    "on_death": "Disappear",
+    "collects": false,
+    "bumps_blocks": false,
+    "breaks_blocks": false,
+    "uses_lives": false,
+    "platform": false,
+    "attack_input": "",
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [],
+   "limits": [],
+   "animate": [],
+   "changeable": [
+    "health"
+   ]
+  },
+  {
+   "id": "nmx6j6z1z5:spawn:ThrownHammer:0",
+   "name": "ThrownHammer 1",
+   "pool": true,
+   "spawner": "nmx6j6z1z5",
+   "chain": [
+    "ThrownHammer",
+    "Projectile",
+    "Body",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "hammer_spin",
+   "fields": {
+    "speed": 6,
+    "lifetime": 2.5,
+    "pierce": 2,
+    "size": [
+     0.7,
+     0.7
+    ],
+    "collides": true,
+    "velocity": [
+     0,
+     0
+    ],
+    "gravity_scale": 1,
+    "grounded": false,
+    "team": "Player",
+    "health": 1,
+    "contact_damage": 2,
+    "stompable": false,
+    "stomp_damage": 0,
+    "stomp_bounce": 2,
+    "invincible_time": 0.5,
+    "invulnerable": false,
+    "knockback": 6,
+    "on_death": "Disappear",
+    "collects": false,
+    "bumps_blocks": false,
+    "breaks_blocks": false,
+    "uses_lives": false,
+    "platform": false,
+    "attack_input": "",
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [],
+   "limits": [],
+   "animate": [],
+   "changeable": [
+    "health"
+   ]
+  },
+  {
+   "id": "nmx6j6z1z5:spawn:ThrownHammer:1",
+   "name": "ThrownHammer 2",
+   "pool": true,
+   "spawner": "nmx6j6z1z5",
+   "chain": [
+    "ThrownHammer",
+    "Projectile",
+    "Body",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "hammer_spin",
+   "fields": {
+    "speed": 6,
+    "lifetime": 2.5,
+    "pierce": 2,
+    "size": [
+     0.7,
+     0.7
+    ],
+    "collides": true,
+    "velocity": [
+     0,
+     0
+    ],
+    "gravity_scale": 1,
+    "grounded": false,
+    "team": "Player",
+    "health": 1,
+    "contact_damage": 2,
+    "stompable": false,
+    "stomp_damage": 0,
+    "stomp_bounce": 2,
+    "invincible_time": 0.5,
+    "invulnerable": false,
+    "knockback": 6,
+    "on_death": "Disappear",
+    "collects": false,
+    "bumps_blocks": false,
+    "breaks_blocks": false,
+    "uses_lives": false,
+    "platform": false,
+    "attack_input": "",
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [],
+   "limits": [],
+   "animate": [],
+   "changeable": [
+    "health"
+   ]
+  },
+  {
+   "id": "nmx6j6z1z3",
+   "name": "Game",
+   "chain": [
+    "Game",
+    "System"
+   ],
+   "parent": null,
+   "sprite": null,
+   "fields": {
+    "starting_lives": 3,
+    "on_game_over": "Restart game",
+    "first_stage": "",
+    "score": 0,
+    "coins": 0,
+    "lives": 3,
+    "time": 0,
+    "time_scale": 1
+   },
+   "behaviors": [],
+   "limits": [],
+   "animate": [],
+   "changeable": [
+    "score",
+    "coins",
+    "lives",
+    "time_scale"
+   ]
+  }
+ ]
+}

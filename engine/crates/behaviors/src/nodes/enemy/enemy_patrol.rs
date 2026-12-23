@@ -1,4 +1,4 @@
-//! Enemy.Patrol, shipped by the Enemy node agent (reference).
+//! Enemy.Patrol, shipped by the Enemy node agent (claude).
 //! Contract hash 0c68db0912d498c8:
 //!   behavior Enemy.Patrol
 //!   runs every tick
@@ -17,11 +17,15 @@ use akimbo_kernel::api::*;
 /// Enemy.Patrol: walk between patrol bounds, turning at walls and ledges.
 /// reads Tiles · writes velocity.x, facing · clamp velocity.x to ±speed
 pub fn enemy_patrol(ctx: &Ctx, me: &Me, out: &mut Out) {
+    // Current walking direction from the facing enum.
     let mut dir = if me.text("facing") == "Left" { -1.0 } else { 1.0 };
     let pos = me.position();
+    // A point just past the leading edge of the collision box.
     let edge = pos.x + dir * (me.size().x / 2.0 + 0.05);
 
+    // Wall: solid tile at mid-height in front of us.
     let wall = ctx.solid_at(Vec2::new(edge, pos.y - 0.5));
+    // Ledge: standing on ground, but no ground just ahead of our feet.
     let ledge = me.grounded() && !ctx.solid_at(Vec2::new(edge, pos.y + 0.1));
     // Look one step ahead so the patrol never leaves its bounds (its checkpoint).
     let next = pos.x - me.spawn().x + dir * me.num("speed") * ctx.dt();

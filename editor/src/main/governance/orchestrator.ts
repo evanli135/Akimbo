@@ -14,14 +14,18 @@
 //
 // Agents never see each other; everything they share flows through here.
 
-import { depsChanges, fnName, hash, movedFrom, type AgentState, type BehaviorBrief, type BehaviorResult, type Lock, type NodeBrief, type NodePlan, type PlanOp, type ShipEvent, type ShipPlan, type ShipRequest, type ShipResult } from '../../shared/governance';
+import { depsChanges, depsFor, fnName, hash, movedFrom, ownedElsewhere, type AgentState, type BehaviorBrief, type BehaviorResult, type Lock, type NodeBrief, type NodePlan, type PlanOp, type ShipEvent, type ShipPlan, type ShipRequest, type ShipResult, type LockEntry } from '../../shared/governance';
 import type { AgentTask, BehaviorTask, NodeAgent, Submission } from './agent';
-import { agentCode, behaviorFile, moduleName, nodeModule, nodesIndex } from './rust';
-import { Workspace, type VerifyReport } from './workspace';
+import { agentCode, behaviorFile, moduleName, nodeModule, nodesIndex, shippedRows, type ShippedRow } from './rust';
+import { existsSync, readFileSync } from 'fs';
+import { join } from 'path';
+import { Checker, Workspace, type VerifyReport } from './workspace';
+import { Drafts } from './drafts';
 
 export interface OrchestratorOptions {
   engine: string;
-  agentName: 'claude' | 'stub';
+  /** Who writes the code: Claude agents, scripted stubs (tests), or a person (`hand`: code supplied as files). */
+  agentName: 'claude' | 'stub' | 'hand';
   makeAgent: (kind: string) => NodeAgent;
   /** Fix rounds after the first answer (default 2). */
   maxRounds?: number;
@@ -30,6 +34,13 @@ export interface OrchestratorOptions {
   stageDir?: string;
   /** Cargo target dir for staged builds (default engine/target/governance). */
   targetDir?: string;
+  /** Give agents the `check` tool (default true). */
+  checks?: boolean;
+  /** Where agent drafts wait until a ship verifies them (default: engine/target/ship-drafts). */
+  draftsDir?: string;
+  /** Where checks copy the engine and build (defaults: a temp dir, engine/target/governance-check). */
+  checkDir?: string;
+  checkTargetDir?: string;
 }
 
 const CLIP = 1600;
@@ -109,11 +120,17 @@ interface Tracked {
   /** Moved from this key (its class was renamed): code and history carry over. */
   from?: string;
   report: string[];
+  /** Its problems are the contract's (load errors), so no agent can fix them. */
+  contract?: boolean;
 }
+
+const CONTRACT_PROBLEM = 'contract problem, fix it in the editor';
 
 export class Orchestrator {
   readonly ws: Workspace;
   private busy = false;
+  /** Records each agent a ship starts (set per ship, so failed agents' tokens are still counted). */
+  private track: (a: NodeAgent) => void = () => {};
 
   constructor(private opts: OrchestratorOptions) {
     this.ws = new Workspace(opts.engine, opts.stageDir, opts.targetDir);
@@ -134,10 +151,11 @@ export class Orchestrator {
         const file = this.ws.read(mod, b.fn, 'engine');
         if (!e || file === null) {
           // A renamed class: its verified code moves over unless what it relies on changed too.
-          const from = movedFrom(lock, b.key, b.hash, (k) => inRequest.has(k) || movedAway.has(k));
+          const from = movedFrom(lock, b.key, b.hash, (k) => inRequest.has(k) || movedAway.has(k), req.project);
           const old = from ? lock.behaviors[from] : undefined;
           if (from && old && this.ws.read(moduleName(from.split('.')[0]), fnName(from), 'engine') !== null) {
-            const was = old.deps && { ...old.deps, chain: [n.kind, ...old.deps.chain.slice(1)] };
+            const oldDeps = depsFor(old, req.project);
+            const was = oldDeps && { ...oldDeps, chain: [n.kind, ...oldDeps.chain.slice(1)] };
             const changes = depsChanges(was, b.deps);
             if (!changes.length) {
               movedAway.add(from);
@@ -147,7 +165,7 @@ export class Orchestrator {
           return { key: b.key, op: 'implement', reason: 'not shipped yet' };
         }
         if (e.hash !== b.hash) return { key: b.key, op: 'reimplement', reason: 'contract changed since it was shipped' };
-        const changes = depsChanges(e.deps, b.deps);
+        const changes = depsChanges(depsFor(e, req.project), b.deps);
         if (changes.length) return { key: b.key, op: 'reimplement', reason: changes.join('; ') };
         if (e.status === 'failing') return { key: b.key, op: 'retry', reason: 'last ship was not verified' };
         if (e.code && hash(file) !== e.code) return { key: b.key, op: 'keep', reason: 'edited outside Ship; this ship re-verifies it' };
@@ -157,6 +175,8 @@ export class Orchestrator {
     }
     for (const key of Object.keys(lock.behaviors)) {
       if (inRequest.has(key) || movedAway.has(key)) continue;
+      // Another project ships it too: not this ship's to retire (the crate is shared).
+      if (ownedElsewhere(lock.behaviors[key], req.project)) continue;
       const kind = key.split('.')[0];
       let np = nodes.find((p) => p.kind === kind);
       if (!np) nodes.push((np = { kind, agent: false, ops: [], links: [] }));
@@ -171,20 +191,31 @@ export class Orchestrator {
     this.busy = true;
     const agents = new Map<string, NodeAgent>();
     let rounds = 0;
+    // Every agent that ran, including ones that failed (their tokens were still spent).
+    const ran: NodeAgent[] = [];
+    this.track = (a) => ran.push(a);
     const done = (r: Omit<ShipResult, 'agent' | 'tokens' | 'rounds'>): ShipResult => {
       const tokens = { input: 0, output: 0 };
-      for (const a of agents.values()) {
+      const tokensByModel: Record<string, { input: number; output: number }> = {};
+      for (const a of ran) {
         tokens.input += a.usage.input;
         tokens.output += a.usage.output;
+        for (const [m, u] of Object.entries(a.usageByModel ?? {})) {
+          const t = (tokensByModel[m] ??= { input: 0, output: 0 });
+          t.input += u.input;
+          t.output += u.output;
+        }
       }
-      const result: ShipResult = { ...r, agent: this.opts.agentName, tokens, rounds };
+      const result: ShipResult = { ...r, agent: this.opts.agentName, tokens, ...(Object.keys(tokensByModel).length ? { tokensByModel } : {}), rounds };
       emit({ type: 'done', result });
       return result;
     };
     try {
       return await this.run(req, emit, agents, (n) => (rounds = n), done);
     } catch (e) {
-      return done({ ok: false, behaviors: [], error: e instanceof Error ? e.message : String(e) });
+      const why = e instanceof Error ? e.message : String(e);
+      // What agents already wrote is saved (Drafts): say so, so nobody fears paying twice.
+      return done({ ok: false, behaviors: [], error: agents.size ? `${why}\n\nThe agents' drafts are saved: shipping again for the same contracts reuses them instead of asking the model again.` : why });
     } finally {
       this.busy = false;
     }
@@ -200,6 +231,9 @@ export class Orchestrator {
 
     ws.prepare();
     log(`Staged the engine at ${ws.stage}`);
+    // The agents' `check` tool. Warm it now (copy + compile the kernel) while agents write their first drafts.
+    const checker = this.opts.checks === false || this.opts.agentName !== 'claude' ? null : new Checker(this.opts.engine, this.opts.checkDir, this.opts.checkTargetDir);
+    checker?.warm().catch(() => undefined);
 
     // Every behavior in the request, tracked through the job.
     const tracked = new Map<string, Tracked>();
@@ -222,7 +256,17 @@ export class Orchestrator {
       }
     }
     const byFile = new Map([...tracked.values()].map((t) => [ws.rel(moduleName(t.kind), t.brief.fn), t]));
+    // Behaviors other projects ship, untouched by this one: their generated rows carry over.
+    const moved = new Set([...tracked.values()].flatMap((t) => (t.from ? [t.from] : [])));
+    const others: ShippedRow[] = [];
+    for (const [key, e] of Object.entries(lock.behaviors)) {
+      if (tracked.has(key) || moved.has(key) || !ownedElsewhere(e, req.project)) continue;
+      const mod = join(this.opts.engine, 'crates/behaviors/src/nodes', moduleName(key.slice(0, key.indexOf('.'))), 'mod.rs');
+      const row = existsSync(mod) ? shippedRows(readFileSync(mod, 'utf8')).get(key) : undefined;
+      if (row) others.push(row);
+    }
 
+    const drafts = new Drafts(this.opts.draftsDir ?? join(this.opts.engine, 'target', 'ship-drafts'));
     const apply = (kind: string, keys: string[], sub: Submission) => {
       if (sub.notes) log(sub.notes, kind);
       for (const key of keys) {
@@ -233,6 +277,7 @@ export class Orchestrator {
           continue;
         }
         ws.write(ws.rel(moduleName(kind), t.brief.fn), behaviorFile(kind, t.brief, code, this.opts.agentName));
+        drafts.save(key, t.brief.hash, code);
         t.written = true;
         t.dropped = false;
         t.report = [];
@@ -257,9 +302,27 @@ export class Orchestrator {
       assigned.set(np.kind, keys);
       const agent = this.opts.makeAgent(np.kind);
       agents.set(np.kind, agent);
-      state(np.kind, 'writing', `${keys.length} behavior${keys.length === 1 ? '' : 's'}`);
+      this.track(agent);
+      state(np.kind, 'writing', `${keys.length} behavior${keys.length === 1 ? '' : 's'}${modelTag(agent)}`);
       try {
-        const task: AgentTask = { node, implement, links: np.links };
+        const briefs = new Map(implement.map((t) => [t.brief.key, t.brief]));
+        const check = checker
+          ? async (code: Record<string, string>) => {
+              const unknown = Object.keys(code).filter((k) => !briefs.has(k));
+              if (unknown.length) return `Not yours to check: ${unknown.join(', ')}. You were asked to implement ${[...briefs.keys()].join(', ')}.`;
+              const r = await checker.check(np.kind, Object.entries(code).map(([k, c]) => ({ brief: briefs.get(k)!, code: c })));
+              const bad = [...r.byKey].map(([k, errs]) => `${k}:\n${errs.map((e) => clip(e)).join('\n\n')}`);
+              if (r.other.length) bad.push(`Errors outside your files (likely a header or signature mismatch, e.g. a wrong function name):\n${clip(r.other.join('\n\n'))}`);
+              log(`Checked ${Object.keys(code).join(', ')}: ${bad.length ? `${r.byKey.size + (r.other.length ? 1 : 0)} with errors` : 'compiles'}`, np.kind);
+              return bad.length ? bad.join('\n\n') : 'ok';
+            }
+          : undefined;
+        const saved = Object.fromEntries(implement.flatMap((t) => {
+          const d = drafts.load(t.brief.key, t.brief.hash);
+          return d ? [[t.brief.key, d]] : [];
+        }));
+        if (Object.keys(saved).length) log(`Unverified drafts from a ship that stopped early: ${Object.keys(saved).join(', ')}${Object.keys(saved).length === keys.length ? ' (reused, no model call)' : ''}`, np.kind);
+        const task: AgentTask = { node, implement, links: np.links, check, ...(Object.keys(saved).length ? { drafts: saved } : {}) };
         apply(np.kind, keys, await agent.implement(task));
         state(np.kind, 'integrating');
       } catch (e) {
@@ -276,7 +339,7 @@ export class Orchestrator {
     let report: VerifyReport | null = null;
     for (let guard = 0; guard < 20; guard++) {
       const live = [...tracked.values()].filter((t) => !t.dropped);
-      this.writeModules(live);
+      this.writeModules(live, others);
       log(`Building ${live.length} behaviors…`);
       const build = await ws.build();
 
@@ -319,17 +382,62 @@ export class Orchestrator {
     }
     if (!report) throw new Error('nothing could be built');
 
+    // ── Failing code never ships ──
+    // A behavior that failed (compile errors, faults, broken checkpoints, an agent that gave
+    // up) keeps its last verified version: the engine's code, signature row and lock entry
+    // from before this ship, with this attempt's report alongside. One that was never
+    // verified stays unimplemented, so the engine runs nothing for it.
+    const restored: ShippedRow[] = [];
+    const kept = new Map<string, LockEntry>();
+    let rebuild = false;
+    for (const t of tracked.values()) {
+      if (!t.dropped && !t.report.length) continue;
+      if (!t.dropped) {
+        t.dropped = true;
+        rebuild = true;
+      }
+      const prev = lock.behaviors[t.brief.key];
+      const mod = moduleName(t.kind);
+      const old = ws.read(mod, t.brief.fn, 'engine');
+      const engineMod = join(this.opts.engine, 'crates/behaviors/src/nodes', mod, 'mod.rs');
+      const row = old !== null && prev?.status === 'verified' && (!prev.code || hash(old) === prev.code) && existsSync(engineMod) ? shippedRows(readFileSync(engineMod, 'utf8')).get(t.brief.key) : undefined;
+      if (row && prev) {
+        ws.write(ws.rel(mod, t.brief.fn), old!);
+        restored.push(row);
+        kept.set(t.brief.key, prev);
+        rebuild = true;
+        log(`${t.brief.key} failed; its last verified version stays in the engine.`, t.kind);
+      }
+    }
+    if (rebuild) {
+      this.writeModules([...tracked.values()].filter((t) => !t.dropped), [...others, ...restored]);
+      const b = await ws.build();
+      if (!b.ok) throw new Error(`the build with failing behaviors taken out doesn't compile, so nothing was committed:\n${clip([...b.other, ...[...b.byFile.values()].flat()].join('\n\n'))}`);
+    }
+
     // Verification only runs behaviors that something in a stage has. Say so when new code never ran.
     const placed = new Set<string>();
     for (const sc of req.scenes) {
       try {
-        for (const e of (JSON.parse(sc.json).entities ?? []) as { chain?: string[] }[]) for (const k of e.chain ?? []) placed.add(k);
+        // A node's forms count: verification also plays each node wrapped as each of its forms.
+        for (const e of (JSON.parse(sc.json).entities ?? []) as { chain?: string[]; forms?: { chain?: string[] }[] }[]) for (const k of [...(e.chain ?? []), ...(e.forms ?? []).flatMap((f) => f.chain ?? [])]) placed.add(k);
       } catch {
         /* unreadable scene: verification already reported it */
       }
     }
     for (const t of tracked.values()) {
       if (t.written && !t.dropped && !placed.has(t.kind)) log(`${t.brief.key} compiles, but no stage has a ${t.kind}, so verification never ran it. Place one in a stage and ship again to test it.`, t.kind);
+    }
+    // Placed, but no script made it run (an event nothing sent, a touch nothing made, a form never taken).
+    const scenes = report.scenes.filter((s) => !s.error);
+    const unexercised = new Set([...tracked.keys()].filter((k) => scenes.length > 0 && scenes.every((s) => s.unexercised?.includes(k) ?? false)));
+    for (const t of tracked.values()) {
+      if (t.written && !t.dropped && placed.has(t.kind) && unexercised.has(t.brief.key)) log(`${t.brief.key} compiles, but nothing in verification made it run, so its checkpoints were never tested. Its trigger may need something the input scripts don't do.`, t.kind);
+    }
+    // Reached only because verification sent its event itself: say so, so nobody mistakes it for play.
+    const provoked = new Set(scenes.flatMap((s) => s.provoked ?? []));
+    for (const t of tracked.values()) {
+      if (t.written && !t.dropped && provoked.has(t.brief.key) && !unexercised.has(t.brief.key)) log(`${t.brief.key}: no scripted play sent its event, so verification sent it directly and checked what the code did.`, t.kind);
     }
 
     // ── Results ──
@@ -339,7 +447,7 @@ export class Orchestrator {
     for (const t of tracked.values()) {
       const prev = lock.behaviors[t.from ?? t.brief.key];
       const status = t.dropped ? 'failing' : t.report.length ? 'failing' : 'verified';
-      results.push({ key: t.brief.key, status: t.dropped ? (t.written || t.report.length ? 'failing' : 'unshipped') : status, report: t.report });
+      results.push({ key: t.brief.key, status: t.dropped ? (t.written || t.report.length ? 'failing' : 'unshipped') : status, report: t.report, ...(status === 'verified' && unexercised.has(t.brief.key) ? { unexercised: true } : {}) });
       if (t.dropped && !t.report.length) continue;
       const file = t.dropped ? null : ws.read(moduleName(t.kind), t.brief.fn, 'stage');
       const code = file === null ? undefined : hash(file);
@@ -354,9 +462,18 @@ export class Orchestrator {
         report: t.report,
         code,
         deps: t.brief.deps,
+        ...(req.project ? { depsByProject: { ...(prev?.depsByProject ?? {}), [req.project]: t.brief.deps } } : prev?.depsByProject ? { depsByProject: prev.depsByProject } : {}),
+        ...(req.project ? { projects: [...new Set([...(prev?.projects ?? []), req.project])].sort() } : prev?.projects ? { projects: prev.projects } : {}),
       };
+      const before = kept.get(t.brief.key);
+      if (before) next.behaviors[t.brief.key] = { ...before, projects: next.behaviors[t.brief.key].projects ?? before.projects, attempt: { hash: t.brief.hash, report: t.report, at: now } };
     }
-    for (const k of agents.keys()) state(k, (assigned.get(k) ?? []).every((key) => next.behaviors[key]?.status === 'verified') ? 'done' : 'failed');
+    // Other projects' behaviors stay as they were, minus this project if it dropped them.
+    for (const r of others) {
+      const e = lock.behaviors[r.key];
+      next.behaviors[r.key] = { ...e, projects: e.projects!.filter((p) => p !== req.project) };
+    }
+    for (const k of agents.keys()) state(k, (assigned.get(k) ?? []).every((key) => results.find((r) => r.key === key)?.status === 'verified') ? 'done' : 'failed');
 
     const changed = [...tracked.values()].some((t) => t.written || !!t.from || (t.dropped && ws.read(moduleName(t.kind), t.brief.fn, 'engine'))) || plan.nodes.some((p) => p.ops.some((o) => o.op === 'retire'));
     if (changed) {
@@ -364,31 +481,48 @@ export class Orchestrator {
       log('Committed the staged nodes into the engine; the editor will pick up the new build.');
     }
     ws.writeLock(next);
+    // Verified (passed or failed, with a report in the lock): the drafts have done their job.
+    drafts.drop(tracked.keys());
     return done({ ok: results.every((r) => r.status === 'verified'), behaviors: results });
   }
 
   /** Regenerate every node's mod.rs and the index from what's currently live, and prune the rest. */
-  private writeModules(live: Tracked[]): void {
+  private writeModules(live: Tracked[], others: ShippedRow[] = []): void {
     const byKind = new Map<string, BehaviorBrief[]>();
     for (const t of live) byKind.set(t.kind, [...(byKind.get(t.kind) ?? []), t.brief]);
-    const keep = new Map([...byKind].map(([k, bs]) => [moduleName(k), new Set(bs.map((b) => b.fn))]));
+    const kept = new Map<string, ShippedRow[]>();
+    for (const r of others) {
+      const kind = r.key.slice(0, r.key.indexOf('.'));
+      kept.set(kind, [...(kept.get(kind) ?? []), r]);
+      if (!byKind.has(kind)) byKind.set(kind, []);
+    }
+    const keep = new Map([...byKind].map(([k, bs]) => [moduleName(k), new Set([...bs.map((b) => b.fn), ...(kept.get(k) ?? []).map((r) => fnName(r.key))])]));
     this.ws.prune(keep);
-    for (const [kind, briefs] of byKind) this.ws.write(`crates/behaviors/src/nodes/${moduleName(kind)}/mod.rs`, nodeModule(kind, briefs));
+    for (const [kind, briefs] of byKind) this.ws.write(`crates/behaviors/src/nodes/${moduleName(kind)}/mod.rs`, nodeModule(kind, briefs, kept.get(kind)));
     this.ws.write('crates/behaviors/src/nodes/mod.rs', nodesIndex([...byKind.keys()]));
   }
 
   /** Faults and checkpoint breaks from verification, grouped by node; also recorded on each behavior. */
   private problems(report: VerifyReport, tracked: Map<string, Tracked>): Map<string, Tracked[]> {
-    for (const t of tracked.values()) if (!t.dropped) t.report = [];
+    for (const t of tracked.values()) if (!t.dropped) {
+      t.report = [];
+      t.contract = false;
+    }
     for (const s of report.scenes) {
       if (s.error) throw new Error(`stage failed to load in verification: ${s.error}`);
       for (const d of s.diagnostics ?? []) {
         const t = tracked.get(d.behavior);
-        if (t && d.level === 'error') t.report.push(`contract (${d.code}): ${d.message}`);
+        // Load errors are about the contract and the stage, which only the developer can change.
+        if (t && d.level === 'error') {
+          t.report.push(`${CONTRACT_PROBLEM} (${d.code}): ${d.message}`);
+          t.contract = true;
+        }
       }
       for (const f of s.faults ?? []) {
         const t = tracked.get(f.behavior);
         if (!t) continue;
+        // A checkpoint that can't be evaluated is a contract mistake, not the code's.
+        if (f.kind === 'checkpoint' && f.message.startsWith("checkpoint can't be evaluated")) t.contract = true;
         const what = f.kind === 'checkpoint' ? f.message : `fault: ${f.message}`;
         const line = `${what} (stage ${s.stage}, script ${f.script}, ×${f.count}, first at tick ${f.tick})`;
         if (!t.report.includes(line)) t.report.push(line);
@@ -396,7 +530,8 @@ export class Orchestrator {
     }
     const out = new Map<string, Tracked[]>();
     for (const t of tracked.values()) {
-      if (t.report.length && t.written) out.set(t.kind, [...(out.get(t.kind) ?? []), t]);
+      // Only what the code can fix goes back to an agent.
+      if (t.report.length && t.written && !t.contract) out.set(t.kind, [...(out.get(t.kind) ?? []), t]);
     }
     return out;
   }
@@ -405,9 +540,11 @@ export class Orchestrator {
     await pool(kinds, this.opts.concurrency ?? 4, async (kind) => {
       const agent = agents.get(kind)!;
       const ts = problems.get(kind) ?? [];
-      state(kind, 'fixing', ts.map((t) => t.brief.key).join(', '));
       try {
-        apply(kind, assigned.get(kind) ?? [], await agent.fix(ts.map(describe).join('\n\n')));
+        const pending = agent.fix(ts.map(describe).join('\n\n'));
+        // After fix() picks its model, so an escalation to Opus shows.
+        state(kind, 'fixing', ts.map((t) => t.brief.key).join(', ') + modelTag(agent));
+        apply(kind, assigned.get(kind) ?? [], await pending);
       } catch (e) {
         const why = e instanceof Error ? e.message : String(e);
         for (const t of ts) t.report.push(`agent failed: ${why}`);
@@ -416,4 +553,10 @@ export class Orchestrator {
       }
     });
   }
+}
+
+/** ` · sonnet` / ` · opus` after an agent's status, when it runs on a model. */
+function modelTag(agent: NodeAgent): string {
+  const m = agent.model ? /claude-(\w+)/.exec(agent.model)?.[1] : undefined;
+  return m ? ` · ${m}` : '';
 }

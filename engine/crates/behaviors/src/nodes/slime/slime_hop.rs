@@ -23,8 +23,11 @@ const HOP_FALLBACK_SPEED: f32 = 6.0;
 /// Slime.Hop: every couple of seconds, hop straight up while patrolling.
 ///
 /// The launch speed is derived from the effective gravity so the slime stays
-/// airborne for about `HOP_AIRTIME` seconds: a symmetric jump with launch
+/// airborne for about `HOP_AIRTIME` seconds. A symmetric jump with launch
 /// speed v under gravity g lasts 2·v / g, so v = g · t / 2.
+///
+/// This behavior never touches `health`, `contact_damage` or `stomp_damage`,
+/// so their int → uint change needs no code change here.
 pub fn slime_hop(ctx: &Ctx, me: &Me, out: &mut Out) {
     // Only hop from the ground; a hop timed while falling would look like a double jump.
     if !me.grounded() {

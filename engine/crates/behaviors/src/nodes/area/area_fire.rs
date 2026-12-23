@@ -1,4 +1,4 @@
-//! Area.Fire, shipped by the Area node agent (reference).
+//! Area.Fire, shipped by the Area node agent (claude).
 //! Contract hash b21f3f54b9b937f8:
 //!   behavior Area.Fire
 //!   runs on touching Player
@@ -10,8 +10,13 @@
 use akimbo_kernel::api::*;
 
 // ── agent code ──
-/// Area.Fire (on touch Player): emit this area's event.
+/// Area.Fire (on touch Player): emit this area's event when the player enters.
+///
+/// The contract only declares `emits Entered`, so we always send `Entered`.
+/// The type changes on Player (int -> uint) and the new Logic base class don't
+/// affect this behavior: it reads no Player fields and nothing inherited.
 /// emits Entered
 pub fn area_fire(_ctx: &Ctx, _me: &Me, out: &mut Out) {
+    // Broadcast to every behavior listening for `Entered` (it carries no data).
     out.emit("Entered");
 }

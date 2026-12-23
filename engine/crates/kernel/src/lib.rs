@@ -7,9 +7,11 @@
 //! Everything else is private, so behavior code cannot reach kernel internals.
 //! See ENGINE.md at the repository root.
 
+mod caps;
 mod check;
 mod combat;
 mod expr;
+mod font;
 mod game;
 mod input;
 mod math;
@@ -18,6 +20,7 @@ mod render;
 mod scene;
 mod sim;
 mod world;
+mod wrap;
 
 pub mod api;
 pub mod host;

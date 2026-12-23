@@ -10,9 +10,9 @@
 
 import { TYPE_NAME } from './typeNames';
 import { itemDef, type Behavior, type ContractItem, type ParamValue } from './contracts';
-import { allFields, allKinds, hasKind, isKindOf, scopeOf } from './kinds';
+import { allFields, allKinds, baseEvent, hasKind, isKindOf, scopeOf } from './kinds';
 import { KERNEL_EVENTS, eventCatalog } from './events';
-import type { EventDef, FieldDef, FieldValue, Project, UserClass } from './types';
+import type { EventDef, EventEdit, FieldDef, FieldValue, Project, UserClass } from './types';
 
 const IDENT = /^[a-z_][a-z0-9_]*$/;
 const EVENT = /^[A-Z][A-Za-z0-9_]*$/;
@@ -54,7 +54,7 @@ function withClass(project: Project, kind: string, fn: (c: Decl) => Decl): Proje
 /** Why `key` can't be a new field on `kind` (null = fine). */
 export function fieldNameProblem(project: Project, kind: string, key: string, except?: string): string | null {
   if (!IDENT.test(key)) return 'Use lowercase letters, digits and _ (like `crit_bonus`).';
-  if (['event', 'other', 'spawn', 'time', 'grounded', 'air_time', 'alive', 'stuck', 'invincible', 'clips', 'anim_time'].includes(key)) return `\`${key}\` is a built-in name in conditions.`;
+  if (['event', 'other', 'spawn', 'time', 'grounded', 'air_time', 'alive', 'stuck', 'invincible', 'clips', 'anim_time', 'classes'].includes(key)) return `\`${key}\` is a built-in name in conditions.`;
   for (const k of family(project, kind)) {
     if (!hasKind(k)) continue;
     if (allFields(k).some((f) => f.key === key && f.key !== except)) return k === kind ? `${kind} already has \`${key}\`.` : `Subclass ${k} already has \`${key}\`.`;
@@ -71,6 +71,8 @@ export const FIELD_TYPES: { type: FieldDef['type']; label: string; default: Fiel
   { type: 'vec2', label: TYPE_NAME.vec2, default: { x: 0, y: 0 } },
   { type: 'enum', label: TYPE_NAME.enum, default: '' },
   { type: 'nodeRef', label: TYPE_NAME.nodeRef, default: '' },
+  { type: 'textList', label: TYPE_NAME.textList, default: [] },
+  { type: 'numberList', label: TYPE_NAME.numberList, default: [] },
 ];
 
 export function newField(key: string, type: FieldDef['type'], extra: Partial<FieldDef> = {}): FieldDef {
@@ -188,6 +190,24 @@ export function updateEvent(project: Project, kind: string, name: string, patch:
     p = renameEventRefs(p, name, next.name);
   }
   return p;
+}
+
+/**
+ * Edit an event a library class declares (`Project.eventEdits`): give it your own description
+ * and extra data. Its declared data stays; events whose data the engine fixes (Hit, Wrap, …)
+ * take a description only. `null` (or an empty edit) undoes the edits.
+ */
+export function editEvent(project: Project, name: string, edit: EventEdit | null): Project {
+  const base = baseEvent(name) ?? eventCatalog(project).find((e) => e.name === name && e.source !== 'emitted' && e.source !== 'input' && e.source !== 'mouse');
+  if (!base) throw new Error(`No library event \`${name}\` to edit.`);
+  const extra = edit?.data ?? [];
+  if (extra.length && KERNEL_EVENTS.has(name)) throw new Error(`\`${name}\`'s data is fixed by the engine; send your own event to carry more.`);
+  for (const d of extra) if (!IDENT.test(d.key)) throw new Error(`Data name \`${d.key}\`: use lowercase letters, digits and _.`);
+  const keys = [...(base.data ?? []).map((d) => d.key), ...extra.map((d) => d.key)];
+  if (new Set(keys).size !== keys.length) throw new Error('Two pieces of data have the same name.');
+  const { [name]: _, ...rest } = project.eventEdits ?? {};
+  const keep = edit && (edit.description?.trim() || extra.length) ? { ...(edit.description?.trim() ? { description: edit.description } : {}), ...(extra.length ? { data: extra } : {}) } : null;
+  return { ...project, eventEdits: keep ? { ...rest, [name]: keep } : rest };
 }
 
 export function removeEvent(project: Project, kind: string, name: string): Project {

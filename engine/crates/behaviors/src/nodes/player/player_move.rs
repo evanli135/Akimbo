@@ -1,4 +1,4 @@
-//! Player.Move, shipped by the Player node agent (reference).
+//! Player.Move, shipped by the Player node agent (claude).
 //! Contract hash fbff9e759a60f9dd:
 //!   behavior Player.Move
 //!   runs every tick
@@ -17,11 +17,15 @@ use akimbo_kernel::api::*;
 // ── agent code ──
 /// Player.Move: run left/right from input; accelerate and decelerate smoothly.
 /// reads Keyboard.left, Keyboard.right · writes velocity.x · clamp velocity.x to ±max_speed
+/// (The int → uint field changes don't touch anything this behavior reads.)
 pub fn player_move(ctx: &Ctx, me: &Me, out: &mut Out) {
+    // -1 for left, 1 for right, 0 for neither or both.
     let dir = ctx.axis("left", "right");
     let target = dir * me.num("max_speed");
+    // Less grip in the air.
     let control = if me.grounded() { 1.0 } else { me.num("air_control") };
     let rate = me.num("acceleration") * control;
+    // Move toward the target speed by at most rate * dt this tick.
     let vx = approach(me.vec2("velocity").x, target, rate * ctx.dt());
     out.set_num("velocity.x", vx);
 }

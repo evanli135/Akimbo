@@ -1,0 +1,4744 @@
+{
+ "stage": {
+  "name": "Meadow",
+  "gravity": 30,
+  "terminal_velocity": 20,
+  "bounds": [
+   140,
+   24
+  ],
+  "background": "#1d2a52",
+  "scenery": {
+   "style": "Auto",
+   "parallax": 1,
+   "hidden": []
+  }
+ },
+ "bindings": {
+  "left": [
+   "ArrowLeft",
+   "A"
+  ],
+  "right": [
+   "ArrowRight",
+   "D"
+  ],
+  "jump": [
+   "Space",
+   "W"
+  ],
+  "down": [
+   "ArrowDown",
+   "S"
+  ],
+  "attack": [
+   "X",
+   "J"
+  ],
+  "pause": [
+   "Escape"
+  ]
+ },
+ "events": [
+  {
+   "name": "Dropped",
+   "data": [
+    {
+     "key": "x",
+     "type": "number"
+    },
+    {
+     "key": "y",
+     "type": "number"
+    },
+    {
+     "key": "block",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Collected",
+   "data": []
+  },
+  {
+   "name": "StageComplete",
+   "data": []
+  },
+  {
+   "name": "Entered",
+   "data": []
+  },
+  {
+   "name": "Bumped",
+   "data": [
+    {
+     "key": "x",
+     "type": "number"
+    },
+    {
+     "key": "y",
+     "type": "number"
+    },
+    {
+     "key": "block",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Broken",
+   "data": [
+    {
+     "key": "x",
+     "type": "number"
+    },
+    {
+     "key": "y",
+     "type": "number"
+    },
+    {
+     "key": "block",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "PickedUp",
+   "data": []
+  },
+  {
+   "name": "PoweredUp",
+   "data": [
+    {
+     "key": "power",
+     "type": "text"
+    },
+    {
+     "key": "duration",
+     "type": "number"
+    }
+   ]
+  }
+ ],
+ "entities": [
+  {
+   "id": "nmy0mskdf4x",
+   "name": "Meadow",
+   "chain": [
+    "Stage"
+   ],
+   "parent": null,
+   "sprite": "stage",
+   "fields": {
+    "gravity": 30,
+    "terminal_velocity": 20,
+    "time_scale": 1,
+    "bounds": [
+     140,
+     24
+    ],
+    "spawn": {
+     "ref": "nmy0mskdf4y"
+    },
+    "scenery": "Auto",
+    "background": "#1d2a52",
+    "scenery_layers": "",
+    "scenery_parallax": 1,
+    "music": ""
+   },
+   "behaviors": [],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf4y",
+   "name": "Player",
+   "chain": [
+    "Player",
+    "Body",
+    "Node2D"
+   ],
+   "parent": "nmy0mskdf4x",
+   "sprite": "player",
+   "fields": {
+    "max_speed": 8,
+    "acceleration": 60,
+    "air_control": 0.7,
+    "jump_height": 3.5,
+    "coyote_time": 0.1,
+    "jump_buffer": 0.1,
+    "attack_damage": 1,
+    "attack_range": 1.2,
+    "attack_cooldown": 0.35,
+    "max_health": 3,
+    "size": [
+     0.8,
+     1
+    ],
+    "collides": true,
+    "velocity": [
+     0,
+     0
+    ],
+    "gravity_scale": 1,
+    "grounded": false,
+    "team": "Player",
+    "health": 3,
+    "contact_damage": 0,
+    "stompable": false,
+    "stomp_damage": 1,
+    "stomp_bounce": 2,
+    "invincible_time": 1,
+    "invulnerable": false,
+    "knockback": 6,
+    "on_death": "Restart stage",
+    "collects": true,
+    "bumps_blocks": true,
+    "breaks_blocks": true,
+    "uses_lives": true,
+    "platform": false,
+    "attack_input": "attack",
+    "position": [
+     3,
+     20
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Player.Move",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [
+      "Keyboard.left",
+      "Keyboard.right"
+     ],
+     "writes": [
+      "velocity.x"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [
+      {
+       "field": "velocity.x",
+       "min": "-max_speed",
+       "max": "max_speed",
+       "min_expr": {
+        "k": "neg",
+        "a": {
+         "k": "name",
+         "path": "max_speed"
+        }
+       },
+       "max_expr": {
+        "k": "name",
+        "path": "max_speed"
+       }
+      }
+     ],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "not stuck",
+       "expr": {
+        "k": "not",
+        "a": {
+         "k": "name",
+         "path": "stuck"
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "fbff9e759a60f9dd",
+     "verified_code": null
+    },
+    {
+     "key": "Player.Jump",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [
+      "Keyboard.jump"
+     ],
+     "writes": [
+      "velocity.y"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "velocity.y is at least -20",
+       "expr": {
+        "k": "ge",
+        "a": {
+         "k": "name",
+         "path": "velocity.y"
+        },
+        "b": {
+         "k": "num",
+         "v": -20
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "676e01276a197c6f",
+     "verified_code": null
+    },
+    {
+     "key": "Player.Animate",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is in clips",
+       "expr": {
+        "k": "in",
+        "a": {
+         "k": "name",
+         "path": "animation"
+        },
+        "set": {
+         "k": "name",
+         "path": "clips"
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "c84c35ae4f96a960",
+     "verified_code": null
+    },
+    {
+     "key": "Player.ExtraHeart",
+     "trigger": {
+      "kind": "event",
+      "event": "PoweredUp",
+      "where": "event.power is \"Heart\"",
+      "where_expr": {
+       "k": "eq",
+       "a": {
+        "k": "name",
+        "path": "event.power"
+       },
+       "b": {
+        "k": "text",
+        "v": "Heart"
+       }
+      }
+     },
+     "reads": [],
+     "writes": [
+      "max_health"
+     ],
+     "emits": [
+      "Change"
+     ],
+     "spawns": [],
+     "wraps": [],
+     "sends": [
+      {
+       "event": "Change",
+       "to": "self"
+      }
+     ],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "after",
+       "text": "max_health is at most 10",
+       "expr": {
+        "k": "le",
+        "a": {
+         "k": "name",
+         "path": "max_health"
+        },
+        "b": {
+         "k": "num",
+         "v": 10
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "ef2d2238f669a336",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": [],
+   "changeable": [
+    "health"
+   ]
+  },
+  {
+   "id": "nmy0mskdf4z",
+   "name": "Sprite",
+   "chain": [
+    "Sprite",
+    "Visual",
+    "Node2D"
+   ],
+   "parent": "nmy0mskdf4y",
+   "sprite": "sprite",
+   "fields": {
+    "texture": "",
+    "frame_size": [
+     16,
+     16
+    ],
+    "pivot": [
+     0.5,
+     1
+    ],
+    "tint": "#ffffff",
+    "anim_speed": 1,
+    "flip_x": false,
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf50",
+   "name": "Camera",
+   "chain": [
+    "Camera",
+    "Node2D"
+   ],
+   "parent": "nmy0mskdf4x",
+   "sprite": "camera",
+   "fields": {
+    "follow": {
+     "ref": "nmy0mskdf4y"
+    },
+    "deadzone": [
+     2,
+     1.5
+    ],
+    "lookahead": 3,
+    "smoothing": 0.15,
+    "resolution": [
+     1280,
+     720
+    ],
+    "zoom": 1,
+    "clamp_to_stage": true,
+    "position": [
+     10,
+     17.5
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Camera.Track",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [
+      "follow"
+     ],
+     "writes": [
+      "position"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": 2000,
+     "checks": [
+      {
+       "when": "always",
+       "text": "position is within 12 of follow",
+       "expr": {
+        "k": "within",
+        "a": {
+         "k": "name",
+         "path": "position"
+        },
+        "d": {
+         "k": "num",
+         "v": 12
+        },
+        "b": {
+         "k": "name",
+         "path": "follow"
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "8acea209172a6820",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf51",
+   "name": "Ground",
+   "chain": [
+    "Tilemap",
+    "Terrain",
+    "Node2D"
+   ],
+   "parent": "nmy0mskdf4x",
+   "sprite": "tilemap",
+   "fields": {
+    "tileset": "tiles/meadow.tset",
+    "palette": {
+     "#": "Ground"
+    },
+    "special": {},
+    "tile_size": 16,
+    "layer": "Solid",
+    "collision": true,
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [],
+   "limits": [],
+   "animate": [],
+   "tiles": {
+    "cells": "............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n....................................................................#####...................................................................\n............................................................................................................................................\n......................................................######................................................................................\n............................................................................................................................................\n...........................#######...................................................................#####..................................\n....................................................................................#######.................................................\n............................................................................................................................................\n..........######............................................................................................................................\n..............................................................................................................########......................\n..........................#.................########..........................................................########......................\n..........................#.................########..............##############..............................########......................\n##############################################################....##############################....########################################\n##############################################################....##############################....########################################\n##############################################################....##############################....########################################\n##############################################################....##############################....########################################",
+    "layer": "Solid",
+    "collides": true,
+    "style": "meadow",
+    "palette": [
+     {
+      "char": "#",
+      "name": "Ground",
+      "collision": "Solid",
+      "friction": 1,
+      "bounce": 0,
+      "damage": 0,
+      "breakable": false,
+      "becomes": "",
+      "sprite": "",
+      "lock": "",
+      "classes": [
+       "Ground",
+       "Block"
+      ],
+      "fields": {}
+     }
+    ],
+    "drops": []
+   }
+  },
+  {
+   "id": "nmy0mskdf52",
+   "name": "Backdrop",
+   "chain": [
+    "Tilemap",
+    "Terrain",
+    "Node2D"
+   ],
+   "parent": "nmy0mskdf4x",
+   "sprite": "tilemap",
+   "fields": {
+    "tileset": "tiles/meadow.tset",
+    "palette": {
+     "#": "Ground"
+    },
+    "special": {},
+    "tile_size": 16,
+    "layer": "Background",
+    "collision": false,
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": -10,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [],
+   "limits": [],
+   "animate": [],
+   "tiles": {
+    "cells": "............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n.....................................###....................................................###.............................................\n....###..............................###...................###..............................###...................###.......................\n....###...................###........###...................###...................###........###...................###...................###.\n....###...................###........###........###........###...................###........###........###........###...................###.\n....###........###........###........###........###........###........###........###........###........###........###........###........###.\n....###........###........###........###........###........###........###........###........###........###........###........###........###.\n....###........###........###........###........###........###........###........###........###........###........###........###........###.\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................\n............................................................................................................................................",
+    "layer": "Background",
+    "collides": false,
+    "style": "meadow",
+    "palette": [
+     {
+      "char": "#",
+      "name": "Ground",
+      "collision": "Solid",
+      "friction": 1,
+      "bounce": 0,
+      "damage": 0,
+      "breakable": false,
+      "becomes": "",
+      "sprite": "",
+      "lock": "",
+      "classes": [
+       "Ground",
+       "Block"
+      ],
+      "fields": {}
+     }
+    ],
+    "drops": []
+   }
+  },
+  {
+   "id": "nmy0mskdf53",
+   "name": "Enemies",
+   "chain": [
+    "Directory",
+    "Node2D"
+   ],
+   "parent": "nmy0mskdf4x",
+   "sprite": "directory",
+   "fields": {
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf54",
+   "name": "Slime",
+   "chain": [
+    "Slime",
+    "Enemy",
+    "Body",
+    "Node2D"
+   ],
+   "parent": "nmy0mskdf53",
+   "sprite": "enemy",
+   "fields": {
+    "speed": 1.5,
+    "patrol_min": -3,
+    "patrol_max": 3,
+    "facing": "Right",
+    "size": [
+     0.9,
+     0.7
+    ],
+    "collides": true,
+    "velocity": [
+     0,
+     0
+    ],
+    "gravity_scale": 1.2,
+    "grounded": false,
+    "team": "Enemy",
+    "health": 1,
+    "contact_damage": 1,
+    "stompable": true,
+    "stomp_damage": 0,
+    "stomp_bounce": 2,
+    "invincible_time": 0.2,
+    "invulnerable": false,
+    "knockback": 6,
+    "on_death": "Disappear",
+    "collects": false,
+    "bumps_blocks": false,
+    "breaks_blocks": false,
+    "uses_lives": false,
+    "platform": false,
+    "attack_input": "",
+    "position": [
+     21,
+     20
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Enemy.Patrol",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [
+      "Tiles"
+     ],
+     "writes": [
+      "velocity.x",
+      "facing"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [
+      {
+       "field": "velocity.x",
+       "min": "-speed",
+       "max": "speed",
+       "min_expr": {
+        "k": "neg",
+        "a": {
+         "k": "name",
+         "path": "speed"
+        }
+       },
+       "max_expr": {
+        "k": "name",
+        "path": "speed"
+       }
+      }
+     ],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "position.x - spawn.x is between patrol_min and patrol_max",
+       "expr": {
+        "k": "between",
+        "a": {
+         "k": "sub",
+         "a": {
+          "k": "name",
+          "path": "position.x"
+         },
+         "b": {
+          "k": "name",
+          "path": "spawn.x"
+         }
+        },
+        "lo": {
+         "k": "name",
+         "path": "patrol_min"
+        },
+        "hi": {
+         "k": "name",
+         "path": "patrol_max"
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "0c68db0912d498c8",
+     "verified_code": null
+    },
+    {
+     "key": "Enemy.Animate",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is in clips",
+       "expr": {
+        "k": "in",
+        "a": {
+         "k": "name",
+         "path": "animation"
+        },
+        "set": {
+         "k": "name",
+         "path": "clips"
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "39e6010e1f6de274",
+     "verified_code": null
+    },
+    {
+     "key": "Slime.Hop",
+     "trigger": {
+      "kind": "every",
+      "seconds": 2
+     },
+     "reads": [],
+     "writes": [
+      "velocity.y"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [
+      {
+       "field": "velocity.y",
+       "min": "-10",
+       "max": "0",
+       "min_expr": {
+        "k": "num",
+        "v": -10
+       },
+       "max_expr": {
+        "k": "num",
+        "v": 0
+       }
+      }
+     ],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "velocity.y is at least -10",
+       "expr": {
+        "k": "ge",
+        "a": {
+         "k": "name",
+         "path": "velocity.y"
+        },
+        "b": {
+         "k": "num",
+         "v": -10
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "b9efdffa7e797429",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": [],
+   "changeable": [
+    "health"
+   ]
+  },
+  {
+   "id": "nmy0mskdf55",
+   "name": "Sprite",
+   "chain": [
+    "Sprite",
+    "Visual",
+    "Node2D"
+   ],
+   "parent": "nmy0mskdf54",
+   "sprite": "sprite",
+   "fields": {
+    "texture": "",
+    "frame_size": [
+     16,
+     16
+    ],
+    "pivot": [
+     0.5,
+     1
+    ],
+    "tint": "#ffffff",
+    "anim_speed": 1,
+    "flip_x": false,
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf56",
+   "name": "Slime Fast",
+   "chain": [
+    "Slime",
+    "Enemy",
+    "Body",
+    "Node2D"
+   ],
+   "parent": "nmy0mskdf53",
+   "sprite": "enemy",
+   "fields": {
+    "speed": 4.5,
+    "patrol_min": -3,
+    "patrol_max": 3,
+    "facing": "Right",
+    "size": [
+     0.9,
+     0.7
+    ],
+    "collides": true,
+    "velocity": [
+     0,
+     0
+    ],
+    "gravity_scale": 1.2,
+    "grounded": false,
+    "team": "Enemy",
+    "health": 1,
+    "contact_damage": 1,
+    "stompable": true,
+    "stomp_damage": 0,
+    "stomp_bounce": 2,
+    "invincible_time": 0.2,
+    "invulnerable": false,
+    "knockback": 6,
+    "on_death": "Disappear",
+    "collects": false,
+    "bumps_blocks": false,
+    "breaks_blocks": false,
+    "uses_lives": false,
+    "platform": false,
+    "attack_input": "",
+    "position": [
+     48,
+     18
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Enemy.Patrol",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [
+      "Tiles"
+     ],
+     "writes": [
+      "velocity.x",
+      "facing"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [
+      {
+       "field": "velocity.x",
+       "min": "-speed",
+       "max": "speed",
+       "min_expr": {
+        "k": "neg",
+        "a": {
+         "k": "name",
+         "path": "speed"
+        }
+       },
+       "max_expr": {
+        "k": "name",
+        "path": "speed"
+       }
+      }
+     ],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "position.x - spawn.x is between patrol_min and patrol_max",
+       "expr": {
+        "k": "between",
+        "a": {
+         "k": "sub",
+         "a": {
+          "k": "name",
+          "path": "position.x"
+         },
+         "b": {
+          "k": "name",
+          "path": "spawn.x"
+         }
+        },
+        "lo": {
+         "k": "name",
+         "path": "patrol_min"
+        },
+        "hi": {
+         "k": "name",
+         "path": "patrol_max"
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "0c68db0912d498c8",
+     "verified_code": null
+    },
+    {
+     "key": "Enemy.Animate",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is in clips",
+       "expr": {
+        "k": "in",
+        "a": {
+         "k": "name",
+         "path": "animation"
+        },
+        "set": {
+         "k": "name",
+         "path": "clips"
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "39e6010e1f6de274",
+     "verified_code": null
+    },
+    {
+     "key": "Slime.Hop",
+     "trigger": {
+      "kind": "every",
+      "seconds": 2
+     },
+     "reads": [],
+     "writes": [
+      "velocity.y"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [
+      {
+       "field": "velocity.y",
+       "min": "-10",
+       "max": "0",
+       "min_expr": {
+        "k": "num",
+        "v": -10
+       },
+       "max_expr": {
+        "k": "num",
+        "v": 0
+       }
+      }
+     ],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "velocity.y is at least -10",
+       "expr": {
+        "k": "ge",
+        "a": {
+         "k": "name",
+         "path": "velocity.y"
+        },
+        "b": {
+         "k": "num",
+         "v": -10
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "b9efdffa7e797429",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": [],
+   "changeable": [
+    "health"
+   ]
+  },
+  {
+   "id": "nmy0mskdf57",
+   "name": "Sprite",
+   "chain": [
+    "Sprite",
+    "Visual",
+    "Node2D"
+   ],
+   "parent": "nmy0mskdf56",
+   "sprite": "sprite",
+   "fields": {
+    "texture": "",
+    "frame_size": [
+     16,
+     16
+    ],
+    "pivot": [
+     0.5,
+     1
+    ],
+    "tint": "#c9b8ff",
+    "anim_speed": 1,
+    "flip_x": false,
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf58",
+   "name": "Cinder Slime",
+   "chain": [
+    "CinderSlime",
+    "Slime",
+    "Enemy",
+    "Body",
+    "Node2D"
+   ],
+   "parent": "nmy0mskdf53",
+   "sprite": "cinder_slime",
+   "fields": {
+    "speed": 1.5,
+    "patrol_min": -3,
+    "patrol_max": 3,
+    "facing": "Right",
+    "size": [
+     0.9,
+     0.7
+    ],
+    "collides": true,
+    "velocity": [
+     0,
+     0
+    ],
+    "gravity_scale": 1.2,
+    "grounded": false,
+    "team": "Enemy",
+    "health": 1,
+    "contact_damage": 1,
+    "stompable": true,
+    "stomp_damage": 0,
+    "stomp_bounce": 2,
+    "invincible_time": 0.2,
+    "invulnerable": false,
+    "knockback": 6,
+    "on_death": "Disappear",
+    "collects": false,
+    "bumps_blocks": false,
+    "breaks_blocks": false,
+    "uses_lives": false,
+    "platform": false,
+    "attack_input": "",
+    "position": [
+     36,
+     20
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Enemy.Patrol",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [
+      "Tiles"
+     ],
+     "writes": [
+      "velocity.x",
+      "facing"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [
+      {
+       "field": "velocity.x",
+       "min": "-speed",
+       "max": "speed",
+       "min_expr": {
+        "k": "neg",
+        "a": {
+         "k": "name",
+         "path": "speed"
+        }
+       },
+       "max_expr": {
+        "k": "name",
+        "path": "speed"
+       }
+      }
+     ],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "position.x - spawn.x is between patrol_min and patrol_max",
+       "expr": {
+        "k": "between",
+        "a": {
+         "k": "sub",
+         "a": {
+          "k": "name",
+          "path": "position.x"
+         },
+         "b": {
+          "k": "name",
+          "path": "spawn.x"
+         }
+        },
+        "lo": {
+         "k": "name",
+         "path": "patrol_min"
+        },
+        "hi": {
+         "k": "name",
+         "path": "patrol_max"
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "0c68db0912d498c8",
+     "verified_code": null
+    },
+    {
+     "key": "Enemy.Animate",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is in clips",
+       "expr": {
+        "k": "in",
+        "a": {
+         "k": "name",
+         "path": "animation"
+        },
+        "set": {
+         "k": "name",
+         "path": "clips"
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "39e6010e1f6de274",
+     "verified_code": null
+    },
+    {
+     "key": "Slime.Hop",
+     "trigger": {
+      "kind": "every",
+      "seconds": 2
+     },
+     "reads": [],
+     "writes": [
+      "velocity.y"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [
+      {
+       "field": "velocity.y",
+       "min": "-10",
+       "max": "0",
+       "min_expr": {
+        "k": "num",
+        "v": -10
+       },
+       "max_expr": {
+        "k": "num",
+        "v": 0
+       }
+      }
+     ],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "velocity.y is at least -10",
+       "expr": {
+        "k": "ge",
+        "a": {
+         "k": "name",
+         "path": "velocity.y"
+        },
+        "b": {
+         "k": "num",
+         "v": -10
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "b9efdffa7e797429",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": [],
+   "changeable": [
+    "health"
+   ]
+  },
+  {
+   "id": "nmy0mskdf59",
+   "name": "Rime Slime",
+   "chain": [
+    "RimeSlime",
+    "Slime",
+    "Enemy",
+    "Body",
+    "Node2D"
+   ],
+   "parent": "nmy0mskdf53",
+   "sprite": "rime_slime",
+   "fields": {
+    "speed": 1.5,
+    "patrol_min": -3,
+    "patrol_max": 3,
+    "facing": "Right",
+    "size": [
+     0.9,
+     0.7
+    ],
+    "collides": true,
+    "velocity": [
+     0,
+     0
+    ],
+    "gravity_scale": 1.2,
+    "grounded": false,
+    "team": "Enemy",
+    "health": 1,
+    "contact_damage": 1,
+    "stompable": true,
+    "stomp_damage": 0,
+    "stomp_bounce": 2,
+    "invincible_time": 0.2,
+    "invulnerable": false,
+    "knockback": 6,
+    "on_death": "Disappear",
+    "collects": false,
+    "bumps_blocks": false,
+    "breaks_blocks": false,
+    "uses_lives": false,
+    "platform": false,
+    "attack_input": "",
+    "position": [
+     62,
+     20
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Enemy.Patrol",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [
+      "Tiles"
+     ],
+     "writes": [
+      "velocity.x",
+      "facing"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [
+      {
+       "field": "velocity.x",
+       "min": "-speed",
+       "max": "speed",
+       "min_expr": {
+        "k": "neg",
+        "a": {
+         "k": "name",
+         "path": "speed"
+        }
+       },
+       "max_expr": {
+        "k": "name",
+        "path": "speed"
+       }
+      }
+     ],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "position.x - spawn.x is between patrol_min and patrol_max",
+       "expr": {
+        "k": "between",
+        "a": {
+         "k": "sub",
+         "a": {
+          "k": "name",
+          "path": "position.x"
+         },
+         "b": {
+          "k": "name",
+          "path": "spawn.x"
+         }
+        },
+        "lo": {
+         "k": "name",
+         "path": "patrol_min"
+        },
+        "hi": {
+         "k": "name",
+         "path": "patrol_max"
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "0c68db0912d498c8",
+     "verified_code": null
+    },
+    {
+     "key": "Enemy.Animate",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is in clips",
+       "expr": {
+        "k": "in",
+        "a": {
+         "k": "name",
+         "path": "animation"
+        },
+        "set": {
+         "k": "name",
+         "path": "clips"
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "39e6010e1f6de274",
+     "verified_code": null
+    },
+    {
+     "key": "Slime.Hop",
+     "trigger": {
+      "kind": "every",
+      "seconds": 2
+     },
+     "reads": [],
+     "writes": [
+      "velocity.y"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [
+      {
+       "field": "velocity.y",
+       "min": "-10",
+       "max": "0",
+       "min_expr": {
+        "k": "num",
+        "v": -10
+       },
+       "max_expr": {
+        "k": "num",
+        "v": 0
+       }
+      }
+     ],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "velocity.y is at least -10",
+       "expr": {
+        "k": "ge",
+        "a": {
+         "k": "name",
+         "path": "velocity.y"
+        },
+        "b": {
+         "k": "num",
+         "v": -10
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "b9efdffa7e797429",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": [],
+   "changeable": [
+    "health"
+   ]
+  },
+  {
+   "id": "nmy0mskdf5a",
+   "name": "Death Effects",
+   "chain": [
+    "DeathFx",
+    "Node2D"
+   ],
+   "parent": "nmy0mskdf4x",
+   "sprite": "node2d",
+   "fields": {
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "DeathFx.Slime",
+     "trigger": {
+      "kind": "event",
+      "event": "Died",
+      "where": "\"Slime\" is in event.source.classes and not (\"CinderSlime\" is in event.source.classes or \"RimeSlime\" is in event.source.classes or \"BlightSlime\" is in event.source.classes or \"SlimeRegent\" is in event.source.classes)",
+      "where_expr": {
+       "k": "and",
+       "a": {
+        "k": "in",
+        "a": {
+         "k": "text",
+         "v": "Slime"
+        },
+        "set": {
+         "k": "name",
+         "path": "event.source.classes"
+        }
+       },
+       "b": {
+        "k": "not",
+        "a": {
+         "k": "or",
+         "a": {
+          "k": "or",
+          "a": {
+           "k": "or",
+           "a": {
+            "k": "in",
+            "a": {
+             "k": "text",
+             "v": "CinderSlime"
+            },
+            "set": {
+             "k": "name",
+             "path": "event.source.classes"
+            }
+           },
+           "b": {
+            "k": "in",
+            "a": {
+             "k": "text",
+             "v": "RimeSlime"
+            },
+            "set": {
+             "k": "name",
+             "path": "event.source.classes"
+            }
+           }
+          },
+          "b": {
+           "k": "in",
+           "a": {
+            "k": "text",
+            "v": "BlightSlime"
+           },
+           "set": {
+            "k": "name",
+            "path": "event.source.classes"
+           }
+          }
+         },
+         "b": {
+          "k": "in",
+          "a": {
+           "k": "text",
+           "v": "SlimeRegent"
+          },
+          "set": {
+           "k": "name",
+           "path": "event.source.classes"
+          }
+         }
+        }
+       }
+      }
+     },
+     "reads": [],
+     "writes": [],
+     "emits": [],
+     "spawns": [
+      {
+       "class": "SlimeDeath",
+       "max": 4
+      }
+     ],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "313e3cd6ea651409",
+     "verified_code": null
+    },
+    {
+     "key": "DeathFx.Cinder",
+     "trigger": {
+      "kind": "event",
+      "event": "Died",
+      "where": "\"CinderSlime\" is in event.source.classes",
+      "where_expr": {
+       "k": "in",
+       "a": {
+        "k": "text",
+        "v": "CinderSlime"
+       },
+       "set": {
+        "k": "name",
+        "path": "event.source.classes"
+       }
+      }
+     },
+     "reads": [],
+     "writes": [],
+     "emits": [],
+     "spawns": [
+      {
+       "class": "CinderDeath",
+       "max": 4
+      }
+     ],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "68ffcc3ce8079e10",
+     "verified_code": null
+    },
+    {
+     "key": "DeathFx.Rime",
+     "trigger": {
+      "kind": "event",
+      "event": "Died",
+      "where": "\"RimeSlime\" is in event.source.classes",
+      "where_expr": {
+       "k": "in",
+       "a": {
+        "k": "text",
+        "v": "RimeSlime"
+       },
+       "set": {
+        "k": "name",
+        "path": "event.source.classes"
+       }
+      }
+     },
+     "reads": [],
+     "writes": [],
+     "emits": [],
+     "spawns": [
+      {
+       "class": "RimeDeath",
+       "max": 4
+      }
+     ],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "8a54cfcd0c9064ba",
+     "verified_code": null
+    },
+    {
+     "key": "DeathFx.Blight",
+     "trigger": {
+      "kind": "event",
+      "event": "Died",
+      "where": "\"BlightSlime\" is in event.source.classes",
+      "where_expr": {
+       "k": "in",
+       "a": {
+        "k": "text",
+        "v": "BlightSlime"
+       },
+       "set": {
+        "k": "name",
+        "path": "event.source.classes"
+       }
+      }
+     },
+     "reads": [],
+     "writes": [],
+     "emits": [],
+     "spawns": [
+      {
+       "class": "BlightDeath",
+       "max": 4
+      }
+     ],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "08f2caa981252465",
+     "verified_code": null
+    },
+    {
+     "key": "DeathFx.Regent",
+     "trigger": {
+      "kind": "event",
+      "event": "Died",
+      "where": "\"SlimeRegent\" is in event.source.classes",
+      "where_expr": {
+       "k": "in",
+       "a": {
+        "k": "text",
+        "v": "SlimeRegent"
+       },
+       "set": {
+        "k": "name",
+        "path": "event.source.classes"
+       }
+      }
+     },
+     "reads": [],
+     "writes": [],
+     "emits": [],
+     "spawns": [
+      {
+       "class": "RegentDeath",
+       "max": 4
+      }
+     ],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "2311749b3da470f6",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf5b",
+   "name": "Coins",
+   "chain": [
+    "Directory",
+    "Node2D"
+   ],
+   "parent": "nmy0mskdf4x",
+   "sprite": "directory",
+   "fields": {
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf5c",
+   "name": "Coin 1",
+   "chain": [
+    "Coin",
+    "Collectible",
+    "Logic",
+    "Node2D"
+   ],
+   "parent": "nmy0mskdf5b",
+   "sprite": "collectible",
+   "fields": {
+    "value": 1,
+    "radius": 0.35,
+    "collected": false,
+    "respawns": false,
+    "pop_time": 0.4,
+    "rise": 1,
+    "pop_start": -1,
+    "pop_from": [
+     0,
+     0
+    ],
+    "position": [
+     12.5,
+     15.5
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Collectible.PopStart",
+     "trigger": {
+      "kind": "event",
+      "event": "Dropped"
+     },
+     "reads": [],
+     "writes": [
+      "pop_start",
+      "pop_from"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "167b173c09f1de43",
+     "verified_code": null
+    },
+    {
+     "key": "Collectible.PopRise",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "position"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "8796ae8ef3f19ef1",
+     "verified_code": null
+    },
+    {
+     "key": "Collectible.Collect",
+     "trigger": {
+      "kind": "touch",
+      "target": "Player"
+     },
+     "reads": [],
+     "writes": [
+      "collected"
+     ],
+     "emits": [
+      "Collected"
+     ],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "after",
+       "text": "collected",
+       "expr": {
+        "k": "name",
+        "path": "collected"
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "f7f26b1adffc7c05",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf5d",
+   "name": "Coin 2",
+   "chain": [
+    "Coin",
+    "Collectible",
+    "Logic",
+    "Node2D"
+   ],
+   "parent": "nmy0mskdf5b",
+   "sprite": "collectible",
+   "fields": {
+    "value": 1,
+    "radius": 0.35,
+    "collected": false,
+    "respawns": false,
+    "pop_time": 0.4,
+    "rise": 1,
+    "pop_start": -1,
+    "pop_from": [
+     0,
+     0
+    ],
+    "position": [
+     13.5,
+     15.5
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Collectible.PopStart",
+     "trigger": {
+      "kind": "event",
+      "event": "Dropped"
+     },
+     "reads": [],
+     "writes": [
+      "pop_start",
+      "pop_from"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "167b173c09f1de43",
+     "verified_code": null
+    },
+    {
+     "key": "Collectible.PopRise",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "position"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "8796ae8ef3f19ef1",
+     "verified_code": null
+    },
+    {
+     "key": "Collectible.Collect",
+     "trigger": {
+      "kind": "touch",
+      "target": "Player"
+     },
+     "reads": [],
+     "writes": [
+      "collected"
+     ],
+     "emits": [
+      "Collected"
+     ],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "after",
+       "text": "collected",
+       "expr": {
+        "k": "name",
+        "path": "collected"
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "f7f26b1adffc7c05",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf5e",
+   "name": "Coin 3",
+   "chain": [
+    "Coin",
+    "Collectible",
+    "Logic",
+    "Node2D"
+   ],
+   "parent": "nmy0mskdf5b",
+   "sprite": "collectible",
+   "fields": {
+    "value": 1,
+    "radius": 0.35,
+    "collected": false,
+    "respawns": false,
+    "pop_time": 0.4,
+    "rise": 1,
+    "pop_start": -1,
+    "pop_from": [
+     0,
+     0
+    ],
+    "position": [
+     30.5,
+     12.5
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Collectible.PopStart",
+     "trigger": {
+      "kind": "event",
+      "event": "Dropped"
+     },
+     "reads": [],
+     "writes": [
+      "pop_start",
+      "pop_from"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "167b173c09f1de43",
+     "verified_code": null
+    },
+    {
+     "key": "Collectible.PopRise",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "position"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "8796ae8ef3f19ef1",
+     "verified_code": null
+    },
+    {
+     "key": "Collectible.Collect",
+     "trigger": {
+      "kind": "touch",
+      "target": "Player"
+     },
+     "reads": [],
+     "writes": [
+      "collected"
+     ],
+     "emits": [
+      "Collected"
+     ],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "after",
+       "text": "collected",
+       "expr": {
+        "k": "name",
+        "path": "collected"
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "f7f26b1adffc7c05",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf5f",
+   "name": "Coin 4",
+   "chain": [
+    "Coin",
+    "Collectible",
+    "Logic",
+    "Node2D"
+   ],
+   "parent": "nmy0mskdf5b",
+   "sprite": "collectible",
+   "fields": {
+    "value": 1,
+    "radius": 0.35,
+    "collected": false,
+    "respawns": false,
+    "pop_time": 0.4,
+    "rise": 1,
+    "pop_start": -1,
+    "pop_from": [
+     0,
+     0
+    ],
+    "position": [
+     57,
+     10.5
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Collectible.PopStart",
+     "trigger": {
+      "kind": "event",
+      "event": "Dropped"
+     },
+     "reads": [],
+     "writes": [
+      "pop_start",
+      "pop_from"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "167b173c09f1de43",
+     "verified_code": null
+    },
+    {
+     "key": "Collectible.PopRise",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "position"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "8796ae8ef3f19ef1",
+     "verified_code": null
+    },
+    {
+     "key": "Collectible.Collect",
+     "trigger": {
+      "kind": "touch",
+      "target": "Player"
+     },
+     "reads": [],
+     "writes": [
+      "collected"
+     ],
+     "emits": [
+      "Collected"
+     ],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "after",
+       "text": "collected",
+       "expr": {
+        "k": "name",
+        "path": "collected"
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "f7f26b1adffc7c05",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf5g",
+   "name": "Coin 5",
+   "chain": [
+    "Coin",
+    "Collectible",
+    "Logic",
+    "Node2D"
+   ],
+   "parent": "nmy0mskdf5b",
+   "sprite": "collectible",
+   "fields": {
+    "value": 1,
+    "radius": 0.35,
+    "collected": false,
+    "respawns": false,
+    "pop_time": 0.4,
+    "rise": 1,
+    "pop_start": -1,
+    "pop_from": [
+     0,
+     0
+    ],
+    "position": [
+     70.5,
+     8.5
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Collectible.PopStart",
+     "trigger": {
+      "kind": "event",
+      "event": "Dropped"
+     },
+     "reads": [],
+     "writes": [
+      "pop_start",
+      "pop_from"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "167b173c09f1de43",
+     "verified_code": null
+    },
+    {
+     "key": "Collectible.PopRise",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "position"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "8796ae8ef3f19ef1",
+     "verified_code": null
+    },
+    {
+     "key": "Collectible.Collect",
+     "trigger": {
+      "kind": "touch",
+      "target": "Player"
+     },
+     "reads": [],
+     "writes": [
+      "collected"
+     ],
+     "emits": [
+      "Collected"
+     ],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "after",
+       "text": "collected",
+       "expr": {
+        "k": "name",
+        "path": "collected"
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "f7f26b1adffc7c05",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf5h",
+   "name": "Secret Trigger",
+   "chain": [
+    "Area",
+    "Logic",
+    "Node2D"
+   ],
+   "parent": "nmy0mskdf4x",
+   "sprite": null,
+   "fields": {
+    "size": [
+     2,
+     2
+    ],
+    "event": "SecretFound",
+    "once": true,
+    "position": [
+     70.5,
+     9
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Area.Fire",
+     "trigger": {
+      "kind": "touch",
+      "target": "Player"
+     },
+     "reads": [],
+     "writes": [],
+     "emits": [
+      "Entered"
+     ],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "b21f3f54b9b937f8",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf5i",
+   "name": "Flag",
+   "chain": [
+    "Goal",
+    "Logic",
+    "Node2D"
+   ],
+   "parent": "nmy0mskdf4x",
+   "sprite": "goal",
+   "fields": {
+    "size": [
+     1,
+     3
+    ],
+    "next_stage": "stage-caverns",
+    "require_all": false,
+    "position": [
+     134,
+     20
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Goal.Complete",
+     "trigger": {
+      "kind": "touch",
+      "target": "Player",
+      "where": "not require_all or all_collected",
+      "where_expr": {
+       "k": "or",
+       "a": {
+        "k": "not",
+        "a": {
+         "k": "name",
+         "path": "require_all"
+        }
+       },
+       "b": {
+        "k": "name",
+        "path": "all_collected"
+       }
+      }
+     },
+     "reads": [],
+     "writes": [],
+     "emits": [
+      "StageComplete"
+     ],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "on",
+       "event": "StageComplete",
+       "text": "not require_all or all_collected",
+       "expr": {
+        "k": "or",
+        "a": {
+         "k": "not",
+         "a": {
+          "k": "name",
+          "path": "require_all"
+         }
+        },
+        "b": {
+         "k": "name",
+         "path": "all_collected"
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "20c32e10a06c8216",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdh5t",
+   "name": "Hearts",
+   "chain": [
+    "HeartsHUD",
+    "TextBox",
+    "Visual",
+    "Node2D"
+   ],
+   "parent": "nmy0mskdf4x",
+   "sprite": null,
+   "fields": {
+    "text": "",
+    "on_screen": true,
+    "text_color": "#ff4d6d",
+    "text_size": 2,
+    "text_align": "Left",
+    "text_width": 0,
+    "panel": "#0d1030",
+    "panel_opacity": 0,
+    "position": [
+     0.5,
+     1
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "HeartsHUD.Show",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [
+      "Player"
+     ],
+     "writes": [
+      "text"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "d2c533660ce72828",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdh5u",
+   "name": "Heart",
+   "chain": [
+    "Heart",
+    "PowerUp",
+    "Possession",
+    "Node2D"
+   ],
+   "parent": "nmy0mskdf4x",
+   "sprite": "heart",
+   "fields": {
+    "power": "",
+    "duration": 0,
+    "pickup_radius": 0.5,
+    "pop_time": 0.4,
+    "rise": 1,
+    "pop_start": -1,
+    "pop_from": [
+     0,
+     0
+    ],
+    "position": [
+     8,
+     20
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": true,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "Possession.PopStart",
+     "trigger": {
+      "kind": "event",
+      "event": "Dropped"
+     },
+     "reads": [],
+     "writes": [
+      "pop_start",
+      "pop_from"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "167b173c09f1de43",
+     "verified_code": null
+    },
+    {
+     "key": "Possession.PopRise",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "position"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [],
+     "remembers": [],
+     "contract": "8796ae8ef3f19ef1",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf5a:spawn:SlimeDeath:0",
+   "name": "SlimeDeath 1",
+   "pool": true,
+   "spawner": "nmy0mskdf5a",
+   "chain": [
+    "SlimeDeath",
+    "DeathBurst",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "slime_death",
+   "fields": {
+    "burst_time": 0.5,
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "DeathBurst.Play",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is \"idle\" or animation is in clips",
+       "expr": {
+        "k": "or",
+        "a": {
+         "k": "eq",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "b": {
+          "k": "text",
+          "v": "idle"
+         }
+        },
+        "b": {
+         "k": "in",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "set": {
+          "k": "name",
+          "path": "clips"
+         }
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "97336a827b6a4708",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf5a:spawn:SlimeDeath:1",
+   "name": "SlimeDeath 2",
+   "pool": true,
+   "spawner": "nmy0mskdf5a",
+   "chain": [
+    "SlimeDeath",
+    "DeathBurst",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "slime_death",
+   "fields": {
+    "burst_time": 0.5,
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "DeathBurst.Play",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is \"idle\" or animation is in clips",
+       "expr": {
+        "k": "or",
+        "a": {
+         "k": "eq",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "b": {
+          "k": "text",
+          "v": "idle"
+         }
+        },
+        "b": {
+         "k": "in",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "set": {
+          "k": "name",
+          "path": "clips"
+         }
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "97336a827b6a4708",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf5a:spawn:SlimeDeath:2",
+   "name": "SlimeDeath 3",
+   "pool": true,
+   "spawner": "nmy0mskdf5a",
+   "chain": [
+    "SlimeDeath",
+    "DeathBurst",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "slime_death",
+   "fields": {
+    "burst_time": 0.5,
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "DeathBurst.Play",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is \"idle\" or animation is in clips",
+       "expr": {
+        "k": "or",
+        "a": {
+         "k": "eq",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "b": {
+          "k": "text",
+          "v": "idle"
+         }
+        },
+        "b": {
+         "k": "in",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "set": {
+          "k": "name",
+          "path": "clips"
+         }
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "97336a827b6a4708",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf5a:spawn:SlimeDeath:3",
+   "name": "SlimeDeath 4",
+   "pool": true,
+   "spawner": "nmy0mskdf5a",
+   "chain": [
+    "SlimeDeath",
+    "DeathBurst",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "slime_death",
+   "fields": {
+    "burst_time": 0.5,
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "DeathBurst.Play",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is \"idle\" or animation is in clips",
+       "expr": {
+        "k": "or",
+        "a": {
+         "k": "eq",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "b": {
+          "k": "text",
+          "v": "idle"
+         }
+        },
+        "b": {
+         "k": "in",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "set": {
+          "k": "name",
+          "path": "clips"
+         }
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "97336a827b6a4708",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf5a:spawn:CinderDeath:0",
+   "name": "CinderDeath 1",
+   "pool": true,
+   "spawner": "nmy0mskdf5a",
+   "chain": [
+    "CinderDeath",
+    "DeathBurst",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "cinder_death",
+   "fields": {
+    "burst_time": 0.58,
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "DeathBurst.Play",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is \"idle\" or animation is in clips",
+       "expr": {
+        "k": "or",
+        "a": {
+         "k": "eq",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "b": {
+          "k": "text",
+          "v": "idle"
+         }
+        },
+        "b": {
+         "k": "in",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "set": {
+          "k": "name",
+          "path": "clips"
+         }
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "97336a827b6a4708",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf5a:spawn:CinderDeath:1",
+   "name": "CinderDeath 2",
+   "pool": true,
+   "spawner": "nmy0mskdf5a",
+   "chain": [
+    "CinderDeath",
+    "DeathBurst",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "cinder_death",
+   "fields": {
+    "burst_time": 0.58,
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "DeathBurst.Play",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is \"idle\" or animation is in clips",
+       "expr": {
+        "k": "or",
+        "a": {
+         "k": "eq",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "b": {
+          "k": "text",
+          "v": "idle"
+         }
+        },
+        "b": {
+         "k": "in",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "set": {
+          "k": "name",
+          "path": "clips"
+         }
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "97336a827b6a4708",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf5a:spawn:CinderDeath:2",
+   "name": "CinderDeath 3",
+   "pool": true,
+   "spawner": "nmy0mskdf5a",
+   "chain": [
+    "CinderDeath",
+    "DeathBurst",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "cinder_death",
+   "fields": {
+    "burst_time": 0.58,
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "DeathBurst.Play",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is \"idle\" or animation is in clips",
+       "expr": {
+        "k": "or",
+        "a": {
+         "k": "eq",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "b": {
+          "k": "text",
+          "v": "idle"
+         }
+        },
+        "b": {
+         "k": "in",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "set": {
+          "k": "name",
+          "path": "clips"
+         }
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "97336a827b6a4708",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf5a:spawn:CinderDeath:3",
+   "name": "CinderDeath 4",
+   "pool": true,
+   "spawner": "nmy0mskdf5a",
+   "chain": [
+    "CinderDeath",
+    "DeathBurst",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "cinder_death",
+   "fields": {
+    "burst_time": 0.58,
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "DeathBurst.Play",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is \"idle\" or animation is in clips",
+       "expr": {
+        "k": "or",
+        "a": {
+         "k": "eq",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "b": {
+          "k": "text",
+          "v": "idle"
+         }
+        },
+        "b": {
+         "k": "in",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "set": {
+          "k": "name",
+          "path": "clips"
+         }
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "97336a827b6a4708",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf5a:spawn:RimeDeath:0",
+   "name": "RimeDeath 1",
+   "pool": true,
+   "spawner": "nmy0mskdf5a",
+   "chain": [
+    "RimeDeath",
+    "DeathBurst",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "rime_death",
+   "fields": {
+    "burst_time": 0.6,
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "DeathBurst.Play",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is \"idle\" or animation is in clips",
+       "expr": {
+        "k": "or",
+        "a": {
+         "k": "eq",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "b": {
+          "k": "text",
+          "v": "idle"
+         }
+        },
+        "b": {
+         "k": "in",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "set": {
+          "k": "name",
+          "path": "clips"
+         }
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "97336a827b6a4708",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf5a:spawn:RimeDeath:1",
+   "name": "RimeDeath 2",
+   "pool": true,
+   "spawner": "nmy0mskdf5a",
+   "chain": [
+    "RimeDeath",
+    "DeathBurst",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "rime_death",
+   "fields": {
+    "burst_time": 0.6,
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "DeathBurst.Play",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is \"idle\" or animation is in clips",
+       "expr": {
+        "k": "or",
+        "a": {
+         "k": "eq",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "b": {
+          "k": "text",
+          "v": "idle"
+         }
+        },
+        "b": {
+         "k": "in",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "set": {
+          "k": "name",
+          "path": "clips"
+         }
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "97336a827b6a4708",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf5a:spawn:RimeDeath:2",
+   "name": "RimeDeath 3",
+   "pool": true,
+   "spawner": "nmy0mskdf5a",
+   "chain": [
+    "RimeDeath",
+    "DeathBurst",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "rime_death",
+   "fields": {
+    "burst_time": 0.6,
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "DeathBurst.Play",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is \"idle\" or animation is in clips",
+       "expr": {
+        "k": "or",
+        "a": {
+         "k": "eq",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "b": {
+          "k": "text",
+          "v": "idle"
+         }
+        },
+        "b": {
+         "k": "in",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "set": {
+          "k": "name",
+          "path": "clips"
+         }
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "97336a827b6a4708",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf5a:spawn:RimeDeath:3",
+   "name": "RimeDeath 4",
+   "pool": true,
+   "spawner": "nmy0mskdf5a",
+   "chain": [
+    "RimeDeath",
+    "DeathBurst",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "rime_death",
+   "fields": {
+    "burst_time": 0.6,
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "DeathBurst.Play",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is \"idle\" or animation is in clips",
+       "expr": {
+        "k": "or",
+        "a": {
+         "k": "eq",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "b": {
+          "k": "text",
+          "v": "idle"
+         }
+        },
+        "b": {
+         "k": "in",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "set": {
+          "k": "name",
+          "path": "clips"
+         }
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "97336a827b6a4708",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf5a:spawn:BlightDeath:0",
+   "name": "BlightDeath 1",
+   "pool": true,
+   "spawner": "nmy0mskdf5a",
+   "chain": [
+    "BlightDeath",
+    "DeathBurst",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "blight_death",
+   "fields": {
+    "burst_time": 0.8,
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "DeathBurst.Play",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is \"idle\" or animation is in clips",
+       "expr": {
+        "k": "or",
+        "a": {
+         "k": "eq",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "b": {
+          "k": "text",
+          "v": "idle"
+         }
+        },
+        "b": {
+         "k": "in",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "set": {
+          "k": "name",
+          "path": "clips"
+         }
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "97336a827b6a4708",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf5a:spawn:BlightDeath:1",
+   "name": "BlightDeath 2",
+   "pool": true,
+   "spawner": "nmy0mskdf5a",
+   "chain": [
+    "BlightDeath",
+    "DeathBurst",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "blight_death",
+   "fields": {
+    "burst_time": 0.8,
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "DeathBurst.Play",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is \"idle\" or animation is in clips",
+       "expr": {
+        "k": "or",
+        "a": {
+         "k": "eq",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "b": {
+          "k": "text",
+          "v": "idle"
+         }
+        },
+        "b": {
+         "k": "in",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "set": {
+          "k": "name",
+          "path": "clips"
+         }
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "97336a827b6a4708",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf5a:spawn:BlightDeath:2",
+   "name": "BlightDeath 3",
+   "pool": true,
+   "spawner": "nmy0mskdf5a",
+   "chain": [
+    "BlightDeath",
+    "DeathBurst",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "blight_death",
+   "fields": {
+    "burst_time": 0.8,
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "DeathBurst.Play",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is \"idle\" or animation is in clips",
+       "expr": {
+        "k": "or",
+        "a": {
+         "k": "eq",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "b": {
+          "k": "text",
+          "v": "idle"
+         }
+        },
+        "b": {
+         "k": "in",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "set": {
+          "k": "name",
+          "path": "clips"
+         }
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "97336a827b6a4708",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf5a:spawn:BlightDeath:3",
+   "name": "BlightDeath 4",
+   "pool": true,
+   "spawner": "nmy0mskdf5a",
+   "chain": [
+    "BlightDeath",
+    "DeathBurst",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "blight_death",
+   "fields": {
+    "burst_time": 0.8,
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "DeathBurst.Play",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is \"idle\" or animation is in clips",
+       "expr": {
+        "k": "or",
+        "a": {
+         "k": "eq",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "b": {
+          "k": "text",
+          "v": "idle"
+         }
+        },
+        "b": {
+         "k": "in",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "set": {
+          "k": "name",
+          "path": "clips"
+         }
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "97336a827b6a4708",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf5a:spawn:RegentDeath:0",
+   "name": "RegentDeath 1",
+   "pool": true,
+   "spawner": "nmy0mskdf5a",
+   "chain": [
+    "RegentDeath",
+    "DeathBurst",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "regent_death",
+   "fields": {
+    "burst_time": 0.65,
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "DeathBurst.Play",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is \"idle\" or animation is in clips",
+       "expr": {
+        "k": "or",
+        "a": {
+         "k": "eq",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "b": {
+          "k": "text",
+          "v": "idle"
+         }
+        },
+        "b": {
+         "k": "in",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "set": {
+          "k": "name",
+          "path": "clips"
+         }
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "97336a827b6a4708",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf5a:spawn:RegentDeath:1",
+   "name": "RegentDeath 2",
+   "pool": true,
+   "spawner": "nmy0mskdf5a",
+   "chain": [
+    "RegentDeath",
+    "DeathBurst",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "regent_death",
+   "fields": {
+    "burst_time": 0.65,
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "DeathBurst.Play",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is \"idle\" or animation is in clips",
+       "expr": {
+        "k": "or",
+        "a": {
+         "k": "eq",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "b": {
+          "k": "text",
+          "v": "idle"
+         }
+        },
+        "b": {
+         "k": "in",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "set": {
+          "k": "name",
+          "path": "clips"
+         }
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "97336a827b6a4708",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf5a:spawn:RegentDeath:2",
+   "name": "RegentDeath 3",
+   "pool": true,
+   "spawner": "nmy0mskdf5a",
+   "chain": [
+    "RegentDeath",
+    "DeathBurst",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "regent_death",
+   "fields": {
+    "burst_time": 0.65,
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "DeathBurst.Play",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is \"idle\" or animation is in clips",
+       "expr": {
+        "k": "or",
+        "a": {
+         "k": "eq",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "b": {
+          "k": "text",
+          "v": "idle"
+         }
+        },
+        "b": {
+         "k": "in",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "set": {
+          "k": "name",
+          "path": "clips"
+         }
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "97336a827b6a4708",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  },
+  {
+   "id": "nmy0mskdf5a:spawn:RegentDeath:3",
+   "name": "RegentDeath 4",
+   "pool": true,
+   "spawner": "nmy0mskdf5a",
+   "chain": [
+    "RegentDeath",
+    "DeathBurst",
+    "Node2D"
+   ],
+   "parent": null,
+   "sprite": "regent_death",
+   "fields": {
+    "burst_time": 0.65,
+    "position": [
+     0,
+     0
+    ],
+    "rotation": 0,
+    "scale": [
+     1,
+     1
+    ],
+    "z_index": 0,
+    "visible": false,
+    "animation": "idle"
+   },
+   "behaviors": [
+    {
+     "key": "DeathBurst.Play",
+     "trigger": {
+      "kind": "tick"
+     },
+     "reads": [],
+     "writes": [
+      "animation"
+     ],
+     "emits": [],
+     "spawns": [],
+     "wraps": [],
+     "sends": [],
+     "unpausable": false,
+     "clamps": [],
+     "rates": [],
+     "cooldown": 0,
+     "delay": 0,
+     "limit": null,
+     "budget": null,
+     "checks": [
+      {
+       "when": "always",
+       "text": "animation is \"idle\" or animation is in clips",
+       "expr": {
+        "k": "or",
+        "a": {
+         "k": "eq",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "b": {
+          "k": "text",
+          "v": "idle"
+         }
+        },
+        "b": {
+         "k": "in",
+         "a": {
+          "k": "name",
+          "path": "animation"
+         },
+         "set": {
+          "k": "name",
+          "path": "clips"
+         }
+        }
+       }
+      }
+     ],
+     "remembers": [],
+     "contract": "97336a827b6a4708",
+     "verified_code": null
+    }
+   ],
+   "limits": [],
+   "animate": []
+  }
+ ]
+}

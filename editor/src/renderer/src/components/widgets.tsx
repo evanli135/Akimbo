@@ -7,11 +7,11 @@
 
 import { useEffect, useState, type ComponentType } from 'react';
 import { canonicalExpr } from '../model/script/expr';
-import { GOAL_COMMON, PREDICATES, ruleList, SCENARIOS, unknownIdentifiers, type ContractItem, type ItemDef, type ParamValue, type SlotDef, type SlotType, type Trigger } from '../model/contracts';
+import { GOAL_COMMON, PREDICATES, ruleList, SCENARIOS, unitFor, unknownIdentifiers, type ContractItem, type ItemDef, type ParamValue, type SlotDef, type SlotType, type Trigger } from '../model/contracts';
 import type { Project } from '../model/types';
-import { conditionNames, fieldOptions, fieldPaths, knownNames, readTargets, touchTargets, type Issue } from '../model/validate';
+import { conditionNames, fieldOptions, fieldPaths, knownNames, readTargets, spawnTargets, touchTargets, type Issue } from '../model/validate';
 import { eventCatalog, triggerNames, type EventInfo } from '../model/events';
-import { kindChain } from '../model/kinds';
+import { allFields, kindChain } from '../model/kinds';
 import { Toggle } from './fields';
 import { Icon } from './icons';
 import { Combobox, ExprInput, type ComboOption } from './Combobox';
@@ -82,7 +82,7 @@ function ChipList({ values, options, onChange, freeText, tone }: { values: strin
 registerSlotWidget('number', ({ slot, value, onChange }) => (
   <span className="token-num">
     <TokenInput value={String(value)} mono onCommit={(t) => !Number.isNaN(Number(t)) && t.trim() !== '' && onChange(Number(t))} />
-    {slot.unit && <span className="token-unit">{slot.unit}</span>}
+    {slot.unit && <span className="token-unit">{unitFor(slot, value)}</span>}
   </span>
 ));
 
@@ -156,12 +156,32 @@ const eventOpts = (project: Project, kind: string): ComboOption[] => {
   return [...mine, ...emitted, ...others, ...keyboard, ...mouse];
 };
 registerSlotWidget('event', ({ value, onChange, ctx }) => <TokenSelect value={String(value ?? '')} options={eventOpts(ctx.project, ctx.kind)} onChange={onChange} tone="event" placeholder="event" freeText />);
+registerSlotWidget('classList', ({ value, onChange }) => (
+  <ChipList values={(value as string[]) ?? []} options={spawnTargets().map((c) => ({ value: c, label: c }))} onChange={onChange} tone="target" />
+));
+/**
+ * Who an event goes to: itself, what it touched, the sender, the node one of its
+ * reference fields points at (each instance picks its own in the Inspector), or
+ * every node of a class.
+ */
+registerSlotWidget('recipient', ({ value, onChange, ctx }) => {
+  const refs = allFields(ctx.kind).filter((f) => f.type === 'nodeRef');
+  const opts: ComboOption[] = [
+    { value: 'touched', label: 'the touched node', group: 'Who', detail: 'touch triggers' },
+    { value: 'sender', label: 'the sender', group: 'Who', detail: 'whoever sent the event it reacts to' },
+    { value: 'self', label: 'itself', group: 'Who' },
+    ...refs.map((f) => ({ value: `field:${f.key}`, label: `its ${f.key}`, group: 'A node it points at', detail: `${f.label}: each instance picks one` })),
+    ...spawnTargets().map((c) => ({ value: `class:${c}`, label: `any ${c}`, group: 'Every node of a class', fold: true })),
+  ];
+  return <TokenSelect value={String(value ?? 'touched')} options={opts} onChange={onChange} tone="target" placeholder="whom" />;
+});
 registerSlotWidget('eventList', ({ value, onChange, ctx }) => <ChipList values={(value as string[]) ?? []} options={eventOpts(ctx.project, ctx.kind)} onChange={onChange} freeText tone="event" />);
 
 registerSlotWidget('scenario', ({ value, onChange }) => (
   <TokenSelect value={String(value ?? '')} options={SCENARIOS.map((s) => ({ value: s.id, label: s.label, detail: s.description }))} onChange={onChange} tone="scenario" />
 ));
 registerSlotWidget('text', ({ slot, value, onChange }) => <TokenInput value={String(value ?? '')} onCommit={onChange} placeholder={slot.placeholder} />);
+registerSlotWidget('name', ({ slot, value, onChange }) => <TokenInput value={String(value ?? '')} onCommit={(v) => onChange(String(v).trim())} placeholder={slot.placeholder} />);
 registerSlotWidget('bool', ({ value, onChange }) => <Toggle value={!!value} onChange={onChange} />);
 
 // ── Item editor ──────────────────────────────────────────────────────────────
@@ -170,7 +190,7 @@ function Slot({ slot, item, ctx, onChange }: { slot: SlotDef; item: ContractItem
   const value = item.params[slot.key] ?? slot.default;
   if (ctx.readOnly) {
     const shown = Array.isArray(value) ? value.join(', ') || '—' : String(value);
-    return <span className={`token static slot-${slot.type}`}>{shown}{slot.unit ? ` ${slot.unit}` : ''}</span>;
+    return <span className={`token static slot-${slot.type}`}>{shown}{slot.unit ? ` ${unitFor(slot, value)}` : ''}</span>;
   }
   const Widget = SLOT_WIDGETS.get(slot.type);
   if (!Widget) return <span className="token invalid">{slot.type}?</span>;

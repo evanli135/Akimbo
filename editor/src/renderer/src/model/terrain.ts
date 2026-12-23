@@ -186,3 +186,28 @@ export const PAINT_EVENT = 'akimbo:paint';
 export function requestPaint(mapId: string, kind?: string): void {
   window.dispatchEvent(new CustomEvent(PAINT_EVENT, { detail: { mapId, kind } }));
 }
+
+/**
+ * Where a block class is painted, across every stage: each tilemap using it (or
+ * a subclass, with `exact` off) and how many of its cells. Painted cells are the
+ * block's instances.
+ */
+export function blockCells(project: Project, kind: string, exact = true): { stage: Stage; map: SceneNode; count: number }[] {
+  const out: { stage: Stage; map: SceneNode; count: number }[] = [];
+  for (const stage of project.stages)
+    for (const map of Object.values(stage.nodes).filter(isTilemap)) {
+      const count = blocksUsed(map)
+        .filter((b) => (exact ? b.kind === kind : isKindOfSafe(b.kind, kind)))
+        .reduce((n, b) => n + b.count, 0);
+      if (count) out.push({ stage, map, count });
+    }
+  return out;
+}
+
+const isKindOfSafe = (k: string, base: string): boolean => {
+  try {
+    return isKindOf(k, base);
+  } catch {
+    return false;
+  }
+};

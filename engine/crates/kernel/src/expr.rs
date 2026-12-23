@@ -177,15 +177,37 @@ pub struct Scope<'a> {
     pub event: Option<&'a Event>,
     /// The node being touched (trigger conditions on touch triggers): `other.position`, `other.health`.
     pub other: Option<&'a Entity>,
+    /// Values a behavior remembered before it ran (`after running` checkpoints): `prev_health`.
+    pub locals: &'a [(String, V)],
 }
 
 pub type Res<T> = Result<T, String>;
 
 impl Scope<'_> {
     fn name(&self, path: &str) -> Res<V> {
+        if let Some((_, v)) = self.locals.iter().find(|(n, _)| n == path) {
+            return Ok(v.clone());
+        }
         if path == "event" || path.starts_with("event.") {
             let Some(ev) = self.event else { return Err("`event` only exists in the condition of an event trigger".into()) };
             let key = path.strip_prefix("event.").unwrap_or("");
+            // Who sent it and who it was sent to: `event.from_me`, `event.source.health`,
+            // `"BigPlayer" is in event.source.classes`. Bare `event.source` is its position.
+            match key {
+                "from_me" => return Ok(V::Bool(ev.source == Some(self.me.id))),
+                "to_me" => return Ok(V::Bool(ev.target == Some(self.me.id))),
+                _ => {}
+            }
+            for (who, id) in [("source", ev.source), ("target", ev.target)] {
+                if key == who || key.starts_with(&format!("{who}.")) {
+                    let Some(id) = id else { return Err(format!("`{}` has no {who}", ev.name)) };
+                    let e = &self.world.entities[id];
+                    return match key.strip_prefix(&format!("{who}.")) {
+                        None => Ok(V::Vec2(e.position())),
+                        Some(sub) => (Scope { world: self.world, me: e, event: None, other: None, locals: &[] }).name(sub),
+                    };
+                }
+            }
             if let Some(v) = ev.get(key) { return Ok(value(v.clone())); }
             // Declared but not sent: reads as zero / false / "".
             let declared = self.world.event_data.get(&ev.name).and_then(|d| d.iter().find(|(k, _)| k == key));
@@ -198,7 +220,7 @@ impl Scope<'_> {
             let Some(o) = self.other else { return Err("`other` only exists in the condition of a touch trigger".into()) };
             return match path.strip_prefix("other.") {
                 None => Ok(V::Vec2(o.position())),
-                Some(sub) => (Scope { world: self.world, me: o, event: None, other: None }).name(sub),
+                Some(sub) => (Scope { world: self.world, me: o, event: None, other: None, locals: &[] }).name(sub),
             };
         }
         let e = self.me;
@@ -215,6 +237,8 @@ impl Scope<'_> {
             "stuck" => return Ok(V::Bool(self.world.overlaps_solid(e))),
             "alive" => return Ok(V::Bool(!e.hidden() && e.num_or("health", 1.0) > 0.0)),
             "invincible" => return Ok(V::Bool(e.iframes > 0.0)),
+            // Its classes, most derived first, as it is right now (a wrapped node includes its form).
+            "classes" => return Ok(V::List(e.chain.clone())),
             _ => {}
         }
         // A reference field resolves to the entity it points at: `follow` is its
@@ -313,6 +337,8 @@ fn value(v: Value) -> V {
         Value::Vec2(p) => V::Vec2(p),
         Value::Text(t) => V::Text(t),
         Value::Ref(_) => V::Bool(false), // only reached for refs on other entities
+        // A list in a condition is its length (`stock > 0`).
+        Value::List(xs) => V::Num(xs.len() as f32),
     }
 }
 
@@ -327,15 +353,25 @@ fn arith(op: Op, a: V, b: V) -> Res<V> {
 
 /// Evaluate a numeric expression (clamp bounds) on one entity.
 pub fn eval_num(x: &Expr, world: &World, me: &Entity) -> Res<f32> {
-    Scope { world, me, event: None, other: None }.num(x)
+    Scope { world, me, event: None, other: None, locals: &[] }.num(x)
 }
 
 /// Evaluate a trigger condition, with the event or touched node that fired it.
 pub fn eval_when(x: &Expr, world: &World, me: &Entity, event: Option<&Event>, other: Option<&Entity>) -> Res<bool> {
-    Scope { world, me, event, other }.truth(x)
+    Scope { world, me, event, other, locals: &[] }.truth(x)
 }
 
 /// Evaluate a condition (checkpoints) on one entity.
 pub fn eval_bool(x: &Expr, world: &World, me: &Entity) -> Res<bool> {
-    Scope { world, me, event: None, other: None }.truth(x)
+    Scope { world, me, event: None, other: None, locals: &[] }.truth(x)
+}
+
+/// Evaluate a checkpoint with values the behavior remembered before it ran.
+pub fn eval_bool_with(x: &Expr, world: &World, me: &Entity, locals: &[(String, V)]) -> Res<bool> {
+    Scope { world, me, event: None, other: None, locals }.truth(x)
+}
+
+/// Evaluate any expression to a value (a `remember` rule).
+pub fn eval_value(x: &Expr, world: &World, me: &Entity) -> Res<V> {
+    Scope { world, me, event: None, other: None, locals: &[] }.eval(x)
 }

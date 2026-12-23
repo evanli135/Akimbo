@@ -4,8 +4,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { SPRITES, clipNames, clipOf } from './pixelart';
 import { TextInput } from './fields';
+import { requestUi } from './actions';
+import { projectSprite } from '../model/art';
 
-function useClock(): number {
+export function useClock(): number {
   const [t, setT] = useState(0);
   useEffect(() => {
     let raf = 0;
@@ -29,7 +31,7 @@ export function ClipPreview({ sheet, clip, t, size = 32 }: { sheet: string; clip
     const cv = ref.current;
     if (!cv || !c) return;
     const rows = c.frames[frame];
-    const palette = (SPRITES as Record<string, { palette: Record<string, string> }>)[sheet]?.palette ?? {};
+    const palette = projectSprite(sheet)?.palette ?? (SPRITES as Record<string, { palette: Record<string, string> }>)[sheet]?.palette ?? {};
     cv.width = rows[0].length;
     cv.height = rows.length;
     const g = cv.getContext('2d')!;
@@ -42,7 +44,12 @@ export function ClipPreview({ sheet, clip, t, size = 32 }: { sheet: string; clip
       }),
     );
   }, [sheet, clip, frame, c]);
-  return <canvas ref={ref} className="clip-preview" style={{ width: size, height: size }} />;
+  // Keep the frame's shape: the longer side gets `size`.
+  const rows = c?.frames[frame];
+  const w = rows?.[0]?.length ?? 1;
+  const h = rows?.length ?? 1;
+  const k = size / Math.max(w, h);
+  return <canvas ref={ref} className="clip-preview" style={{ width: w * k, height: h * k }} />;
 }
 
 export function ClipPicker({ sheet, value, onChange }: { sheet: string; value: string; onChange: (v: string) => void }) {
@@ -69,6 +76,9 @@ export function ClipPicker({ sheet, value, onChange }: { sheet: string; value: s
         );
       })}
       {unknown && <span className="hint-note">“{value}” isn't on {sheet}; falls back to idle</span>}
+      <button className="guide-link" onClick={() => requestUi('guide:animation')} title="Open the Guide's Animation page">
+        How animation works
+      </button>
     </div>
   );
 }

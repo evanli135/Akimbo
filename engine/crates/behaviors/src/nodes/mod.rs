@@ -5,11 +5,26 @@ use akimbo_kernel::api::Shipped;
 
 pub mod area;
 pub mod camera;
+pub mod chest;
 pub mod collectible;
+pub mod death_burst;
+pub mod death_fx;
+pub mod dialogue_box;
 pub mod enemy;
+pub mod fire_hero;
+pub mod fire_player;
+pub mod fire_slime;
 pub mod goal;
+pub mod hammer_hero;
+pub mod hammer_player;
+pub mod hearts_hud;
+pub mod hero;
+pub mod mystery_power;
 pub mod player;
+pub mod possession;
+pub mod power_bar;
 pub mod slime;
+pub mod villager;
 
 /// Every node's SHIPPED table.
-pub const ALL: &[&[(&str, Shipped)]] = &[area::SHIPPED, camera::SHIPPED, collectible::SHIPPED, enemy::SHIPPED, goal::SHIPPED, player::SHIPPED, slime::SHIPPED];
+pub const ALL: &[&[(&str, Shipped)]] = &[area::SHIPPED, camera::SHIPPED, chest::SHIPPED, collectible::SHIPPED, death_burst::SHIPPED, death_fx::SHIPPED, dialogue_box::SHIPPED, enemy::SHIPPED, fire_hero::SHIPPED, fire_player::SHIPPED, fire_slime::SHIPPED, goal::SHIPPED, hammer_hero::SHIPPED, hammer_player::SHIPPED, hearts_hud::SHIPPED, hero::SHIPPED, mystery_power::SHIPPED, player::SHIPPED, possession::SHIPPED, power_bar::SHIPPED, slime::SHIPPED, villager::SHIPPED];

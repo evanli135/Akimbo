@@ -35,6 +35,26 @@ test('every rule in a contract reaches the scene the kernel loads', () => {
   assert.equal(sceneBehavior(sampleProject(), 'Player.Move').budget, null, 'no budget rule: no cap');
 });
 
+test('timing and value rules reach the scene: delay, run limit, minimum, maximum, rate', () => {
+  const project = sampleProject();
+  const move = project.behaviors.Player.find((b) => b.name === 'Move')!;
+  move.rules.push(
+    item('delay', { seconds: 0.5 }),
+    item('limit', { times: 4 }),
+    item('limit', { times: 2 }),
+    item('floor', { field: 'velocity.x', min: '-3' }),
+    item('ceiling', { field: 'velocity.x', max: '3' }),
+    item('rate', { field: 'velocity.x', amount: 'max_speed' }),
+  );
+  const b = sceneBehavior(project, 'Player.Move');
+  assert.equal(b.delay, 0.5);
+  assert.equal(b.limit, 2, 'the strictest run limit wins');
+  assert.ok(b.clamps.some((c: { min: string; max: string }) => c.min === '-3' && c.max === ''), 'a minimum is a clamp open at the top');
+  assert.ok(b.clamps.some((c: { min: string; max: string }) => c.min === '' && c.max === '3'), 'a maximum is a clamp open at the bottom');
+  assert.deepEqual(b.rates.map((r: { field: string; amount: string }) => [r.field, r.amount]), [['velocity.x', 'max_speed']]);
+  assert.equal(sceneBehavior(sampleProject(), 'Player.Move').limit, null, 'no limit rule: no limit');
+});
+
 test('the scene carries the contract hash, and verified code only for a verified contract', () => {
   const project = sampleProject();
   const move = project.behaviors.Player.find((b) => b.name === 'Move')!;

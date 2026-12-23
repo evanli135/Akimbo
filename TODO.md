@@ -50,12 +50,16 @@ Timeline: ~2 weeks, solo. Target: provable in demo and concept, not shippable.
 
 ## 5. Agentic Governance
 - [x] Orchestrator: plan (contract hash vs lockfile), cross-node link mapping, dispatch one agent per node (GOVERNANCE.md)
-- [x] Node agents: Claude Opus 5.5, isolated per job, structured output; stub agent for tests/offline
+- [x] Node agents: Claude Sonnet by default, escalating to Opus on a second failed fix round; isolated per job, structured output; stub agent for tests/offline
 - [x] Credentials: key pasted once in the Ship panel, checked, saved to ~/.config/akimbo (never the repo); real-Claude e2e test (`npm run test:claude`)
 - [x] Invariants: every rule enforced by the kernel (budget now counted); contract and code fingerprints compiled in; `outdated`/`unverified` load checks; hand edits detected (GOVERNANCE.md, "Invariants")
 - [ ] Budget counts API calls; a tight loop that makes none isn't capped (needs fuel metering or a wall-clock watchdog)
 - [x] Extending: class fields, events with declared data, trigger conditions (`only if`), `Damage`, hit location on `Hit`; live field values during Play (EXTENDING.md)
-- [ ] An event trigger runs once per tick with the first matching event; two hits in one tick run it once
+- [x] An event trigger runs once per tick with every matching event (`ctx.events()`); events and presses from paused ticks are held for the next live one
+- [x] Failing code never ships: a failed re-ship keeps the last verified version running and records the `attempt`
+- [x] Verification drives the project's own bindings and flags behaviors that never ran
+- [x] Goal `require_all` completes (the requirement is the trigger's condition); `Damage` sent while paused lands on resume; agent drafts survive a stopped ship and are reused
+- [ ] Memory a behavior builds inside bounded loops (doubling a list) isn't bounded
 - [x] Dependency tracking: a field's type, an event's data or a class's parent changing sends the behaviors that rely on it back for a re-ship (lock `deps`)
 - [x] Class rename: renames it in other classes' contracts; Ship moves the verified code (`move` op, no agent)
 - [ ] Goals are not scored yet (script step 4), so "verified" means compiles + no faults + checkpoints hold

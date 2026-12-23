@@ -9,12 +9,14 @@ import { Icon, type IconId } from './icons';
 import { SPRITES, SPRITE_GROUPS, TILESETS } from './pixelart';
 import { useDismiss, useFloating } from './Dropdown';
 import type { FieldDef } from '../model/types';
+import { projectArt } from '../model/art';
+import { requestUi } from './actions';
 
 type AssetType = NonNullable<FieldDef['assetType']>;
 
 const KIND_ICON: Record<AssetType, IconId> = { image: 'image', tileset: 'tilemap', audio: 'audio' };
 
-const isSpriteName = (v: string) => v in SPRITES;
+const isSpriteName = (v: string) => v in SPRITES || v in projectArt();
 const tilesetOf = (v: string) => TILESETS.find((t) => t.path === v) ?? TILESETS.find((t) => v.includes(t.style));
 
 /** "mushroom" → "Mushroom", "tile_snow" → "Tile snow". */
@@ -59,7 +61,30 @@ export function AssetInput({ value, assetType = 'image', onChange }: { value: st
   );
 }
 
-function AssetMenu({ anchor, assetType, value, onPick, onClose }: { anchor: HTMLElement | null; assetType: AssetType; value: string; onPick: (v: string) => void; onClose: () => void }) {
+/** What picking nothing means here, e.g. "Class default" showing the class's sprite. */
+export interface NoneChoice {
+  label: string;
+  hint: string;
+  sprite?: string;
+}
+
+export function AssetMenu({
+  anchor,
+  assetType,
+  value,
+  onPick,
+  onClose,
+  none = { label: 'None', hint: 'draw the class’s own sprite' },
+  title = 'Texture',
+}: {
+  anchor: HTMLElement | null;
+  assetType: AssetType;
+  value: string;
+  onPick: (v: string) => void;
+  onClose: () => void;
+  none?: NoneChoice;
+  title?: string;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const style = useFloating(anchor, ref, { align: 'right', maxHeight: 520 });
   useDismiss(ref, anchor, onClose);
@@ -89,16 +114,35 @@ function AssetMenu({ anchor, assetType, value, onPick, onClose }: { anchor: HTML
     );
   }
 
-  const groups = SPRITE_GROUPS.map((g) => ({ ...g, names: g.names.filter((n) => !q || n.toLowerCase().includes(q) || g.label.toLowerCase().includes(q)) })).filter((g) => g.names.length > 0);
+  const mine = { id: 'mine', label: 'Your art', names: Object.keys(projectArt()).sort() as string[] };
+  const groups = [mine, ...SPRITE_GROUPS]
+    .map((g) => ({ ...g, names: (g.names as string[]).filter((n) => !q || n.toLowerCase().includes(q) || g.label.toLowerCase().includes(q)) }))
+    .filter((g) => g.names.length > 0);
+  const studio = (what: string) => {
+    onClose();
+    requestUi(what as 'art');
+  };
   return (
     <div className="menu asset-menu" ref={ref} style={style}>
-      <div className="menu-title">Texture</div>
+      <div className="menu-title">{title}</div>
       <input className="menu-search" autoFocus placeholder="Filter sprites" value={query} onChange={(e) => setQuery(e.target.value)} spellCheck={false} />
       <div className="asset-groups">
         {!q && (
           <button className={`asset-none ${!value ? 'on' : ''}`} onClick={() => onPick('')}>
-            <Icon name="x" size={12} exact /> None <small>draw the class’s own sprite</small>
+            {none.sprite && isSpriteName(none.sprite) ? <Icon name={none.sprite} size={16} art /> : <Icon name="x" size={12} exact />} {none.label} <small>{none.hint}</small>
           </button>
+        )}
+        {!q && (
+          <div className="asset-studio-row">
+            <button className="mini-btn" onClick={() => studio('art:new')} title="Draw your own sprite, or import a PNG">
+              <Icon name="brush" size={12} /> New art…
+            </button>
+            {value in projectArt() && (
+              <button className="mini-btn ghost" onClick={() => studio(`art:${value}`)} title={`Edit ${value} in the Art Studio`}>
+                Edit {value}…
+              </button>
+            )}
+          </div>
         )}
         {groups.map((g) => (
           <div key={g.id} className="asset-group">

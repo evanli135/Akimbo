@@ -1,0 +1,587 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   Akimbo XP — Luna bones, Frutiger Eco skin.
+
+   Everything here is scoped to html[data-theme='xp'], so "Akimbo 95" is
+   untouched. It works by re-pointing the design tokens styles.css builds every
+   bevel and well from (--raised, --sunken, --surface, --navy, title bars),
+   then restyling the shapes that were hard-coded square: windows, buttons,
+   tabs, fields, chips, scrollbars.
+
+   Look: a soft morning meadow behind leaf-green glass. Rounded corners,
+   glossy capsules, low-contrast sage edges, a honey glow on hover, a bright
+   Start-green primary button. Colour keeps its meaning.
+
+   Every colour lives in the --xp-* tokens below, so the dark version
+   (html[data-shade='dark'], at the end) only swaps the palette and keeps the
+   same glass, gloss and shapes.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+:root[data-theme='xp'] {
+  color-scheme: light;
+
+  /* ── The palette (light) ── */
+  --xp-edge: #7fa98d;          /* control outlines */
+  --xp-edge-strong: #567f64;   /* pressed, toggled */
+  --xp-edge-soft: #b2ceb9;     /* tabs, inner rules */
+  --xp-hi: rgba(255, 255, 255, 0.85);  /* inner highlight */
+  --xp-shade: 34, 74, 48;      /* rgb of every soft shadow */
+  --xp-leaf-a: #7cc596;        /* selection, light → dark */
+  --xp-leaf-b: #3f8f63;
+  --xp-honey-a: #fff7dc;       /* hover glow */
+  --xp-honey-b: #ffe6a3;
+  --xp-honey-ring: #f2c867;
+  --xp-btn-a: #ffffff;         /* capsule buttons, top → bottom */
+  --xp-btn-b: #f4f9f1;
+  --xp-btn-c: #e1eedd;
+  --xp-btn-d: #d0e4cd;
+  --xp-on-a: #b9dcbf;          /* toggled on */
+  --xp-on-b: #dff0e0;
+  --xp-glass-a: rgba(250, 253, 248, 0.96);  /* window glass */
+  --xp-glass-b: rgba(230, 242, 229, 0.96);
+  --xp-card: rgba(255, 255, 255, 0.7);      /* group boxes */
+  --xp-well: #ffffff;
+  --xp-bar-a: rgba(255, 255, 255, 0.95);    /* top bar */
+  --xp-bar-b: rgba(214, 236, 214, 0.95);
+  --xp-tab-a: #ffffff;
+  --xp-tab-b: #e3efe0;
+  --xp-tab-on: #fbfefa;
+  --xp-hud: rgba(255, 255, 255, 0.84);
+  --xp-track: #edf5ea;
+  --xp-thumb-a: #e2f1e0;
+  --xp-thumb-b: #a7cfb0;
+  --xp-tb-shadow: rgba(20, 60, 35, 0.45);   /* title-bar text */
+  --xp-focus: rgba(242, 190, 80, 0.85);
+  --xp-desktop:
+    radial-gradient(ellipse 360px 70px at 16% 12%, rgba(255, 255, 255, 0.8), transparent 70%),
+    radial-gradient(ellipse 460px 80px at 76% 7%, rgba(255, 255, 255, 0.75), transparent 70%),
+    radial-gradient(circle 40px at 7% 70%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.1) 60%, transparent 62%),
+    radial-gradient(circle 24px at 92% 58%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.08) 60%, transparent 62%),
+    radial-gradient(ellipse 70% 30% at 26% 104%, #9ccd7c, transparent 70%),
+    radial-gradient(ellipse 80% 26% at 84% 108%, #85bf6c, transparent 70%),
+    linear-gradient(180deg, #86c6dc 0%, #b4dfe0 42%, #d8ecd3 74%, #c4e2ac 100%);
+  --xp-stage:
+    radial-gradient(ellipse 60% 22% at 30% 100%, #8fc770, transparent 70%),
+    radial-gradient(ellipse 70% 20% at 85% 104%, #74b25e, transparent 70%),
+    linear-gradient(180deg, #6fb8d6 0%, #a8dbe2 70%, #d9f0de 100%);
+
+  /* ── Tokens styles.css builds from ── */
+  --surface: #eef6ec;
+  --surface-hi: #ffffff;
+  --shadow: #a9c6b0;
+  --desktop: #9fd0c6;
+  --navy: #3a875c;
+  --tip: #fdfbe6;
+  --typing: #fbfbdc;
+
+  --bg-3: #d9ead6;
+  --hover: rgba(58, 135, 92, 0.08);
+  --press: rgba(58, 135, 92, 0.16);
+  --line: #a9c6b0;
+  --line-soft: #cfe1d2;
+  --line-strong: #678c72;
+  --grid: rgba(255, 255, 255, 0.12);
+  --grid-major: rgba(255, 255, 255, 0.26);
+
+  --text: #15291d;
+  --text-2: #22392b;
+  --text-3: #4a6352;
+  --text-4: #6c8474;
+
+  --accent-soft: rgba(58, 135, 92, 0.12);
+  --accent-line: rgba(58, 135, 92, 0.5);
+  --periwinkle: #4f7fb8;
+  --sky: #2b8a8a;
+  --mint: #2f8a3e;
+  --butter: #8a6a1a;
+  --font: 'Segoe UI', Tahoma, Verdana, sans-serif;
+
+  /* bevels become soft glass edges */
+  --raised: inset 0 0 0 1px var(--xp-edge), inset 0 0 0 2px var(--xp-hi);
+  --raised-thin: inset 0 0 0 1px var(--xp-edge-soft), inset 0 1px 0 1px var(--xp-hi);
+  --sunken: inset 0 0 0 1px var(--xp-edge), inset 0 2px 3px rgba(var(--xp-shade), 0.1);
+  --sunken-thin: inset 0 0 0 1px var(--xp-edge-soft), inset 0 1px 2px rgba(var(--xp-shade), 0.08);
+  --checker: linear-gradient(180deg, #cfe6d2, #e9f4e6);
+  --pop: 0 6px 18px rgba(var(--xp-shade), 0.22), var(--raised);
+
+  /* glossy title bars: a white sheen over soft gradients */
+  --gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0, rgba(255, 255, 255, 0.14) 46%, rgba(255, 255, 255, 0) 52%, rgba(255, 255, 255, 0.08) 100%);
+  --tb-navy: var(--gloss), linear-gradient(180deg, #7cc596, #3f8f63);   /* inspector: leaf */
+  --tb-teal: var(--gloss), linear-gradient(180deg, #74cbc1, #2f958c);   /* stage: lagoon */
+  --tb-plum: var(--gloss), linear-gradient(180deg, #8fc0e6, #4d88bf);   /* browser: sky */
+  --tb-slate: var(--gloss), linear-gradient(180deg, #a3b7a6, #627a69);  /* class: moss */
+  --tb-amber: var(--gloss), linear-gradient(180deg, #f1c76f, #c48d2c);  /* global: honey */
+
+  --chip-blue: #dcecf6;  --chip-blue-line: #8ab6d6;
+  --chip-gold: #fbf0c6;  --chip-gold-line: #d4b04a;
+  --chip-green: #dcf1d8; --chip-green-line: #7cbf7c;
+  --chip-gray: #ebf2ea;  --chip-gray-line: #a7bfac;
+}
+
+/* ── The desktop: a morning meadow, a few clouds and bubbles ─────────────── */
+
+html[data-theme='xp'] body {
+  background: var(--xp-desktop);
+  font-size: 12.5px;
+  font-family: var(--font);
+}
+html[data-theme='xp'] ::selection { background: var(--xp-leaf-b); color: #fff; }
+html[data-theme='xp'] :focus-visible { outline: 2px solid var(--xp-focus); outline-offset: 0; border-radius: 4px; }
+html[data-theme='xp'] button:disabled { color: var(--text-4); opacity: 0.75; }
+
+html[data-theme='xp'] .workspace { padding: 6px; }
+html[data-theme='xp'] .center-column > .dock, html[data-theme='xp'] .side-panel > .orchestrator { margin-top: 6px; }
+html[data-theme='xp'] .side-panel { margin-left: 6px; }
+
+/* ── Scrollbars: rounded sage thumbs ─────────────────────────────────────── */
+
+html[data-theme='xp'] ::-webkit-scrollbar { width: 13px; height: 13px; }
+html[data-theme='xp'] ::-webkit-scrollbar-track { background: var(--xp-track); }
+html[data-theme='xp'] ::-webkit-scrollbar-thumb {
+  background: linear-gradient(90deg, var(--xp-thumb-a), var(--xp-thumb-b));
+  border-radius: 6px;
+  border: 2px solid var(--xp-track);
+  box-shadow: inset 0 0 0 1px var(--xp-edge);
+}
+html[data-theme='xp'] ::-webkit-scrollbar-thumb:hover { background: linear-gradient(90deg, var(--xp-honey-a), var(--xp-honey-b)); }
+html[data-theme='xp'] ::-webkit-scrollbar-corner { background: var(--xp-track); }
+
+/* ── Windows: frosted glass panels with a soft drop shadow ───────────────── */
+
+html[data-theme='xp'] .dock,
+html[data-theme='xp'] .viewport,
+html[data-theme='xp'] .ship-panel,
+html[data-theme='xp'] .orchestrator {
+  border-radius: 10px;
+  background: linear-gradient(180deg, var(--xp-glass-a), var(--xp-glass-b));
+  box-shadow: 0 0 0 1px var(--xp-edge), inset 0 0 0 1px var(--xp-hi), 0 6px 20px rgba(var(--xp-shade), 0.2);
+}
+
+html[data-theme='xp'] .titlebar,
+html[data-theme='xp'] .panel-header,
+html[data-theme='xp'] .ship-head {
+  border-radius: 8px;
+  height: 26px;
+  padding: 0 4px 0 10px;
+  box-shadow: inset 0 0 0 1px rgba(var(--xp-shade), 0.35), inset 0 1px 0 1px rgba(255, 255, 255, 0.45);
+  text-shadow: 0 1px 1px var(--xp-tb-shadow);
+}
+html[data-theme='xp'] .panel-header .panel-title,
+html[data-theme='xp'] .ship-title,
+html[data-theme='xp'] .ship-head .panel-title { font-size: 13px; letter-spacing: 0.1px; }
+html[data-theme='xp'] .titlebar .icon-btn,
+html[data-theme='xp'] .panel-header .icon-btn,
+html[data-theme='xp'] .ship-head .icon-btn { text-shadow: none; border-radius: 5px; }
+html[data-theme='xp'] .menu-title,
+html[data-theme='xp'] .ap-head,
+html[data-theme='xp'] .report-head,
+html[data-theme='xp'] .paint-head { border-radius: 6px 6px 0 0; text-shadow: 0 1px 1px var(--xp-tb-shadow); }
+
+html[data-theme='xp'] .viewport-toolbar {
+  background: linear-gradient(180deg, var(--xp-tab-a), var(--xp-tab-b));
+  border-bottom: 1px solid var(--xp-edge-soft);
+  box-shadow: none;
+  border-radius: 7px;
+  margin-bottom: 4px;
+}
+
+/* the stage: sky and hills under the grid */
+html[data-theme='xp'] .viewport-area,
+html[data-theme='xp'] .viewport-area.with-grid {
+  border-radius: 7px;
+  background:
+    linear-gradient(var(--grid-major) 1px, transparent 1px) -1px -1px / 80px 80px,
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px) -1px -1px / 80px 80px,
+    linear-gradient(var(--grid) 1px, transparent 1px) -1px -1px / 16px 16px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) -1px -1px / 16px 16px,
+    var(--xp-stage);
+}
+html[data-theme='xp'] .ruler { background-color: var(--xp-tab-b); }
+html[data-theme='xp'] .frame-label,
+html[data-theme='xp'] .live-badge,
+html[data-theme='xp'] .viewport-hud,
+html[data-theme='xp'] .last-updated {
+  border-radius: 10px;
+  background: var(--xp-hud);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 0 0 1px var(--xp-edge), 0 2px 6px rgba(var(--xp-shade), 0.16);
+}
+html[data-theme='xp'] .camera-frame { box-shadow: 0 0 0 1px var(--xp-edge-strong), 0 0 0 2px #fff; }
+
+/* wells */
+html[data-theme='xp'] .tree,
+html[data-theme='xp'] .script-text,
+html[data-theme='xp'] .ship-report,
+html[data-theme='xp'] .ship-log,
+html[data-theme='xp'] .engine-report { border-radius: 7px; background: var(--xp-well); }
+
+/* ── Buttons: glossy capsules, a honey glow on hover, green primary ──────── */
+
+html[data-theme='xp'] :is(.btn, .mini-btn, .icon-btn, .tool-btn, .transport-btn, .project-switch, .agent-pill, .save-switch,
+  .view-toggle button, .lib-bar .seg button, .script-toggle button, .cell-scope button,
+  .lib-add, .report-goto, .ship-link-btn, .add-chip, .keycap, .stage-add, .menu-foot,
+  .report-caret, .clip-chip, .block-tile, .scenery-card, .asset-none, .special-cell-open) {
+  border-radius: 6px;
+  background: linear-gradient(180deg, var(--xp-btn-a) 0%, var(--xp-btn-b) 46%, var(--xp-btn-c) 54%, var(--xp-btn-d) 100%);
+  box-shadow: inset 0 0 0 1px var(--xp-edge), inset 0 0 0 2px var(--xp-hi);
+  color: var(--text);
+}
+html[data-theme='xp'] :is(.btn, .mini-btn, .icon-btn, .tool-btn, .transport-btn, .project-switch, .agent-pill, .save-switch,
+  .view-toggle button, .lib-bar .seg button, .script-toggle button, .cell-scope button,
+  .lib-add, .report-goto, .ship-link-btn, .add-chip, .menu-foot, .report-caret, .clip-chip, .block-tile, .scenery-card, .asset-none, .special-cell-open):hover:not(:disabled) {
+  background: linear-gradient(180deg, var(--xp-btn-a) 0%, var(--xp-honey-a) 46%, var(--xp-honey-b) 100%);
+  box-shadow: inset 0 0 0 1px var(--xp-edge), inset 0 0 0 2px var(--xp-honey-ring);
+  color: var(--text);
+}
+html[data-theme='xp'] :is(.btn, .mini-btn, .icon-btn, .tool-btn, .transport-btn, .project-switch, .agent-pill, .save-switch,
+  .view-toggle button, .lib-bar .seg button, .script-toggle button, .cell-scope button,
+  .lib-add, .report-goto, .ship-link-btn, .add-chip, .keycap, .menu-foot, .report-caret):active:not(:disabled) {
+  background: linear-gradient(180deg, var(--xp-on-a), var(--xp-on-b));
+  box-shadow: inset 0 0 0 1px var(--xp-edge-strong), inset 0 2px 4px rgba(var(--xp-shade), 0.22);
+}
+html[data-theme='xp'] :is(.tool-btn.active, .tool-btn.on, .transport-btn.play.active, .icon-btn.active,
+  .view-toggle button.active, .lib-bar .seg button.active, .script-toggle button.active, .cell-scope button.active,
+  .clip-chip.on, .scenery-card.on, .asset-none.on) {
+  background: linear-gradient(180deg, var(--xp-on-a), var(--xp-on-b)) !important;
+  box-shadow: inset 0 0 0 1px var(--xp-edge-strong), inset 0 2px 4px rgba(var(--xp-shade), 0.2) !important;
+  font-weight: 700;
+}
+html[data-theme='xp'] :is(.view-toggle, .lib-bar .seg, .script-toggle, .cell-scope) { gap: 2px; }
+
+/* The default button (Ship, Publish, Deploy): Start-button green, a little fresher than the leaf. */
+html[data-theme='xp'] :is(.btn.primary, .mini-btn:not(.ghost):not(.danger)) {
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(20, 70, 20, 0.5);
+  background: linear-gradient(180deg, #a5df8c 0%, #67c056 48%, #4aa83e 52%, #5abb4c 100%);
+  box-shadow: inset 0 0 0 1px #3f8a37, inset 0 0 0 2px rgba(255, 255, 255, 0.4);
+}
+html[data-theme='xp'] :is(.btn.primary, .mini-btn:not(.ghost):not(.danger)):hover:not(:disabled) {
+  color: #fff;
+  background: linear-gradient(180deg, #b9eca0 0%, #77cf63 48%, #57b649 52%, #69c85a 100%);
+  box-shadow: inset 0 0 0 1px #3f8a37, inset 0 0 0 2px var(--xp-honey-ring);
+}
+html[data-theme='xp'] :is(.btn.primary, .mini-btn:not(.ghost):not(.danger)):active:not(:disabled) {
+  background: linear-gradient(180deg, #4aa83e, #67c056);
+  box-shadow: inset 0 0 0 1px #3f8a37, inset 0 2px 4px rgba(10, 60, 10, 0.35);
+}
+html[data-theme='xp'] .btn.primary .icon { color: #fff; }
+html[data-theme='xp'] .btn.danger:not(:disabled), html[data-theme='xp'] .mini-btn.danger { color: #b03a2e; }
+html[data-theme='xp'] .mini-btn.ghost { background: none; box-shadow: none; }
+html[data-theme='xp'] .mini-btn.ghost:hover:not(:disabled) { background: var(--xp-card); box-shadow: inset 0 0 0 1px var(--xp-edge-soft); }
+
+/* title-bar buttons: small glass squares */
+html[data-theme='xp'] :is(.titlebar, .panel-header, .ship-head) .icon-btn {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.45));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.8), 0 0 0 1px rgba(var(--xp-shade), 0.35);
+}
+
+html[data-theme='xp'] .tool-sep { box-shadow: inset 1px 0 var(--xp-edge-soft), inset -1px 0 var(--xp-hi); }
+html[data-theme='xp'] .meta-chip { border-radius: 10px; background: var(--xp-card); }
+html[data-theme='xp'] .transport-btn { border-radius: 50%; }
+html[data-theme='xp'] .transport-btn.play { color: #3f9a4a; }
+html[data-theme='xp'] .splitter-grip { border-radius: 4px; background: linear-gradient(180deg, var(--xp-btn-a), var(--xp-btn-d)); }
+
+/* theme switch */
+
+
+/* ── Fields ──────────────────────────────────────────────────────────────── */
+
+html[data-theme='xp'] :is(.num-input, .select-trigger, .text-input, .asset-input, .combo.field:not(.token), .decl-input, .search, .menu-search,
+  .intent-input, .ship-key-input, .ap-name, .list-input, .bh-name-input, .stage-tab-input) { border-radius: 5px; }
+html[data-theme='xp'] :is(.num-input:focus-within, .text-input:focus, .combo.field:not(.token):focus-within, .decl-input:focus, .search:focus-within,
+  .menu-search:focus, .intent-input:focus, .ship-key-input:focus, .ap-name:focus, .list-input:focus, .select-trigger.open, .asset-input.open) {
+  background: var(--xp-well) !important;
+  box-shadow: inset 0 0 0 1px var(--xp-leaf-b), 0 0 0 2px rgba(124, 197, 150, 0.45);
+}
+html[data-theme='xp'] .num-handle { border-radius: 3px; background: linear-gradient(180deg, var(--xp-btn-a), var(--xp-btn-d)); }
+html[data-theme='xp'] .slider::-webkit-slider-thumb { border-radius: 5px; background: linear-gradient(180deg, var(--xp-btn-a), var(--xp-on-a)); }
+html[data-theme='xp'] .toggle { border-radius: 4px; box-shadow: inset 0 0 0 1px var(--xp-edge-strong), inset 0 1px 3px rgba(var(--xp-shade), 0.18); }
+html[data-theme='xp'] .toggle.on { background-color: var(--xp-well); box-shadow: inset 0 0 0 1px var(--xp-edge-strong), inset 0 0 0 2px var(--chip-green); }
+html[data-theme='xp'] .swatch { border-radius: 4px; }
+
+/* ── Tabs: a Luna property sheet with a leaf top edge ────────────────────── */
+
+html[data-theme='xp'] .tab {
+  border-radius: 7px 7px 0 0;
+  background: linear-gradient(180deg, var(--xp-tab-a), var(--xp-tab-b));
+  box-shadow: inset 0 0 0 1px var(--xp-edge-soft);
+}
+html[data-theme='xp'] .tab:hover { box-shadow: inset 0 0 0 1px var(--xp-edge-soft), inset 0 3px 0 var(--xp-honey-ring); }
+html[data-theme='xp'] .tab.active {
+  background: var(--xp-tab-on);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px var(--xp-edge-soft), inset 0 3px 0 var(--xp-leaf-a);
+}
+html[data-theme='xp'] .inspector-body {
+  border-radius: 0 0 7px 7px;
+  background: var(--xp-card);
+  box-shadow: inset 0 0 0 1px var(--xp-edge-soft);
+}
+html[data-theme='xp'] .tabs { box-shadow: none; }
+
+/* ── Group boxes: frosted glass cards ────────────────────────────────────── */
+
+html[data-theme='xp'] :is(.kind-section, .behavior-card, .event-row, .event-decl, .instance-row, .lib-detail, .ship-node, .ship-agent, .ship-results li,
+  .contract-section, .decl-form, .cell-made, .off-row, .action-card, .mode-banner, .ship-note, .report-row) {
+  border-radius: 8px;
+  background: var(--xp-card);
+  box-shadow: inset 0 1px 0 var(--xp-hi), 0 1px 3px rgba(var(--xp-shade), 0.12);
+}
+html[data-theme='xp'] .contract-section, html[data-theme='xp'] .contract-title,
+html[data-theme='xp'] .contract-blurb, html[data-theme='xp'] .contract-head > .icon { background: transparent; }
+html[data-theme='xp'] .contract-head > .icon { box-shadow: none; }
+/* translucent boxes can't mask the border, so the header sits inside it instead of on the frame line */
+html[data-theme='xp'] .contract-section { padding-top: 26px; }
+html[data-theme='xp'] .contract-head { top: 5px; }
+html[data-theme='xp'] .kind-section-header:hover { background: var(--hover); border-radius: 6px; }
+html[data-theme='xp'] .item-row { border-radius: 5px; }
+html[data-theme='xp'] .head-icon, html[data-theme='xp'] .ap-preview, html[data-theme='xp'] .asset-thumb.art { border-radius: 8px; }
+html[data-theme='xp'] .head-badge { border-radius: 50%; }
+html[data-theme='xp'] .empty-state.compact { border-radius: 8px; }
+html[data-theme='xp'] .field-group-label::after { background: linear-gradient(90deg, var(--xp-edge-soft), transparent); box-shadow: none; }
+html[data-theme='xp'] .chain-link { color: var(--navy); }
+
+/* ── Chips and pills: capsules ───────────────────────────────────────────── */
+
+html[data-theme='xp'] :is(.abstract-tag, .custom-tag, .global-tag, .from-tag, .override-tag, .override-count, .lib-tag, .lib-ratio, .instance-count,
+  .status-pill, .owner-badge, .trigger-chip, .group-count, .live-value, .bg-tag, .block-tag, .event-chip, .data-chip, .class-pill, .token, .mode-badge) {
+  border-radius: 10px;
+}
+html[data-theme='xp'] .mode-badge { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6); }
+html[data-theme='xp'] .banner-instance { box-shadow: inset 1px 1px var(--xp-hi), inset 4px 0 var(--xp-leaf-b); }
+html[data-theme='xp'] .banner-class { box-shadow: inset 1px 1px var(--xp-hi), inset 4px 0 #627a69; }
+html[data-theme='xp'] .banner-global { box-shadow: inset 1px 1px var(--xp-hi), inset 4px 0 #d39a32; }
+
+/* ── Scene tree: selection in leaf green ─────────────────────────────────── */
+
+html[data-theme='xp'] .tree-row { border-radius: 5px; }
+html[data-theme='xp'] .tree-row.selected,
+html[data-theme='xp'] .row-class.selected,
+html[data-theme='xp'] .row-global.selected {
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: linear-gradient(180deg, var(--xp-leaf-a), var(--xp-leaf-b));
+}
+html[data-theme='xp'] .row-class.selected { background: linear-gradient(180deg, #a3b7a6, #627a69); }
+html[data-theme='xp'] .row-global.selected { background: linear-gradient(180deg, #f1c76f, #c48d2c); }
+html[data-theme='xp'] .tree-row:hover:not(.selected) { background: var(--hover); }
+html[data-theme='xp'] .instance-row:hover { background: linear-gradient(180deg, var(--xp-leaf-a), var(--xp-leaf-b)); }
+
+/* ── Menus, dropdowns, tooltips ──────────────────────────────────────────── */
+
+html[data-theme='xp'] :is(.menu, .dropdown, .paint-palette, .report-body, .hover-card, .menu.context-menu, .menu.appearance-picker, .menu.shortcuts) {
+  border-radius: 9px;
+  background: linear-gradient(180deg, var(--xp-glass-a), var(--xp-glass-b));
+  box-shadow: 0 0 0 1px var(--xp-edge), 0 8px 22px rgba(var(--xp-shade), 0.26);
+}
+html[data-theme='xp'] .menu-item, html[data-theme='xp'] .dropdown-item, html[data-theme='xp'] .cm-item, html[data-theme='xp'] .combo-item { border-radius: 5px; }
+html[data-theme='xp'] :is(.menu-item:hover, .menu-item.active, .dropdown-item.active, .cm-item.active, .combo-item.active, .shortcut-row:hover:not(:disabled),
+  .asset-cell:hover, .ap-icon:hover, .paint-block:hover, .asset-tileset:hover) {
+  background: linear-gradient(180deg, var(--xp-leaf-a), var(--xp-leaf-b));
+  border-radius: 5px;
+}
+html[data-theme='xp'] .tool-tip, html[data-theme='xp'] .hover-card { border-radius: 7px; border-color: var(--xp-edge); box-shadow: 0 3px 10px rgba(var(--xp-shade), 0.22); }
+html[data-theme='xp'] .ship-overlay, html[data-theme='xp'] .shortcuts-scrim { background: rgba(var(--xp-shade), 0.22); backdrop-filter: blur(3px); }
+html[data-theme='xp'] .toast, html[data-theme='xp'] .toast.good, html[data-theme='xp'] .toast.bad {
+  border-radius: 9px;
+  box-shadow: 0 0 0 1px var(--xp-edge), 0 6px 16px rgba(var(--xp-shade), 0.22);
+}
+html[data-theme='xp'] .toast.good { background: linear-gradient(180deg, #effaea, #d6f0cc); }
+html[data-theme='xp'] .toast.bad { background: linear-gradient(180deg, #fff3ef, #fadcd3); }
+
+/* ── Top bar: a glass taskbar with the flag colours along its edge ───────── */
+
+html[data-theme='xp'] .topbar {
+  background: linear-gradient(180deg, var(--xp-bar-a), var(--xp-bar-b));
+  box-shadow: inset 0 -1px var(--xp-edge-soft), 0 3px 10px rgba(var(--xp-shade), 0.18);
+}
+html[data-theme='xp'] .topbar::after { height: 3px; opacity: 0.75; }
+html[data-theme='xp'] .brand-name { font-size: 14px; font-style: italic; letter-spacing: 0.2px; color: var(--navy); }
+html[data-theme='xp'] .stage-tab {
+  border-radius: 7px 7px 0 0;
+  background: linear-gradient(180deg, var(--xp-tab-a), var(--xp-tab-b));
+  box-shadow: inset 0 0 0 1px var(--xp-edge-soft);
+}
+html[data-theme='xp'] .stage-tab:hover { background: linear-gradient(180deg, var(--xp-btn-a), var(--xp-honey-b)); }
+html[data-theme='xp'] .stage-tab.active {
+  background: linear-gradient(180deg, var(--xp-tab-on), var(--xp-tab-b));
+  box-shadow: inset 0 0 0 1px var(--xp-edge), inset 0 3px 0 var(--xp-leaf-a);
+}
+
+html[data-theme='xp'] .statusbar { background: linear-gradient(180deg, var(--xp-bar-a), var(--xp-bar-b)); box-shadow: inset 0 1px var(--xp-hi); }
+html[data-theme='xp'] .sb-item { border-radius: 8px; box-shadow: var(--sunken-thin); background: var(--xp-card); }
+html[data-theme='xp'] .sb-dot.on, html[data-theme='xp'] .sb-dot.live, html[data-theme='xp'] .pulse, html[data-theme='xp'] .live-dot {
+  background: radial-gradient(circle at 35% 30%, #d8ffc8, #5cc456 60%, #3a9a36);
+  box-shadow: 0 0 5px rgba(110, 210, 100, 0.6);
+}
+
+html[data-theme='xp'] .orch-icon { border-radius: 8px; background: var(--xp-well); }
+html[data-theme='xp'] .ship-foot { background: transparent; }
+
+/* Guide and Docs */
+html[data-theme='xp'] .guide-tab { border-radius: 6px; }
+html[data-theme='xp'] .guide-tab.active { background: linear-gradient(180deg, var(--xp-leaf-a), var(--xp-leaf-b)); }
+html[data-theme='xp'] .guide-code { border-radius: 7px; background: var(--xp-well); }
+html[data-theme='xp'] .guide-note, html[data-theme='xp'] .guide-limit { border-radius: 0 7px 7px 0; }
+html[data-theme='xp'] .guide-status, html[data-theme='xp'] .guide-k { border-radius: 8px; }
+html[data-theme='xp'] .docs-search { border-radius: 6px; background: var(--xp-well); }
+html[data-theme='xp'] .docs-class-art { border-radius: 8px; }
+html[data-theme='xp'] .docs-table thead th { background: var(--xp-tab-b); }
+
+/* Art Studio */
+html[data-theme='xp'] .art-sheet, html[data-theme='xp'] .art-clip { border-radius: 6px; }
+html[data-theme='xp'] .art-sheet.active, html[data-theme='xp'] .art-clip.active { background: linear-gradient(180deg, var(--xp-leaf-a), var(--xp-leaf-b)); }
+html[data-theme='xp'] .art-stage { border-radius: 8px; background: linear-gradient(180deg, #d6ebd6, #eef6ec); }
+html[data-theme='xp'] .art-frame { border-radius: 6px; }
+html[data-theme='xp'] .art-swatch { border-radius: 5px; }
+html[data-theme='xp'] .art-clip-props { border-radius: 6px; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Akimbo XP, Dusk: the same glass in early evening. A lavender-to-sage sky
+   with the last warm light on the clouds, sage glass in soft mid-tones (not
+   night-black); leaves, honey and the Start button keep their colour.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+:root[data-theme='xp'][data-shade='dark'] {
+  color-scheme: dark;
+
+  --xp-edge: #6c8579;
+  --xp-edge-strong: #93b3a0;
+  --xp-edge-soft: #4d6158;
+  --xp-hi: rgba(255, 255, 255, 0.1);
+  --xp-shade: 14, 24, 22;
+  --xp-leaf-a: #8cc9a2;
+  --xp-leaf-b: #558f6e;
+  --xp-honey-a: #57523f;
+  --xp-honey-b: #706545;
+  --xp-honey-ring: #cfae62;
+  --xp-btn-a: #5a6d64;
+  --xp-btn-b: #50625a;
+  --xp-btn-c: #475950;
+  --xp-btn-d: #4c5e55;
+  --xp-on-a: #3f564c;
+  --xp-on-b: #4a6455;
+  --xp-glass-a: rgba(66, 80, 76, 0.93);
+  --xp-glass-b: rgba(55, 68, 64, 0.93);
+  --xp-card: rgba(255, 255, 255, 0.05);
+  --xp-well: #323f3b;
+  --xp-bar-a: rgba(72, 86, 82, 0.94);
+  --xp-bar-b: rgba(57, 70, 66, 0.94);
+  --xp-tab-a: #53665e;
+  --xp-tab-b: #475850;
+  --xp-tab-on: #4e6058;
+  --xp-hud: rgba(50, 63, 59, 0.82);
+  --xp-track: #38463f;
+  --xp-thumb-a: #62766d;
+  --xp-thumb-b: #51645b;
+  --xp-tb-shadow: rgba(10, 20, 15, 0.4);
+  --xp-focus: rgba(225, 190, 110, 0.8);
+  --xp-desktop:
+    radial-gradient(circle 1px at 14% 12%, rgba(255, 248, 230, 0.55), transparent 2px),
+    radial-gradient(circle 1px at 38% 7%, rgba(255, 248, 230, 0.45), transparent 2px),
+    radial-gradient(circle 1px at 66% 15%, rgba(255, 248, 230, 0.5), transparent 2px),
+    radial-gradient(ellipse 380px 60px at 20% 30%, rgba(255, 214, 196, 0.16), transparent 70%),
+    radial-gradient(ellipse 460px 70px at 76% 22%, rgba(255, 214, 196, 0.12), transparent 70%),
+    radial-gradient(ellipse 70% 30% at 26% 104%, #5d7a58, transparent 70%),
+    radial-gradient(ellipse 80% 26% at 84% 108%, #56714f, transparent 70%),
+    linear-gradient(180deg, #4a5875 0%, #5f7486 38%, #788b80 72%, #6a8166 100%);
+  --xp-stage:
+    radial-gradient(ellipse 60% 22% at 30% 100%, #5f7d5a, transparent 70%),
+    radial-gradient(ellipse 70% 20% at 85% 104%, #56724f, transparent 70%),
+    linear-gradient(180deg, #4a5875 0%, #627888 70%, #788c80 100%);
+
+  --surface: #42514b;
+  --surface-hi: #50605a;
+  --shadow: #60766b;
+  --desktop: #5a6f7e;
+  --navy: #8cc9a2;
+  --tip: #4b493c;
+  --typing: #474838;
+
+  --bg-0: #323f3b;
+  --bg-3: #3b4843;
+  --field: #323f3b;
+  --field-hover: #37443f;
+  --hover: rgba(124, 197, 150, 0.1);
+  --press: rgba(124, 197, 150, 0.18);
+  --line: #60766b;
+  --line-soft: #4c5c55;
+  --line-strong: #8ea898;
+  --grid: rgba(255, 255, 255, 0.05);
+  --grid-major: rgba(255, 255, 255, 0.11);
+
+  --text: #eff4f0;
+  --text-2: #dde7e0;
+  --text-3: #b8c7bd;
+  --text-4: #97a89d;
+  --ink: #26302c;
+
+  --accent-soft: rgba(124, 197, 150, 0.14);
+  --accent-line: rgba(124, 197, 150, 0.5);
+  --periwinkle: #8fb4e6;
+  --sky: #6fd0c8;
+  --mint: #8fdc8f;
+  --butter: #e3c063;
+  --peach: #f0a070;
+  --rose: #ff8a80;
+  --pink: #e59ad2;
+
+  --cat-spatial: #94a6f0;
+  --cat-visual: #6fd0c8;
+  --cat-body: #e59ad2;
+  --cat-logic: #f0a070;
+  --cat-input: #e3c063;
+  --cat-block: #8fdc8f;
+  --cat-effect: #b79af0;
+  --cat-possession: #b8d870;
+  --cat-system: #b8c7bd;
+
+  --syn-kw: #d6a2f0;
+  --syn-class: #6fd0c8;
+  --syn-fn: #f29ac2;
+  --syn-num: #a6e08a;
+  --syn-comment: #97a89d;
+
+  --checker: linear-gradient(180deg, #4a5c53, #3f4f48);
+  --gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0, rgba(255, 255, 255, 0.08) 46%, rgba(255, 255, 255, 0) 52%, rgba(255, 255, 255, 0.05) 100%);
+  --tb-navy: var(--gloss), linear-gradient(180deg, #74b08a, #457a5b);
+  --tb-teal: var(--gloss), linear-gradient(180deg, #6fb0a8, #3f7c76);
+  --tb-plum: var(--gloss), linear-gradient(180deg, #7ea3c8, #4b6f92);
+  --tb-slate: var(--gloss), linear-gradient(180deg, #869a8c, #56685c);
+  --tb-amber: var(--gloss), linear-gradient(180deg, #cda35a, #8f6c32);
+
+  --chip-blue: #34485a;  --chip-blue-line: #6890ae;
+  --chip-gold: #4d4632;  --chip-gold-line: #a8904c;
+  --chip-green: #344d3c; --chip-green-line: #6ba273;
+  --chip-red: #58392f;   --chip-red-line: #b06a5c;
+  --chip-pink: #523a4d;  --chip-pink-line: #a8739a;
+  --chip-gray: #43524b;  --chip-gray-line: #6a7f73;
+  --chip-blue-ink: #a9d2ef;
+  --chip-gold-ink: #ecd08a;
+  --chip-green-ink: #a8e3a8;
+  --chip-red-ink: #ffb3aa;
+  --chip-pink-ink: #f0b5e0;
+  --etch-hi: rgba(255, 255, 255, 0.06);
+}
+
+/* What the base sheet paints white, black or pale yellow on purpose (for 95), dark here. */
+html[data-theme='xp'][data-shade='dark'] :is(.num-input, .select-trigger, .text-input, .asset-input, .combo.field:not(.token), .decl-input, .search, .menu-search,
+  .intent-input, .ship-key-input, .ap-name, .list-input, .bh-name-input, .stage-tab-input, .num-input:hover, .select-trigger:hover, .asset-input:hover,
+  .combo.field:not(.token):hover, .toggle, .item-row, .empty-state.compact, .head-icon, .ap-preview, .asset-thumb.art, .status-pill, .hover-card code,
+  .syn-code, .tool-tip-head kbd, .token, .art-frame, .art-clip-props input[type='number'], .art-size input) {
+  background-color: var(--xp-well);
+  color: var(--text);
+}
+/* the tick is a black SVG, so a checked box stays pale leaf */
+html[data-theme='xp'][data-shade='dark'] .toggle.on { background-color: #cfe6d3; }
+html[data-theme='xp'][data-shade='dark'] :is(.select-chevron, .combo-chevron, .asset-caret, .twisty) { color: var(--text-3); }
+html[data-theme='xp'][data-shade='dark'] :is(.tool-tip, .hover-card, .hc-sig, .toast, .toast.good, .toast.bad) { color: var(--text); }
+html[data-theme='xp'][data-shade='dark'] .toast.good { background: linear-gradient(180deg, #3f5c47, #344d3b); }
+html[data-theme='xp'][data-shade='dark'] .toast.bad { background: linear-gradient(180deg, #634038, #533530); }
+html[data-theme='xp'][data-shade='dark'] .art-stage { background: linear-gradient(180deg, #3f4f48, #323f3b); }
+html[data-theme='xp'][data-shade='dark'] .camera-frame { box-shadow: 0 0 0 1px var(--xp-edge-strong), 0 0 0 2px #0d140f; }
+html[data-theme='xp'][data-shade='dark'] .brand-name { color: #a6dcb6; }
+html[data-theme='xp'][data-shade='dark'] .btn.danger:not(:disabled), html[data-theme='xp'][data-shade='dark'] .mini-btn.danger { color: #ff8a80; }
+html[data-theme='xp'][data-shade='dark'] :is(.titlebar, .panel-header, .ship-head) .icon-btn {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.06));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+

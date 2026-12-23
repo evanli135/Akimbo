@@ -4,7 +4,7 @@
 // Read-only: the IR stays the stored form (SCRIPT.md, D12).
 
 import { typeName } from '../typeNames';
-import { effectiveBehaviors, getKind, kindChain, allFields } from '../kinds';
+import { ADDED_GROUP, effectiveBehaviors, getKind, kindChain, allFields } from '../kinds';
 import { declared } from '../extend';
 import { printBehavior } from './contract';
 import type { FieldValue, Project, SceneNode } from '../types';
@@ -40,13 +40,25 @@ export function classScriptLines(project: Project, kind: string, node?: SceneNod
   if (builtinHere.length) out.push(`  # ${builtinHere.length} built-in field${builtinHere.length === 1 ? '' : 's'}: ${builtinHere.map((f) => f.key).join(', ')}`);
   const inherited = kindChain(kind).slice(1).filter((d) => d.fields.length);
   if (inherited.length) out.push(`  # inherits fields from ${inherited.map((d) => `${d.kind} (${d.fields.length})`).join(', ')}`);
-  for (const f of mine.fields) {
-    out.push(`  field ${f.key}: ${typeName(f.type)}${f.unit ? ` (${f.unit})` : ''}${f.type === 'enum' && f.options?.length ? ` of ${f.options.join(' | ')}` : ''} = ${showValue(f.default)}${f.hint ? `  # ${f.hint}` : ''}`);
+  // Grouped fields print under a heading comment, in the order the Inspector shows them.
+  const byGroup = new Map<string, typeof mine.fields>();
+  for (const f of mine.fields) byGroup.set(f.group ?? '', [...(byGroup.get(f.group ?? '') ?? []), f]);
+  const loose = byGroup.get('');
+  if (loose) byGroup.delete(''), byGroup.set('', loose);
+  for (const [group, fields] of byGroup) {
+    // Same heading as the Inspector: a built-in class lists ungrouped added fields under ADDED_GROUP.
+    if (group || byGroup.size > 1) out.push(`  # ── ${group || (project.classes.some((c) => c.kind === kind) ? 'Other' : ADDED_GROUP)}`);
+    for (const f of fields) out.push(`  field ${f.key}: ${typeName(f.type)}${f.unit ? ` (${f.unit})` : ''}${f.type === 'enum' && f.options?.length ? ` of ${f.options.join(' | ')}` : ''} = ${showValue(f.default)}${f.hint ? `  # ${f.hint}` : ''}`);
   }
   part = 'events';
-  for (const e of mine.events) {
+  // Built-in events are as real as added ones: print every event this class
+  // declares (getKind merges in what the developer added), then name the
+  // inherited ones, the way fields do.
+  for (const e of def.events ?? []) {
     out.push(`  event ${e.name}${e.data?.length ? ` with ${e.data.map((d) => `${d.key}: ${typeName(d.type)}`).join(', ')}` : ''}${e.description ? `  # ${e.description}` : ''}`);
   }
+  const inheritedEvents = kindChain(kind).slice(1).filter((d) => d.events?.length);
+  if (inheritedEvents.length) out.push(`  # inherits events from ${inheritedEvents.map((d) => `${d.kind} (${d.events!.map((e) => e.name).join(', ')})`).join('; ')}`);
   part = 'fields';
   const defaults = Object.entries(project.classDefaults[kind] ?? {});
   for (const [k, v] of defaults) out.push(`  starts with ${k} = ${showValue(v)}`);

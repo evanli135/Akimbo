@@ -13,3 +13,9 @@ export function costUsd(model: string | undefined, tokens: { input: number; outp
   if (!r) return 0;
   return (tokens.input * r[0] + tokens.output * r[1]) / 1_000_000;
 }
+
+/** A ship's cost: per model when the ship reports the split, else all at `model`'s rates. */
+export function shipCostUsd(model: string | undefined, r: { tokens: { input: number; output: number }; tokensByModel?: Record<string, { input: number; output: number }> }): number {
+  if (!r.tokensByModel) return costUsd(model, r.tokens);
+  return Object.entries(r.tokensByModel).reduce((sum, [m, t]) => sum + costUsd(m, t), 0);
+}

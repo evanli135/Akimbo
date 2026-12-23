@@ -45,13 +45,13 @@ function matches(keys: string, e: KeyboardEvent): boolean {
 
 export type Tool = 'select' | 'move' | 'paint' | 'pan';
 export const TOOLS: { id: Tool; icon: IconId; label: string; key: string; hint: string; desc: string }[] = [
-  { id: 'select', icon: 'pointer', label: 'Select', key: 'Q', hint: 'scroll to zoom · right-drag to pan', desc: 'Click a node to inspect it. Double-click a block to inspect that one cell.' },
+  { id: 'select', icon: 'pointer', label: 'Select', key: 'Q', hint: 'scroll to zoom · right-drag to pan', desc: 'Click a node to inspect it. Click a block to inspect that cell: edit just it, every block of its class, or make a new block type from it.' },
   { id: 'move', icon: 'move', label: 'Move', key: 'W', hint: 'drag a node or block to move it · S toggles snap', desc: 'Drag a node to move it, or drag a block to another empty cell. Background art stays put.' },
   { id: 'paint', icon: 'brush', label: 'Paint tiles', key: 'B', hint: 'drag to paint · ⌥ erases · right-drag to pan', desc: 'Paint blocks into a tilemap. Hold ⌥ (or pick the eraser) to erase.' },
   { id: 'pan', icon: 'hand', label: 'Pan', key: 'P', hint: 'drag to pan · scroll to zoom', desc: 'Drag to look around the stage. Scroll to zoom.' },
 ];
 
-export type UiRequest = 'rename' | 'deploy' | 'shortcuts' | 'fit' | 'grid' | 'snap' | `tool:${Tool}`;
+export type UiRequest = 'rename' | 'deploy' | 'shortcuts' | 'guide' | `guide:${string}` | 'docs' | `docs:${string}` | 'art' | `art:${string}` | 'fit' | 'grid' | 'snap' | `tool:${Tool}`;
 export const UI_EVENT = 'akimbo:ui';
 
 /** "Show me this behavior": the Inspector opens its Behaviors tab with that card expanded. */
@@ -178,6 +178,9 @@ export const ACTIONS: Action[] = [
   { id: 'view.grid', label: 'Toggle grid', group: 'View', keys: 'G', run: () => requestUi('grid') },
   { id: 'view.snap', label: 'Toggle snapping', group: 'View', keys: 'S', run: () => requestUi('snap') },
 
+  { id: 'view.art', label: 'Art Studio', group: 'View', keys: 'Mod+Shift+A', run: () => requestUi('art') },
+  { id: 'help.guide', label: 'Guide', group: 'Help', keys: 'F1', run: () => requestUi('guide') },
+  { id: 'help.docs', label: 'Docs: manual and class reference', group: 'Help', keys: 'Shift+F1', run: () => requestUi('docs') },
   { id: 'help.shortcuts', label: 'Keyboard shortcuts', group: 'Help', keys: '?', run: () => requestUi('shortcuts') },
 ];
 
@@ -279,6 +282,7 @@ export function classMenu(c: Ctx, kind: string): MenuEntry[] {
     ...(deployable ? [{ label: `Deploy into ${st.name}`, icon: 'plus', onSelect: () => c.dispatch({ type: 'addNode', kind, parentId: st.rootId }) } as MenuEntry] : []),
     ...(block ? [{ label: map ? `Paint into ${map.name}` : 'Paint (add a tilemap first)', icon: 'brush', disabled: !map, onSelect: () => map && requestPaint(map.id, kind) } as MenuEntry] : []),
     act('class.extend', sel, { icon: 'spark' }),
+    { label: 'Open in Docs', icon: 'scroll', onSelect: () => requestUi(`docs:class/${kind}`) },
     'sep',
     ...(custom ? [{ label: 'Name, icon & colour…', icon: 'brush', onSelect: () => openAppearance(menuOrigin(), { type: 'class', kind }) } as MenuEntry] : []),
     ...(custom

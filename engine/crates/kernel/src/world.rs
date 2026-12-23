@@ -13,6 +13,8 @@ pub enum Value {
     Vec2(Vec2),
     Text(String),
     Ref(Option<EntityId>),
+    /// A list of numbers or texts (dialogue lines, shop stock, prices).
+    List(Vec<Value>),
 }
 
 #[derive(Clone, Debug)]
@@ -29,6 +31,20 @@ pub enum Trigger {
 pub struct Bound {
     pub text: String,
     pub expr: Option<crate::expr::Expr>,
+}
+
+impl Bound {
+    /// No bound on this side (a `keeps x no lower than …` rule has no max).
+    pub fn is_open(&self) -> bool {
+        self.text.trim().is_empty()
+    }
+}
+
+/// `changes <field> by at most <amount> per second`.
+#[derive(Clone, Debug)]
+pub struct Rate {
+    pub field: String,
+    pub amount: Bound,
 }
 
 #[derive(Clone, Debug)]
@@ -68,18 +84,113 @@ pub struct BehaviorSpec {
     pub reads: Vec<String>,
     pub writes: Vec<String>,
     pub emits: Vec<String>,
+    /// `spawns Arrow up to 6 at a time`: classes it may spawn, each with its pool size.
+    pub spawns: Vec<(String, u32)>,
+    /// Range, Minimum and Maximum rules (a Minimum has an open max, a Maximum an open min).
     pub clamps: Vec<Clamp>,
+    pub rates: Vec<Rate>,
+    /// `waits at least N s between runs`.
     pub cooldown: f32,
+    /// `waits N s after appearing before it first runs`: the cooldown it starts with.
+    pub delay: f32,
+    /// `runs at most N times`: applied runs before it switches off for good (None = no limit).
+    pub limit: Option<u32>,
     /// Trigger condition (`on Hit, only when event.height is at least 0.7`): the
     /// kernel runs the behavior only when it holds. None = always.
     pub when: Option<Bound>,
     /// `budget` rule: most behavior-API calls per run (None = no cap).
     pub budget: Option<u32>,
+    /// `keeps running while the game is paused`: runs every tick even when `time_scale` freezes the world.
+    pub unpausable: bool,
+    /// `wraps into FirePlayer`: classes this behavior may ask a node to wrap itself in (a `Wrap` request).
+    pub wraps: Vec<String>,
+    /// `before running, remember prev_health as health`: values noted just before the run's
+    /// delta lands, readable by name in its `after running` checkpoints.
+    pub remembers: Vec<(String, Bound)>,
+    /// `sends Open to its door`: events that may only go to these recipients. An event sent
+    /// without a target goes to them. Events also in a plain `emits` rule aren't listed.
+    pub sends: Vec<(String, Recipient)>,
     /// Hash of the editor's full contract (for the `outdated` check).
     pub contract: String,
     /// Hash of the code the last ship verified for this contract (for the `unverified` check).
     pub verified_code: Option<String>,
     pub checks: Vec<Check>,
+}
+
+/// Who an event declared with `sends E to …` may go to.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Recipient {
+    /// The sender itself.
+    Itself,
+    /// Whatever the behavior is touching (touch triggers).
+    Touched,
+    /// The node that sent the event the behavior is reacting to (event triggers).
+    Sender,
+    /// The node a reference field of the sender points at, picked per instance (`its door`).
+    Field(String),
+    /// Any node of this class (or a subclass); sent without a target, every one of them.
+    Class(String),
+}
+
+impl Recipient {
+    pub fn describe(&self) -> String {
+        match self {
+            Recipient::Itself => "itself".into(),
+            Recipient::Touched => "the touched node".into(),
+            Recipient::Sender => "the sender".into(),
+            Recipient::Field(f) => format!("its {f}"),
+            Recipient::Class(c) => format!("any {c}"),
+        }
+    }
+}
+
+/// A subclass a node may wrap itself in (ENGINE.md, "Wrapping"), resolved by the editor.
+#[derive(Clone, Debug)]
+pub struct Form {
+    pub class: String,
+    pub chain: Vec<String>,
+    pub sprite: Option<String>,
+    /// Values the subclass sets or adds. They win over the node's own while it's wrapped.
+    pub fields: Vec<(String, Value)>,
+    pub behaviors: Vec<BehaviorSpec>,
+    /// Bound at load like the node's own behaviors (check.rs).
+    pub slots: Vec<Option<crate::api::BehaviorFn>>,
+    pub changeable: Vec<String>,
+    /// The form's field limits; they replace the node's own while it's wrapped.
+    pub limits: Vec<Clamp>,
+    /// The form's animation rules; they replace the node's own while it's wrapped.
+    pub anim_rules: Vec<AnimRule>,
+}
+
+/// "Play `clip` when `when`": one row of a class's animation rules. Every tick the kernel
+/// plays the first clip whose condition holds (no condition = always), so no behavior
+/// needs to write `animation`.
+#[derive(Clone, Debug)]
+pub struct AnimRule {
+    pub clip: String,
+    /// The condition as written, for reports.
+    pub text: String,
+    /// None = always. A condition that didn't parse is `Some(Err)`: reported at load, never matches.
+    pub when: Option<Result<crate::expr::Expr, String>>,
+}
+
+/// What a node was before a wrap, to put back on unwrap.
+#[derive(Clone, Debug)]
+pub struct Wrapping {
+    pub class: String,
+    /// Seconds until it unwraps by itself (infinite = until unwrapped).
+    pub left: f32,
+    /// How long it was asked to last (the Wrap's `seconds`; infinite = until unwrapped).
+    pub length: f32,
+    pub chain: Vec<String>,
+    pub sprite: Option<String>,
+    pub behaviors: Vec<BehaviorSpec>,
+    pub slots: Vec<Option<crate::api::BehaviorFn>>,
+    pub changeable: Vec<String>,
+    /// Each field the wrap set, and its value before (None = the wrap added it).
+    pub fields: Vec<(String, Option<Value>)>,
+    pub limits: Vec<Clamp>,
+    pub anim_rules: Vec<AnimRule>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -120,11 +231,33 @@ pub struct BlockDef {
     pub sprite: Option<String>,
     /// A lock block: a held Key whose `opens` matches opens it ("" = not a lock).
     pub lock: String,
+    /// Its class and every class above it up to `Block` (`IcyGround`, `Ground`, `Block`).
+    pub classes: Vec<String>,
+    /// Fields the developer added to the block's classes, with this block's values.
+    /// Behaviors read them (and the built-in ones above) through `ctx.block_at`.
+    pub fields: HashMap<String, Value>,
 }
 
 impl BlockDef {
+    /// Is this block of `class` (or a subclass)?
+    pub fn is(&self, class: &str) -> bool {
+        self.name == class || self.classes.iter().any(|c| c == class)
+    }
+    /// A field by name: one the developer added, or a built-in one.
+    pub fn get(&self, key: &str) -> Option<Value> {
+        if let Some(v) = self.fields.get(key) { return Some(v.clone()); }
+        Some(match key {
+            "collision" => Value::Text(match self.collision { Collision::Solid => "Solid", Collision::OneWay => "One-Way", Collision::Passable => "Passable" }.into()),
+            "friction" => Value::Num(self.friction),
+            "bounce" => Value::Num(self.bounce),
+            "damage" => Value::Num(self.damage),
+            "breakable" => Value::Bool(self.breakable),
+            "lock" => Value::Text(self.lock.clone()),
+            _ => return None,
+        })
+    }
     pub fn ground() -> Self {
-        BlockDef { name: "Ground".into(), collision: Collision::Solid, friction: 1.0, bounce: 0.0, damage: 0.0, breakable: false, becomes: 0, sprite: None, lock: String::new() }
+        BlockDef { name: "Ground".into(), collision: Collision::Solid, friction: 1.0, bounce: 0.0, damage: 0.0, breakable: false, becomes: 0, sprite: None, lock: String::new(), classes: vec!["Ground".into(), "Block".into()], fields: HashMap::new() }
     }
 }
 
@@ -183,6 +316,9 @@ pub struct Entity {
     // runtime state owned by the kernel
     pub timers: Vec<f32>,
     pub cooldowns: Vec<f32>,
+    /// Per behavior: applied runs so far (the `limit` rule) and the tick of the last one (`rates`).
+    pub runs: Vec<u32>,
+    pub last_run: Vec<u64>,
     pub grounded: bool,
     pub air_time: f32,
     pub spawn: Vec2,
@@ -194,6 +330,11 @@ pub struct Entity {
     pub slots: Vec<Option<crate::api::BehaviorFn>>,
     /// Per behavior, per checkpoint: did it hold last time it was evaluated (reports are edge-triggered).
     pub holding: Vec<Vec<bool>>,
+    /// Field limits its class declares (`health` at most `max_hp`): the kernel keeps every
+    /// number field inside them, whatever changed it: a behavior, combat, a potion, a request.
+    pub limits: Vec<Clamp>,
+    /// Animation rules its class declares: the clip to play, picked by the kernel each tick.
+    pub anim_rules: Vec<AnimRule>,
     // Combat (combat.rs), kernel-owned:
     /// Seconds left of invincibility after a hit (the body blinks).
     pub iframes: f32,
@@ -206,6 +347,16 @@ pub struct Entity {
     pub spawn_health: f32,
     /// Horizontal velocity before this tick's behaviors ran (ice scales the change from it).
     pub last_vx: f32,
+    /// A member of a pool (a block's drops, a weapon's shots): asleep while hidden,
+    /// awake once the kernel takes it out of the pool.
+    pub pooled: bool,
+    /// For a pool member: the entity whose behaviors spawn it.
+    pub pool_owner: Option<EntityId>,
+    /// Kernel-owned numbers a `Change` request may adjust (Game `coins`, a Body's `health`…).
+    pub changeable: Vec<String>,
+    /// Subclasses it may wrap itself in, and the wraps it is in now (innermost first).
+    pub forms: Vec<Form>,
+    pub wraps: Vec<Wrapping>,
 }
 
 impl Entity {
@@ -272,13 +423,33 @@ impl Entity {
         self.vec2("position")
     }
 
-    /// Collision/touch box size in tiles, by class.
+    /// Apply one list edit (`Out::list_push_num` and friends). A field that isn't a list,
+    /// an index past the end, a value of the wrong kind or a list at its cap is reported
+    /// and changes nothing.
+    pub(crate) fn edit_list(&mut self, path: &str, edit: crate::api::ListEdit) -> Result<(), String> {
+        use crate::api::ListEdit::*;
+        let Some(Value::List(xs)) = self.fields.get_mut(path) else { return Err(format!("edited `{path}` as a list, but it isn't one")) };
+        let kind = |v: &Value| std::mem::discriminant(v);
+        let like = |xs: &Vec<Value>, v: &Value| xs.first().is_none_or(|f| kind(f) == kind(v));
+        match edit {
+            Push(v) if xs.len() >= crate::api::MAX_LIST_LEN => { let _ = v; Err(format!("`{path}` is at its longest ({} items)", crate::api::MAX_LIST_LEN)) }
+            Push(v) if !like(xs, &v) => Err(format!("pushed onto `{path}` a value of a different kind than its items")),
+            Push(v) => { xs.push(v); Ok(()) }
+            Pop => { xs.pop(); Ok(()) }
+            SetAt(i, _) if i >= xs.len() => Err(format!("set item {i} of `{path}`, which has {} items", xs.len())),
+            SetAt(_, v) if !like(xs, &v) => Err(format!("set an item of `{path}` to a value of a different kind than its items")),
+            SetAt(i, v) => { xs[i] = v; Ok(()) }
+        }
+    }
+
+    /// Collision/touch box size in tiles, from its fields: a `size`, else a `radius`
+    /// (a pickup), else a `pickup_radius` (a possession lying in the world). An
+    /// inventory is never touched. Nothing → no box.
     pub fn size(&self) -> Vec2 {
         if self.is("Body") { return self.vec2_or("size", Vec2::new(0.8, 1.0)); }
-        if self.is("Collectible") { let r = self.num_or("radius", 0.4); return Vec2::new(r * 2.0, r * 2.0); }
-        if self.is("Goal") || self.is("Area") { return self.vec2_or("size", Vec2::new(1.0, 1.0)); }
-        // A possession lying in the world: a pickup zone. An Inventory is never touched.
-        if self.is("Possession") && !self.is("Inventory") { let r = self.num_or("pickup_radius", 0.5); return Vec2::new(r * 2.0, r * 2.0); }
+        if let Some(Value::Vec2(s)) = self.fields.get("size") { return *s; }
+        if let Some(Value::Num(r)) = self.fields.get("radius") { return Vec2::new(r * 2.0, r * 2.0); }
+        if crate::caps::holdable(self) { let r = self.num_or("pickup_radius", 0.5); return Vec2::new(r * 2.0, r * 2.0); }
         Vec2::ZERO
     }
 
@@ -300,6 +471,14 @@ impl Entity {
     /// Hidden from drawing and touching.
     pub fn hidden(&self) -> bool {
         matches!(self.get("visible"), Some(Value::Bool(false))) || self.boolean("collected")
+    }
+
+    /// Gone from the game for now: a pool member not in use, a collected pickup,
+    /// or a dead body that disappeared. Its behaviors don't run. Something merely
+    /// hidden (its `visible` set false) is still there and keeps running, so a
+    /// chest, an NPC or a dialogue box can hide and show itself again.
+    pub fn asleep(&self) -> bool {
+        self.boolean("collected") || (self.hidden() && (self.pooled || (self.is("Body") && self.num_or("health", 1.0) <= 0.0)))
     }
 }
 
@@ -350,7 +529,7 @@ impl DataKind {
         match self { DataKind::Num => "number", DataKind::Bool => "bool", DataKind::Text => "text", DataKind::Vec2 => "vec2" }
     }
     pub fn of(v: &Value) -> Option<DataKind> {
-        Some(match v { Value::Num(_) => DataKind::Num, Value::Bool(_) => DataKind::Bool, Value::Text(_) => DataKind::Text, Value::Vec2(_) => DataKind::Vec2, Value::Ref(_) => return None })
+        Some(match v { Value::Num(_) => DataKind::Num, Value::Bool(_) => DataKind::Bool, Value::Text(_) => DataKind::Text, Value::Vec2(_) => DataKind::Vec2, Value::Ref(_) | Value::List(_) => return None })
     }
     /// What a declared piece of data reads as when the emitter didn't set it.
     pub fn zero(self) -> Value {
@@ -369,7 +548,13 @@ pub fn builtin_event_data() -> EventData {
         ("Hit".to_string(), hit.clone()),
         ("Stomped".to_string(), hit),
         ("Damage".to_string(), vec![("amount".to_string(), Num)]),
-        ("Died".to_string(), vec![]),
+        ("Change".to_string(), vec![("field".to_string(), Text), ("by".to_string(), Num), ("to".to_string(), Num)]),
+        ("Attack".to_string(), vec![]),
+        ("Wrap".to_string(), vec![("class".to_string(), Text), ("seconds".to_string(), Num)]),
+        ("Unwrap".to_string(), vec![("to".to_string(), Text)]),
+        ("Wrapped".to_string(), vec![("class".to_string(), Text)]),
+        ("Unwrapped".to_string(), vec![("class".to_string(), Text)]),
+        ("Died".to_string(), vec![("x".to_string(), Num), ("y".to_string(), Num)]),
     ])
 }
 
@@ -412,6 +597,30 @@ pub struct Stage {
     pub terminal: f32,
     pub bounds: Vec2,
     pub background: [u8; 3],
+    pub scenery: Scenery,
+}
+
+/// The painted backdrop behind a stage (ENGINE.md, "Renderer"): which one, and how it's tuned.
+#[derive(Clone, Debug)]
+pub struct Scenery {
+    /// `Auto` (from the tileset), `Twilight`, `Cavern` or `None`.
+    pub style: String,
+    /// Scales every layer's parallax scroll (1 = as designed, 0 = a still picture).
+    pub parallax: f32,
+    /// Layers switched off, by name (`moon`, `stars`, `crystals`, …).
+    pub hidden: Vec<String>,
+}
+
+impl Default for Scenery {
+    fn default() -> Self {
+        Scenery { style: "Auto".into(), parallax: 1.0, hidden: Vec::new() }
+    }
+}
+
+impl Scenery {
+    pub fn shows(&self, layer: &str) -> bool {
+        !self.hidden.iter().any(|h| h == layer)
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -434,6 +643,20 @@ pub struct World {
     pub event_data: EventData,
     /// Who holds what, power-ups running, arrows in flight (possession.rs).
     pub possessions: crate::possession::Possessions,
+    /// Game time owed to the world (`time_scale` per tick): a tick runs the world when it reaches 1.
+    pub time_debt: f32,
+    /// Wraps a node starts the stage in (carried from the stage before): node, class, seconds left.
+    pub carried: Vec<(EntityId, String, f32)>,
+    /// Events from frozen ticks (paused or slowed by Game `time_scale`), held for the
+    /// behaviors that didn't run then: they arrive on the next live tick.
+    pub held_events: Vec<Event>,
+    /// `Damage` sent on frozen ticks: nothing fights while paused, so it lands on the next live tick.
+    pub held_damage: Vec<Event>,
+    /// This tick's `remember` values, per (entity, behavior), for its `after running` checkpoints.
+    pub remembered: HashMap<(EntityId, usize), Vec<(String, crate::expr::V)>>,
+    /// How many times each behavior's code has run, by key ("Player.Jump"), applied or not.
+    /// Verification reports the ones that never ran: nothing it played exercised them.
+    pub ran: HashMap<String, u64>,
 }
 
 impl World {
@@ -453,9 +676,9 @@ impl World {
         self.sheet_of(e).and_then(|s| self.clip_sets.get(&s).cloned()).unwrap_or_default()
     }
 
-    /// Every Collectible in the stage has been collected.
+    /// Everything with a `collected` field (coins, gems, a developer's own pickups) has been collected.
     pub fn all_collected(&self) -> bool {
-        self.entities.iter().filter(|e| e.is("Collectible")).all(|e| e.boolean("collected"))
+        self.entities.iter().filter(|e| crate::caps::countable(e)).all(|e| e.boolean("collected"))
     }
 
     /// Does this entity's box overlap a solid tile (is it stuck inside a wall)?

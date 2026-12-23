@@ -84,7 +84,13 @@ export type SlotType =
   | 'targetList'
   | 'event'
   | 'eventList'
+  /** Class names (`spawns Arrow, Coin`). */
+  | 'classList'
+  /** Who an event goes to (`sends Open to its door`): `self`, `touched`, `sender`, `field:<ref>`, `class:<Class>`. */
+  | 'recipient'
   | 'expr'
+  /** A new name this item introduces (`remember prev_health as health`). */
+  | 'name'
   | 'number'
   | 'text'
   | 'bool'
@@ -94,6 +100,7 @@ export interface SlotDef {
   key: string;
   type: SlotType;
   default: ParamValue;
+  /** Shown after the value. `singular|plural` picks by the value (`time|times`). */
   unit?: string;
   placeholder?: string;
 }
@@ -105,6 +112,10 @@ export interface ItemDef {
   description: string;
   /** Sentence with `{slot}` placeholders, e.g. "clamp {field} between {min} and {max}". */
   template: string;
+  /** Older or looser wordings the script parser also accepts (printed as `template`). */
+  aliases?: string[];
+  /** Family heading in the "+ add" list (RULE_GROUPS for rules). */
+  group?: string;
   slots: SlotDef[];
 }
 
@@ -128,14 +139,93 @@ export const GOAL_COMMON: SlotDef[] = [
 ];
 
 // Rules: boundaries. The engine makes these impossible to violate.
+//
+// Every rule is a limit, never a promise: the kernel can stop a behavior from
+// doing something, but it can't make it do something. (To make it run more,
+// change its trigger; to require that something happens, add a checkpoint.)
+// They come in four families, each answering one question about the behavior:
+export const RULE_GROUPS = ['What it can touch', 'When it can run', 'Which values it can set', 'How much work it can do'] as const;
+const [TOUCH, WHEN, VALUES, WORK] = RULE_GROUPS;
+
 [
-  { type: 'reads', label: 'Reads', description: 'What this behavior may look at. Anything else is invisible to it.', template: 'reads {targets}', slots: [{ key: 'targets', type: 'targetList', default: [] }] },
-  { type: 'writes', label: 'Writes', description: 'Fields this behavior owns. Each field has exactly one writer (D1).', template: 'writes {fields}', slots: [{ key: 'fields', type: 'fieldList', default: [] }] },
-  { type: 'emits', label: 'Emits', description: 'Events this behavior may publish for others to trigger on.', template: 'emits {events}', slots: [{ key: 'events', type: 'eventList', default: [] }] },
+  // ── What it can touch ──
+  { group: TOUCH, type: 'reads', label: 'Reads', description: 'What this behavior may look at. Anything else is invisible to it.', template: 'reads {targets}', slots: [{ key: 'targets', type: 'targetList', default: [] }] },
+  { group: TOUCH, type: 'writes', label: 'Writes', description: 'Fields this behavior owns. Each field has exactly one writer.', template: 'writes {fields}', slots: [{ key: 'fields', type: 'fieldList', default: [] }] },
+  { group: TOUCH, type: 'emits', label: 'Emits', description: 'Events this behavior may send for others to react to.', template: 'emits {events}', slots: [{ key: 'events', type: 'eventList', default: [] }] },
   {
+    group: TOUCH,
+    type: 'sends',
+    label: 'Sends to',
+    description: 'Events this behavior sends to someone in particular: itself, what it touched, whoever sent the event it reacts to, the node one of its reference fields points at (picked per instance in the Inspector), or every node of a class. They can go nowhere else, and one sent to no one goes there.',
+    template: 'sends {events} to {to}',
+    slots: [
+      { key: 'events', type: 'eventList', default: [] },
+      { key: 'to', type: 'recipient', default: 'touched' },
+    ],
+  },
+  {
+    group: TOUCH,
+    type: 'wraps',
+    label: 'Wraps',
+    description: 'Subclasses this behavior may ask a node to become for a while, with a `Wrap` request (`class`, `seconds`): a Player that touches a Fire Flower wraps itself in FirePlayer. The node must be an instance of a class they extend.',
+    template: 'wraps into {classes}',
+    slots: [{ key: 'classes', type: 'classList', default: [] }],
+  },
+  {
+    group: TOUCH,
+    type: 'spawns',
+    label: 'Spawns',
+    description: 'Classes this behavior may bring into the game (projectiles, loot, enemies), and how many of each can be out at once.',
+    template: 'spawns {classes}, up to {max} at a time',
+    aliases: ['spawns {classes} up to {max} at a time'],
+    slots: [
+      { key: 'classes', type: 'classList', default: [] },
+      { key: 'max', type: 'number', default: 4 },
+    ],
+  },
+
+  // ── When it can run ──
+  {
+    group: WHEN,
+    type: 'cooldown',
+    label: 'Cooldown',
+    description: 'After it runs, the trigger is ignored until this much time has passed. A sword that can only swing so fast.',
+    template: 'waits at least {seconds} between runs',
+    aliases: ['runs at most once every {seconds}'],
+    slots: [{ key: 'seconds', type: 'number', default: 1, unit: 's' }],
+  },
+  {
+    group: WHEN,
+    type: 'delay',
+    label: 'Start delay',
+    description: 'Ignores its trigger for this long after the node appears (the stage starts, or it is spawned). An arrow that can\'t hit its archer, an enemy that waits before attacking.',
+    template: 'waits {seconds} after appearing before it first runs',
+    slots: [{ key: 'seconds', type: 'number', default: 0.5, unit: 's' }],
+  },
+  {
+    group: WHEN,
+    type: 'limit',
+    label: 'Run limit',
+    description: 'Stops for good after running this many times. A chest that opens once, a greeting said once. A spawned copy starts its count fresh.',
+    template: 'runs at most {times}',
+    aliases: ['runs at most once', 'runs only once'],
+    slots: [{ key: 'times', type: 'number', default: 1, unit: 'time|times' }],
+  },
+  {
+    group: WHEN,
+    type: 'unpausable',
+    label: 'Runs while paused',
+    description: 'Keeps running when the Game is paused (Time Scale 0): for menus, dialogue and shops. Everything else waits.',
+    template: 'keeps running while the game is paused',
+    slots: [],
+  },
+
+  // ── Which values it can set ──
+  {
+    group: VALUES,
     type: 'clamp',
-    label: 'Clamp',
-    description: 'The runtime clamps this field after the behavior writes it.',
+    label: 'Range',
+    description: 'Whatever the behavior writes, the engine keeps the field inside this range.',
     template: 'keeps {field} between {min} and {max}',
     slots: [
       { key: 'field', type: 'writableField', default: '' },
@@ -143,12 +233,85 @@ export const GOAL_COMMON: SlotDef[] = [
       { key: 'max', type: 'expr', default: '1' },
     ],
   },
-  { type: 'cooldown', label: 'Cooldown', description: 'The behavior cannot run again until the cooldown passes.', template: 'runs at most once every {seconds}', slots: [{ key: 'seconds', type: 'number', default: 1, unit: 's' }] },
-  { type: 'budget', label: 'Budget', description: 'Hard cap on behavior-API calls each time it runs. Going over is a fault: that run changes nothing.', template: 'uses at most {ops} ops per tick', slots: [{ key: 'ops', type: 'number', default: 5000 }] },
+  {
+    group: VALUES,
+    type: 'floor',
+    label: 'Minimum',
+    description: 'Whatever the behavior writes, the engine never lets the field go below this.',
+    template: 'keeps {field} no lower than {min}',
+    slots: [
+      { key: 'field', type: 'writableField', default: '' },
+      { key: 'min', type: 'expr', default: '0' },
+    ],
+  },
+  {
+    group: VALUES,
+    type: 'ceiling',
+    label: 'Maximum',
+    description: 'Whatever the behavior writes, the engine never lets the field go above this.',
+    template: 'keeps {field} no higher than {max}',
+    slots: [
+      { key: 'field', type: 'writableField', default: '' },
+      { key: 'max', type: 'expr', default: '1' },
+    ],
+  },
+  {
+    group: VALUES,
+    type: 'rate',
+    label: 'Rate of change',
+    description: 'The field can change by at most this much per second, however the behavior writes it: smooth acceleration, no teleporting, a health bar that drains instead of jumping.',
+    template: 'changes {field} by at most {amount} per second',
+    slots: [
+      { key: 'field', type: 'writableField', default: '' },
+      { key: 'amount', type: 'expr', default: '10' },
+    ],
+  },
+
+  // ── How much work it can do ──
+  {
+    group: WORK,
+    type: 'budget',
+    label: 'Work budget',
+    description: 'Caps the calls into the behavior API (each ctx, me, out or other-node call is one operation) each time it runs. Going over is a fault: that run changes nothing.',
+    template: 'uses at most {ops} each run',
+    aliases: ['uses at most {ops} ops per tick'],
+    slots: [{ key: 'ops', type: 'number', default: 5000, unit: 'operation|operations' }],
+  },
 ].forEach((d) => registerItem({ ...d, section: 'rule' } as ItemDef));
+
+/** Rules that bound a field's value: the field must be one this behavior writes. */
+export const VALUE_RULES = ['clamp', 'floor', 'ceiling', 'rate'];
+
+/**
+ * Where a new item goes: after the last item of its own family (or an earlier
+ * one), so a contract always reads in registry order: touch, when, values, work.
+ */
+export function insertItem(items: ContractItem[], it: ContractItem): ContractItem[] {
+  const order = [...ITEM_DEFS.keys()];
+  const rank = (x: ContractItem) => order.indexOf(x.type);
+  const at = items.findIndex((x) => rank(x) > rank(it));
+  return at < 0 ? [...items, it] : [...items.slice(0, at), it, ...items.slice(at)];
+}
+
+/** A slot's unit for a value: `time|times` reads "1 time", "3 times". */
+export function unitFor(slot: SlotDef, value: unknown): string {
+  if (!slot.unit) return '';
+  const [one, many] = slot.unit.split('|');
+  return many !== undefined && Number(value) !== 1 ? many : one;
+}
 
 // Checkpoints: state that must hold. Verified in simulation; failure rejects the code.
 [
+  {
+    type: 'remember',
+    label: 'Remember',
+    description: 'Note a value just before it runs, to compare after: `remember prev_health as health`, then `after running, health is prev_health + 1`.',
+    template: 'before running, remember {name} as {expr}',
+    slots: [
+      { key: 'name', type: 'name', default: '', placeholder: 'prev_health' },
+      { key: 'expr', type: 'expr', default: '', placeholder: 'health' },
+    ],
+  },
   { type: 'always', label: 'Always', description: 'Must hold after every tick.', template: 'always {expr}', slots: [{ key: 'expr', type: 'expr', default: '', placeholder: 'not stuck' }] },
   {
     type: 'on',
@@ -259,6 +422,7 @@ export const PREDICATES: { name: string; description: string }[] = [
   { name: 'spawn', description: 'where this node started (position at stage start)' },
   { name: 'clips', description: 'the clip names in this node’s sprite sheet' },
   { name: 'anim_time', description: 'seconds since the current clip started' },
+  { name: 'classes', description: 'this node’s classes right now, most derived first (`"BigPlayer" is in classes`); a wrapped node includes its form' },
 ];
 
 /** Identifiers in an expression that don't resolve against `known`. Unparsable text reports itself. */
@@ -317,9 +481,55 @@ export function contractHash(b: Behavior): string {
   return hash(canonicalJson({ name: b.name, trigger: b.trigger, intent: b.intent.trim(), rules: items(b.rules), checks: items(b.checks), goals: items(b.goals) }));
 }
 
-export function ruleList(b: Behavior, type: 'reads' | 'writes' | 'emits'): string[] {
-  const key = type === 'reads' ? 'targets' : type === 'writes' ? 'fields' : 'events';
-  return b.rules.filter((r) => r.type === type).flatMap((r) => (r.params[key] as string[]) ?? []);
+/** A rule's list. `emits` includes the events of `sends … to …` rules: those are emitted too, to someone in particular. */
+/** Names a behavior's `remember` checkpoints introduce, for its `after running` checkpoints. */
+export function rememberedNames(b: Pick<Behavior, 'checks'>): string[] {
+  return b.checks.filter((c) => c.type === 'remember').map((c) => String(c.params.name ?? '').trim()).filter(Boolean);
+}
+
+export function ruleList(b: Behavior, type: 'reads' | 'writes' | 'emits' | 'spawns' | 'wraps'): string[] {
+  const key = type === 'reads' ? 'targets' : type === 'writes' ? 'fields' : type === 'spawns' || type === 'wraps' ? 'classes' : 'events';
+  const types = type === 'emits' ? ['emits', 'sends'] : [type];
+  return [...new Set(b.rules.filter((r) => types.includes(r.type)).flatMap((r) => (r.params[key] as string[]) ?? []))];
+}
+
+/** `sends E to R` rules as (event, recipient) pairs, for events no plain `emits` rule frees. */
+export function sendList(b: Behavior): { event: string; to: string }[] {
+  const free = new Set(b.rules.filter((r) => r.type === 'emits').flatMap((r) => (r.params.events as string[]) ?? []));
+  return b.rules
+    .filter((r) => r.type === 'sends')
+    .flatMap((r) => ((r.params.events as string[]) ?? []).filter((e) => !free.has(e)).map((event) => ({ event, to: String(r.params.to ?? 'touched') })));
+}
+
+/** How a recipient reads in a sentence: `itself`, `the touched node`, `its door`, `any Door`. */
+export function recipientLabel(to: string): string {
+  if (to === 'self') return 'itself';
+  if (to === 'touched') return 'the touched node';
+  if (to === 'sender') return 'the sender';
+  if (to.startsWith('field:')) return `its ${to.slice(6)}`;
+  if (to.startsWith('class:')) return `any ${to.slice(6)}`;
+  return to;
+}
+
+/** The inverse of `recipientLabel`; null if it isn't one. */
+export function parseRecipient(text: string): string | null {
+  const s = text.trim().replace(/\s+/g, ' ');
+  if (/^(itself|self)$/i.test(s)) return 'self';
+  if (/^(the )?touched( node)?$/i.test(s)) return 'touched';
+  if (/^(the )?sender$/i.test(s)) return 'sender';
+  let m = /^its ([A-Za-z_]\w*)$/i.exec(s);
+  if (m) return `field:${m[1]}`;
+  m = /^(any|every) ([A-Za-z_]\w*)$/i.exec(s);
+  if (m) return `class:${m[2]}`;
+  return null;
+}
+
+/** `spawns` rules as class → how many can be out at once (the largest if a class is named twice). */
+export function spawnList(b: Behavior): { class: string; max: number }[] {
+  const out = new Map<string, number>();
+  for (const r of b.rules.filter((r) => r.type === 'spawns'))
+    for (const c of (r.params.classes as string[]) ?? []) out.set(c, Math.max(out.get(c) ?? 0, Math.max(1, Math.min(32, Math.round(Number(r.params.max ?? 4))))));
+  return [...out].map(([c, max]) => ({ class: c, max }));
 }
 
 export function triggerLabel(t: Trigger): string {

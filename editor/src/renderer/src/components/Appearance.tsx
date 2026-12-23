@@ -5,22 +5,24 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type Dispatch } from 'react';
 import { createPortal } from 'react-dom';
 import { getKind } from '../model/kinds';
-import { activeStage, type AppearanceTarget, type EditorAction, type EditorState } from '../model/store';
+import { activeStage, classNameProblem, cleanClassName, type AppearanceTarget, type EditorAction, type EditorState } from '../model/store';
 import type { Appearance } from '../model/types';
 import { Icon } from './icons';
 
 const ICONS: { group: string; names: string[] }[] = [
-  { group: 'Characters', names: ['player', 'enemy', 'goblinHead', 'skull', 'batWings', 'ghostSheet', 'mushroomCap', 'spiderBody', 'agent'] },
-  { group: 'Treasure', names: ['collectible', 'heart', 'potion', 'key', 'gem', 'chest', 'backpack', 'star'] },
-  { group: 'Weapons', names: ['sword', 'swords', 'bow'] },
-  { group: 'Objects', names: ['goal', 'checkpoint', 'hazard', 'projectile', 'body', 'platform', 'spawner', 'particles', 'sound', 'text', 'area'] },
-  { group: 'Props', names: ['torch', 'barrel', 'sign'] },
-  { group: 'World', names: ['stage', 'tilemap', 'snowflake', 'sprite', 'camera', 'node2d', 'globe', 'image', 'library'] },
-  { group: 'Symbols', names: ['gamepad', 'save', 'spark', 'ship', 'rule', 'check', 'goalTarget', 'lock', 'kernel', 'eye', 'keyboard', 'mouse', 'audio', 'branch', 'loop', 'fps', 'frames', 'tree', 'instanceMark', 'brand'] },
+  { group: 'Characters', names: ['player', 'enemy', 'goblinHead', 'skull', 'batWings', 'ghostSheet', 'mushroomCap', 'spiderBody', 'slimeBlob', 'knight', 'wizard', 'king', 'frog', 'fish', 'agent'] },
+  { group: 'Treasure', names: ['collectible', 'coinStack', 'heart', 'potion', 'key', 'gem', 'ring', 'crown', 'chest', 'moneyBag', 'trophy', 'scroll', 'backpack', 'star'] },
+  { group: 'Power-ups', names: ['fireFlower', 'iceStaff', 'umbrella', 'hammer', 'bolt', 'wings', 'boots', 'feather', 'bubble', 'hourglass', 'magnet', 'wand'] },
+  { group: 'Weapons', names: ['sword', 'swords', 'dagger', 'axe', 'spear', 'mace', 'bow', 'shield', 'bomb', 'shuriken', 'cannon'] },
+  { group: 'Objects', names: ['goal', 'checkpoint', 'hazard', 'projectile', 'body', 'platform', 'spawner', 'crate', 'door', 'ladder', 'lever', 'pressButton', 'teleporter', 'bridge', 'bell', 'particles', 'sound', 'text', 'area'] },
+  { group: 'Props', names: ['torch', 'barrel', 'sign', 'vase', 'lampPost', 'campfire', 'fence', 'pine', 'bush', 'rock', 'cloud', 'sun', 'moon'] },
+  { group: 'World', names: ['stage', 'tilemap', 'snowflake', 'sprite', 'camera', 'node2d', 'directory', 'globe', 'image', 'library'] },
+  { group: 'Symbols', names: ['gamepad', 'save', 'map', 'compass', 'speech', 'music', 'spark', 'ship', 'rule', 'check', 'goalTarget', 'lock', 'kernel', 'eye', 'keyboard', 'mouse', 'audio', 'branch', 'loop', 'fps', 'frames', 'tree', 'instanceMark', 'brand'] },
 ];
 
 /** The schematic palette (styles.css signal colours) plus a few neutrals. */
-const COLORS = ['#4cc6ff', '#7ea6ff', '#5ad0e8', '#3fe0a0', '#b6e35a', '#f2b84b', '#ff9a5c', '#ff5c6c', '#ff7ad1', '#b48cff', '#dce8f6', '#7d93b0'];
+// The classic 16-colour set, minus the ones that vanish on silver.
+const COLORS = ['#0000a3', '#000080', '#008080', '#007a00', '#4a6e00', '#6e5200', '#a84800', '#c00000', '#800000', '#8a007a', '#5a2aa8', '#000000'];
 
 // ── open / close ─────────────────────────────────────────────────────────────
 
@@ -98,9 +100,10 @@ function subjectOf(t: AppearanceTarget, state: EditorState, dispatch: Dispatch<E
     name: c.kind,
     canRename: true,
     rename: (name) => {
-      const clean = name.replace(/[^A-Za-z0-9_]/g, '');
+      const clean = cleanClassName(name);
+      const refused = classNameProblem(p, c.kind, clean);
       dispatch({ type: 'renameClass', kind: c.kind, name: clean });
-      return { type: 'class', kind: clean || c.kind };
+      return refused ? undefined : { type: 'class', kind: clean };
     },
     look: c.appearance,
     base: { icon: parent.glyph ?? parent.icon, color: parent.color, category: parent.category },
@@ -152,6 +155,7 @@ function Picker({ open, state, dispatch }: { open: Open; state: EditorState; dis
   const commitName = () => {
     const v = name.trim();
     if (!v || v === subject.name) return setName(subject.name);
+    setName(subject.name);
     const next = subject.rename(v);
     if (next) setTarget(next);
   };
@@ -199,7 +203,7 @@ function Picker({ open, state, dispatch }: { open: Open; state: EditorState; dis
             <button key={c} className={`ap-swatch ${color?.toLowerCase() === c ? 'on' : ''}`} style={{ background: c }} title={c} onClick={() => set({ color: c })} />
           ))}
           <label className={`ap-swatch custom ${color && !COLORS.includes(color.toLowerCase()) ? 'on' : ''}`} title="Custom colour" style={color && !COLORS.includes(color.toLowerCase()) ? { background: color } : undefined}>
-            <input type="color" value={color ?? '#4cc6ff'} onChange={(e) => set({ color: e.target.value })} />
+            <input type="color" value={color ?? '#0000a3'} onChange={(e) => set({ color: e.target.value })} />
             <Icon name="plus" size={12} exact />
           </label>
         </div>

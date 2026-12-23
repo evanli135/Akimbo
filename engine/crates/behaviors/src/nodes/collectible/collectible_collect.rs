@@ -1,4 +1,4 @@
-//! Collectible.Collect, shipped by the Collectible node agent (reference).
+//! Collectible.Collect, shipped by the Collectible node agent (claude).
 //! Contract hash f7f26b1adffc7c05:
 //!   behavior Collectible.Collect
 //!   runs on touching Player
@@ -14,9 +14,17 @@ use akimbo_kernel::api::*;
 // ── agent code ──
 /// Collectible.Collect (on touch Player): disappear and emit Collected.
 /// writes collected · emits Collected
+///
+/// The touch trigger fires every tick while the player overlaps the pickup,
+/// so we only act the first time. Once `collected` is set, later touches leave
+/// it true (satisfying `after running, collected`) and emit nothing more.
 pub fn collectible_collect(_ctx: &Ctx, me: &Me, out: &mut Out) {
-    if !me.bool("collected") {
-        out.set_bool("collected", true);
-        out.emit("Collected");
+    // Already picked up: nothing to do, and no duplicate Collected events.
+    if me.bool("collected") {
+        return;
     }
+    // Mark the pickup as taken; this is how it disappears.
+    out.set_bool("collected", true);
+    // Collected carries no data, so a plain broadcast is enough.
+    out.emit("Collected");
 }

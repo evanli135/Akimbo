@@ -1,12 +1,14 @@
+import { useState } from 'react';
 import { Icon } from './icons';
 import { activeStage, selectedNode, type EditorState } from '../model/store';
 
 export function StatusBar({ state }: { state: EditorState }) {
+  const [version] = useState(() => window.akimbo?.app?.version());
   const stage = activeStage(state);
   const sel = state.selection;
   const node = selectedNode(state);
   const path =
-    sel?.type === 'class' ? `class ${sel.kind}` : sel?.type === 'global' && node ? `global / ${node.name}` : node ? `${stage.name} / ${node.parent === null ? stage.name : node.name}` : null;
+    sel?.type === 'class' ? `class ${sel.kind}` : sel?.type === 'global' && node ? `global / ${node.name}` : node?.parent === null ? stage.name : node ? `${stage.name} / ${node.name}` : null;
   let verified = 0;
   let total = 0;
   for (const list of Object.values(state.project.behaviors))
@@ -29,11 +31,7 @@ export function StatusBar({ state }: { state: EditorState }) {
       </span>
       <span className="sb-spacer" />
       {path && <span className="sb-item mono">{path}</span>}
-      <span className="sb-item">
-        <Icon name="branch" size={16} />
-        main
-      </span>
-      <span className="sb-item mono">v0.1.0</span>
+      {version && <span className="sb-item mono">v{version}</span>}
     </footer>
   );
 }

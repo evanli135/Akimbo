@@ -1,4 +1,4 @@
-//! Enemy.Animate, shipped by the Enemy node agent (reference).
+//! Enemy.Animate, shipped by the Enemy node agent (claude).
 //! Contract hash 39e6010e1f6de274:
 //!   behavior Enemy.Animate
 //!   runs every tick
@@ -14,7 +14,9 @@ use akimbo_kernel::api::*;
 /// Enemy.Animate: walk while moving, idle while still.
 /// writes animation
 pub fn enemy_animate(_ctx: &Ctx, me: &Me, out: &mut Out) {
+    // Pick the clip from horizontal speed, with a small dead zone.
     let clip = if me.vec2("velocity").x.abs() > 0.1 { "walk" } else { "idle" };
+    // Only write when the clip actually changes.
     if me.animation() != clip {
         out.play(clip);
     }

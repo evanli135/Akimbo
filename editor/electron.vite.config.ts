@@ -52,5 +52,7 @@ export default defineConfig({
   renderer: {
     resolve: { alias: { '@': resolve('src/renderer/src') } },
     plugins: [react(), engineWatch()],
+    // The Docs window bundles the repo's Markdown (docs/, ENGINE.md…), which lives above editor/.
+    server: { fs: { allow: [resolve(__dirname, '..')] } },
   },
 });

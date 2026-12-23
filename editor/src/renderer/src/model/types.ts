@@ -21,6 +21,9 @@
 // runtime state owned by that behavior; every other field is constant config.
 
 import type { Behavior } from './contracts';
+import type { ProjectArt } from './art';
+import type { ProjectLimits } from './limits';
+import type { ProjectAnimations } from './animations';
 
 export type Vec2 = { x: number; y: number };
 /** Named input → physical keys, e.g. { jump: ['Space', 'W'] }. */
@@ -29,7 +32,7 @@ export type Bindings = Record<string, string[]>;
 export type Palette = Record<string, string>;
 /** A tilemap's one-off cells: "x,y" (cell coordinates) → field values that differ from the block's class. */
 export type SpecialCells = Record<string, Record<string, number | boolean | string>>;
-export type FieldValue = number | boolean | string | Vec2 | Bindings | Palette | SpecialCells;
+export type FieldValue = number | boolean | string | Vec2 | Bindings | Palette | SpecialCells | string[] | number[];
 
 export type FieldType =
   | 'float'
@@ -51,7 +54,15 @@ export type FieldType =
   | 'classRef'
   /** A tilemap's block palette (`Palette`). */
   | 'palette'
-  | 'specialCells';
+  | 'specialCells'
+  /** The Stage's backdrop: `Auto`, `Twilight`, `Cavern` or `None` (engine/scenery.ts). */
+  | 'scenery'
+  /** A list of texts (dialogue lines, item names). */
+  | 'textList'
+  /** A list of numbers (prices, waypoints' x). */
+  | 'numberList'
+  /** Backdrop layers switched off, comma-separated (`moon,stars`). */
+  | 'sceneryLayers';
 
 export interface FieldDef {
   key: string;
@@ -72,6 +83,8 @@ export interface FieldDef {
   refKind?: string;
   /** No action may claim this field (CONTRACTS.md D6). */
   const?: boolean;
+  /** Shown in the inspector only while this holds; `get` reads the node's other fields. */
+  showIf?: (get: (key: string) => FieldValue) => boolean;
   hint?: string;
 }
 
@@ -100,6 +113,7 @@ export type Scope = 'stage' | 'global';
 export type IconName =
   | 'stage'
   | 'node2d'
+  | 'directory'
   | 'camera'
   | 'tilemap'
   | 'sprite'
@@ -161,6 +175,8 @@ export interface NodeKindDef {
   requires?: string[];
   /** In the library before the kernel draws or runs it. */
   preview?: boolean;
+  /** Its icon is editor-only: in the game it draws nothing of its own (a zone, a text box), unless a subclass picks a sprite. */
+  noArt?: boolean;
   extends?: string;
   /** Abstract classes can't be instanced, only extended. */
   abstract?: boolean;
@@ -206,6 +222,13 @@ export interface Stage {
   appearance?: Appearance;
 }
 
+/** A change to an inherited event (`Project.eventEdits`). */
+export interface EventEdit {
+  description?: string;
+  /** Extra data, after what the library declares. */
+  data?: EventDataDef[];
+}
+
 /** A developer-defined class: a named subclass with its own fields, events and defaults. */
 export interface UserClass {
   kind: string;
@@ -217,10 +240,14 @@ export interface UserClass {
   events?: EventDef[];
   /** Icon and colour in the editor; inherited from the parent class when unset. */
   appearance?: Appearance;
+  /** Default sprite (pixel art) its instances draw; inherited from the parent class when unset. */
+  sprite?: string;
 }
 
 export interface Project {
   name: string;
+  /** Its file's name and Ship's handle for it (model/projectFiles.ts). Older projects: from the name. */
+  id?: string;
   /** Save format version (store.ts `migrate`). */
   version?: number;
   /**
@@ -240,11 +267,24 @@ export interface Project {
    * keyed by class. Their own classes keep theirs on the UserClass.
    */
   extensions?: Record<string, { fields?: FieldDef[]; events?: EventDef[] }>;
+  /**
+   * The developer's changes to events a library class declares (`PoweredUp`, `Collected`),
+   * keyed by event name: a description of their own, and extra data. The data the library
+   * declares stays as it is (the engine and library behaviors send it); extra data reads as
+   * zero when a sender leaves it out, so the developer's own senders can fill it.
+   */
+  eventEdits?: Record<string, EventEdit>;
   /** Class-level default overrides, keyed by class then field. */
   classDefaults: Record<string, Record<string, FieldValue>>;
   /** One instance per global class. */
   globals: Record<string, SceneNode>;
   stages: Stage[];
+  /** Sprite sheets drawn or imported in the Art Studio, by name (model/art.ts). */
+  art?: ProjectArt;
+  /** Field limits by class, then field: `{ Player: { health: { max: 'max_hp' } } }` (model/limits.ts). */
+  limits?: ProjectLimits;
+  /** Animation rules by class: which clip plays when (model/animations.ts). */
+  animations?: ProjectAnimations;
 }
 
 export type Selection =

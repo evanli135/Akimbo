@@ -4,7 +4,7 @@ import { buildScene } from '../engine/scene';
 import { publishFindings } from '../engine/findings';
 import { publishLive } from '../engine/live';
 import { engine, onEngineSwap, type AkimboEngine, type Snapshot } from '../engine/runtime';
-import { classDefault, getKind, hasKind, isKindOf } from '../model/kinds';
+import { allFields, classDefault, getKind, hasKind, isKindOf } from '../model/kinds';
 import type { EditorAction, EditorState } from '../model/store';
 import type { FieldValue, SceneNode, Stage, Vec2 } from '../model/types';
 import { readSave, saveFields, writeSave, type SaveFile } from '../model/savegame';
@@ -38,6 +38,9 @@ interface Toast {
   text: string;
   tone: 'good' | 'bad' | 'info';
 }
+
+/** Toolbar tooltip width cap (styles.css .tool-tip max-width). */
+const TIP_MAX_W = 260;
 
 /** Tooltips for load-time contract findings (kernel check.rs). */
 const DIAG_HELP: Record<string, string> = {
@@ -140,6 +143,7 @@ export function Viewport({ state, stage, dispatch }: { state: EditorState; stage
 
   const load = useCallback(() => {
     if (!eng) return;
+    eng.syncArt(project.art);
     const err = eng.loadScene(sceneJson);
     if (err) toast(`Scene failed to load: ${err}`, 'bad');
   }, [eng, sceneJson, toast]);
@@ -188,7 +192,7 @@ export function Viewport({ state, stage, dispatch }: { state: EditorState; stage
   const saveNode = Object.values(project.globals).find((g) => hasKind(g.kind) && isKindOf(g.kind, 'Save'));
   const gameValue = (key: string, d: FieldValue): FieldValue => (gameNode ? (gameNode.values[key] ?? classDefault(gameNode.kind, key) ?? d) : d);
   /** This play session: where it started, and the Game's run carried between stage loads. */
-  const session = useRef<{ startStage: string; game: Record<string, unknown> | null; done: boolean } | null>(null);
+  const session = useRef<{ startStage: string; game: Record<string, unknown> | null; done: boolean; wraps?: Map<string, { class: string; left: number | null }[]> } | null>(null);
 
   /** Load a stage for play, seeding the globals: the run so far (or a new one) and the save file. */
   const loadPlay = useCallback(
@@ -197,7 +201,15 @@ export function Viewport({ state, stage, dispatch }: { state: EditorState; stage
       const live: Record<string, Record<string, unknown>> = {};
       if (gameNode) live[gameNode.id] = session.current?.game ?? { score: 0, coins: 0, time: 0, lives: Number(gameValue('starting_lives', 3)) };
       if (saveNode) live[saveNode.id] = saveFields(project);
-      const err = eng.loadScene(buildScene(project, st, live));
+      // Wraps carried from the stage before go to the one node of the same class here (the Player).
+      const wrapped: Record<string, { class: string; left: number | null }[]> = {};
+      for (const [kind, wraps] of session.current?.wraps ?? []) {
+        const same = Object.values(st.nodes).filter((n) => n.kind === kind);
+        if (same.length === 1) wrapped[same[0].id] = wraps;
+      }
+      if (session.current) session.current.wraps = undefined;
+      eng.syncArt(project.art);
+      const err = eng.loadScene(buildScene(project, st, live, wrapped));
       if (err) toast(`Scene failed to load: ${err}`, 'bad');
       eng.setMode('play');
       if (session.current) session.current.done = false;
@@ -208,10 +220,19 @@ export function Viewport({ state, stage, dispatch }: { state: EditorState; stage
 
   /** Remember the run (score, lives, …) from the engine before the stage is reloaded or left. */
   const carry = useCallback(() => {
-    if (!eng || !gameNode || !session.current) return;
-    const f = eng.snapshot().entities.find((x) => x.id === gameNode.id)?.fields;
+    if (!eng || !session.current) return;
+    const snap = eng.snapshot();
+    // Wrapped nodes (a FirePlayer) stay wrapped in the next stage, by their placed class.
+    const wraps = new Map<string, { class: string; left: number | null }[]>();
+    for (const x of snap.entities) {
+      const n = stage.nodes[x.id];
+      if (n && x.wraps?.length) wraps.set(n.kind, x.wraps);
+    }
+    session.current.wraps = wraps;
+    if (!gameNode) return;
+    const f = snap.entities.find((x) => x.id === gameNode.id)?.fields;
     if (f) session.current.game = { score: f.score, coins: f.coins, lives: f.lives, time: f.time };
-  }, [eng, gameNode]);
+  }, [eng, gameNode, stage]);
 
   const recordSave = useCallback(
     (patch: (file: SaveFile) => Partial<SaveFile>) => {
@@ -231,10 +252,14 @@ export function Viewport({ state, stage, dispatch }: { state: EditorState; stage
       let st = stage;
       const resume = saveNode && Boolean(saveNode.values.resume ?? classDefault(saveNode.kind, 'resume'));
       const last = resume ? project.stages.find((x) => x.id === readSave(project).last_stage) : undefined;
-      if (last && last.id !== stage.id) {
-        st = last;
-        dispatch({ type: 'setStage', id: last.id });
-        toast(`Resuming from ${last.name}`, 'info');
+      if (last) {
+        const run = readSave(project).run;
+        if (run && gameNode) session.current.game = { ...run, time: 0 };
+        if (last.id !== stage.id) {
+          st = last;
+          dispatch({ type: 'setStage', id: last.id });
+        }
+        toast(`Resuming from ${last.name}${run && gameNode ? ` with ${run.score} pts and ${run.lives} lives` : ''}`, 'info');
       }
       loadPlay(st);
       draw();
@@ -262,6 +287,7 @@ export function Viewport({ state, stage, dispatch }: { state: EditorState; stage
     recordSave((f) => ({
       cleared: [...new Set([...f.cleared, stage.id])],
       last_stage: next?.id ?? stage.id,
+      ...(run ? { run: { score, coins: Number(run.coins ?? 0), lives: Number(run.lives ?? 0) } } : {}),
       high_score: Math.max(f.high_score, score),
       ...(!next && run ? { best_time: f.best_time > 0 ? Math.min(f.best_time, time) : time } : {}),
     }));
@@ -278,14 +304,16 @@ export function Viewport({ state, stage, dispatch }: { state: EditorState; stage
   // Handle engine events (stage complete, lives, game over, respawn).
   const handleEvents = useCallback(() => {
     if (!eng) return;
-    const player = Object.values(stage.nodes).find((n) => isKindOf(n.kind, 'Player'));
     const events = eng.drainEvents();
     // Game over first: it replaces the restart that came with it.
     if (events.some((e) => e.name === 'GameOver')) {
       carry();
       const score = Number(session.current?.game?.score ?? 0);
       recordSave((f) => ({ high_score: Math.max(f.high_score, score) }));
-      if (session.current) session.current.game = null;
+      if (session.current) {
+        session.current.game = null;
+        session.current.wraps = undefined;
+      }
       const again = gameValue('on_game_over', 'Restart game') === 'Restart stage' ? stage : (project.stages.find((x) => x.id === gameValue('first_stage', '')) ?? project.stages[0]);
       toast(`Game over. Score ${score}.`, 'bad');
       if (again.id !== stage.id) dispatch({ type: 'setStage', id: again.id });
@@ -302,13 +330,16 @@ export function Viewport({ state, stage, dispatch }: { state: EditorState; stage
         const n = ev.source ? stage.nodes[ev.source] : undefined;
         toast(`+${n ? Number(n.values.value ?? classDefault(n.kind, 'value') ?? 1) : 1}`, 'good');
       }
-      // Built-in combat (ENGINE.md, "Combat"): a body with on_death = "Restart stage" died.
-      const restart = ev.name === 'RestartStage' || (ev.name === 'OutOfBounds' && ev.source === player?.id);
-      if (restart) {
+      // A body with on_death = "Restart stage" died: hurt, or fallen out of the stage (the
+      // kernel treats both as dying). Any body, whatever its class.
+      if (ev.name === 'RestartStage') {
+        const fell = events.some((e) => e.name === 'OutOfBounds' && e.source === ev.source);
         carry();
+        // A restart is the stage from the top: wraps don't survive it (only moving on keeps them).
+        if (session.current) session.current.wraps = undefined;
         const lives = session.current?.game?.lives;
         const left = gameNode && Number(gameValue('starting_lives', 3)) > 0 && lives !== undefined ? ` ${lives} ${lives === 1 ? 'life' : 'lives'} left.` : '';
-        toast(`${ev.name === 'RestartStage' ? 'Defeated.' : 'Fell out of the stage.'}${left}`, 'bad');
+        toast(`${fell ? 'Fell out of the stage.' : 'Defeated.'}${left}`, 'bad');
         loadPlay(stage);
         break;
       }
@@ -446,7 +477,7 @@ export function Viewport({ state, stage, dispatch }: { state: EditorState; stage
     const tag = (x: number, y: number, text: string) => {
       const [lx, ly] = toPx(x, y);
       g.setLineDash([]);
-      g.font = `600 ${10 * dpr}px "IBM Plex Mono", monospace`;
+      g.font = `600 ${10 * dpr}px Tahoma, Verdana, sans-serif`;
       g.fillStyle = '#5aaef0';
       g.fillRect(Math.round(lx) - dpr, Math.round(ly) - 18 * dpr, g.measureText(text).width + 10 * dpr, 16 * dpr);
       g.fillStyle = '#06101c';
@@ -690,6 +721,12 @@ export function Viewport({ state, stage, dispatch }: { state: EditorState; stage
     }
     if (tool !== 'select') return;
     const hit = hitAt(e.clientX, e.clientY);
+    // A block is selected like anything else: a node standing on it still wins, and
+    // background art selects its tilemap (its cells aren't blocks anything meets).
+    if (e.button === 0 && w && (!hit || isTilemap(stage.nodes[hit]))) {
+      const cell = cellAt(stage, w);
+      if (cell && !isBackgroundArt(cell.map)) return dispatch({ type: 'select', selection: { type: 'cell', id: cell.map.id, x: cell.x, y: cell.y } });
+    }
     if (hit) dispatch({ type: 'select', selection: { type: 'instance', id: hit } });
   };
 
@@ -719,12 +756,14 @@ export function Viewport({ state, stage, dispatch }: { state: EditorState; stage
   };
 
   // ── Toolbar tooltips: what each tool does, shown right away under its button ──
-  const [tip, setTip] = useState<{ label: string; key: string; desc: string; x: number; y: number } | null>(null);
+  // Anchored to the button's left edge, or to its right edge when it would run past the panel.
+  const [tip, setTip] = useState<{ label: string; key: string; desc: string; left?: number; right?: number } | null>(null);
   const tipProps = (label: string, key: string, desc: string) => ({
     onMouseEnter: (e: React.MouseEvent<HTMLElement>) => {
       const b = e.currentTarget.getBoundingClientRect();
-      const area = areaRef.current?.getBoundingClientRect();
-      setTip({ label, key, desc, x: b.left - (area?.left ?? 0), y: 8 });
+      const area = areaRef.current?.getBoundingClientRect() ?? new DOMRect(0, 0, window.innerWidth, window.innerHeight);
+      const fits = b.left + TIP_MAX_W + 8 <= area.right;
+      setTip({ label, key, desc, ...(fits ? { left: b.left - area.left } : { right: Math.max(0, area.right - b.right) }) });
     },
     onMouseLeave: () => setTip(null),
   });
@@ -755,8 +794,11 @@ export function Viewport({ state, stage, dispatch }: { state: EditorState; stage
   };
 
   // ── HUD data ──
-  const player = snapshot?.entities.find((x) => stage.nodes[x.id] && isKindOf(stage.nodes[x.id].kind, 'Player'));
-  const coinIds = Object.values(stage.nodes).filter((n) => isKindOf(n.kind, 'Collectible')).map((n) => n.id);
+  // The HUD follows whatever costs a life (`uses_lives`), the way the engine does: not a class name.
+  const has = (n: SceneNode, key: string) => allFields(n.kind).some((f) => f.key === key);
+  const flag = (n: SceneNode, key: string) => (n.values[key] ?? classDefault(n.kind, key)) === true;
+  const player = snapshot?.entities.find((x) => stage.nodes[x.id] && flag(stage.nodes[x.id], 'uses_lives'));
+  const coinIds = Object.values(stage.nodes).filter((n) => has(n, 'collected')).map((n) => n.id);
   const collected = snapshot?.entities.filter((x) => coinIds.includes(x.id) && x.hidden).length ?? 0;
   const gameLive = gameNode ? snapshot?.entities.find((x) => x.id === gameNode.id)?.fields : undefined;
   // What the player carries (possession.rs): held items by class, and power-ups still running.
@@ -767,7 +809,7 @@ export function Viewport({ state, stage, dispatch }: { state: EditorState; stage
       const f = x.fields ?? {};
       if ((f.owner as { ref?: string } | undefined)?.ref !== player.id || f.spent === true) continue;
       const kind = stage.nodes[x.id]?.kind;
-      if (!kind || !hasKind(kind) || isKindOf(kind, 'Inventory')) continue;
+      if (!kind || !hasKind(kind) || allFields(kind).some((f) => f.key === 'slots')) continue;
       by.set(kind, (by.get(kind) ?? 0) + 1);
     }
     return [...by].map(([kind, n]) => ({ kind, n }));
@@ -792,8 +834,8 @@ export function Viewport({ state, stage, dispatch }: { state: EditorState; stage
 
   return (
     <section className="viewport">
+      <div className="titlebar">Stage</div>
       <div className="viewport-toolbar">
-        <span className="vp-title">Stage</span>
         <div className="tool-group">
           {TOOLS.map((t) => (
             <button key={t.id} className={`tool-btn ${tool === t.id ? 'active' : ''}`} aria-label={t.label} {...tipProps(t.label, keyLabel(t.key), t.desc)} onClick={() => setTool(t.id)}>
@@ -885,7 +927,7 @@ export function Viewport({ state, stage, dispatch }: { state: EditorState; stage
                 </div>
               </>
             )}
-            <div className="paint-foot">{paintTarget ? 'Drag to paint, in any direction · ⌥ erases · right-click a cell to make it special' : 'Add a tilemap to paint into.'}</div>
+            <div className="paint-foot">{paintTarget ? 'Drag to paint, in any direction · ⌥ erases · click a block with Select to edit it' : 'Add a tilemap to paint into.'}</div>
           </div>
         )}
         <div className={`camera-frame ${play !== 'stopped' ? 'playing' : ''}`} style={{ width: frame.w, height: frame.h }} onPointerDown={onPointerDown}
@@ -1043,7 +1085,7 @@ export function Viewport({ state, stage, dispatch }: { state: EditorState; stage
         </div>
 
         {tip && (
-          <div className="tool-tip" style={{ left: tip.x, top: tip.y }} role="tooltip">
+          <div className="tool-tip" style={{ left: tip.left, right: tip.right, top: 8 }} role="tooltip">
             <div className="tool-tip-head">
               <span>{tip.label}</span>
               {tip.key && <kbd>{tip.key}</kbd>}

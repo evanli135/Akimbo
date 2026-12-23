@@ -6,7 +6,11 @@
 use akimbo_kernel::api::*;
 
 mod collectible_collect;
+mod collectible_pop_rise;
+mod collectible_pop_start;
 
 pub const SHIPPED: &[(&str, Shipped)] = &[
     ("Collectible.Collect", ship!(collectible_collect::collectible_collect, contract "f7f26b1adffc7c05", code include_bytes!("collectible_collect.rs"), "touch:Player", reads [], writes ["collected"], emits ["Collected"])),
+    ("Collectible.PopRise", ship!(collectible_pop_rise::collectible_pop_rise, contract "8796ae8ef3f19ef1", code include_bytes!("collectible_pop_rise.rs"), "tick", reads [], writes ["position"], emits [])),
+    ("Collectible.PopStart", ship!(collectible_pop_start::collectible_pop_start, contract "167b173c09f1de43", code include_bytes!("collectible_pop_start.rs"), "event:Dropped", reads [], writes ["pop_from", "pop_start"], emits [])),
 ];

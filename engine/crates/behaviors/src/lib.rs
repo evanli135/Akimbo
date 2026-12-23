@@ -7,6 +7,10 @@
 //!
 //! A behavior with no entry is reported by the kernel as *unimplemented*; one
 //! whose signature no longer matches its contract is *stale*.
+//!
+//! Agent files are checked by the behavior gate (`gate.rs`, run by `build.rs`)
+//! before this crate compiles, and nothing in it may use `unsafe`.
+#![forbid(unsafe_code)]
 
 use akimbo_kernel::api::*;
 
@@ -25,6 +29,7 @@ macro_rules! ship {
     };
 }
 
+pub mod gate;
 pub mod nodes;
 
 /// Find the implementation for a behavior key.

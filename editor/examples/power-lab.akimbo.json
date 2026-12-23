@@ -1,0 +1,2743 @@
+{
+  "name": "Power Lab",
+  "id": "power-lab",
+  "version": 6,
+  "registered": [
+    "Camera",
+    "Tilemap",
+    "Sprite",
+    "Body",
+    "Player",
+    "Enemy",
+    "Goal",
+    "PowerUp",
+    "Projectile",
+    "TextBox",
+    "Ground",
+    "TreasureBlock",
+    "SpentBlock",
+    "Brick",
+    "Game"
+  ],
+  "classes": [
+    {
+      "kind": "Hero",
+      "extends": "Player",
+      "description": "The knight you play. Grabbing a power-up turns them into its powered-up form for a while."
+    },
+    {
+      "kind": "FireHero",
+      "extends": "Hero",
+      "sprite": "fire_hero",
+      "description": "Powered up by a Fire Flower: the attack button throws fireballs instead of swinging."
+    },
+    {
+      "kind": "HammerHero",
+      "extends": "Hero",
+      "sprite": "hammer_hero",
+      "description": "Powered up by a Hammer: throws hammers in an arc, and smashes bricks from below."
+    },
+    {
+      "kind": "UmbrellaHero",
+      "extends": "Hero",
+      "sprite": "umbrella_hero",
+      "description": "Powered up by an Umbrella: floats, rising and falling slowly."
+    },
+    {
+      "kind": "MysteryPower",
+      "extends": "PowerUp",
+      "sprite": "mystery_orb",
+      "description": "What a Power Block pops out. The moment it\u2019s dropped it turns into a Fire Flower, a Hammer or an Umbrella, at random."
+    },
+    {
+      "kind": "FireFlower",
+      "extends": "MysteryPower",
+      "sprite": "fire_flower_art",
+      "description": "Grants the Fire power."
+    },
+    {
+      "kind": "Hammer",
+      "extends": "MysteryPower",
+      "sprite": "hammer_art",
+      "description": "Grants the Hammer power."
+    },
+    {
+      "kind": "Umbrella",
+      "extends": "MysteryPower",
+      "sprite": "umbrella_art",
+      "description": "Grants the Umbrella power."
+    },
+    {
+      "kind": "Fireball",
+      "extends": "Projectile",
+      "sprite": "fireball_spin",
+      "description": "Thrown by a FireHero. Flies straight and burns the first enemy it touches."
+    },
+    {
+      "kind": "ThrownHammer",
+      "extends": "Projectile",
+      "sprite": "hammer_spin",
+      "description": "Thrown by a HammerHero. Arcs up and down, hitting up to three enemies."
+    },
+    {
+      "kind": "PowerBar",
+      "extends": "Node2D",
+      "sprite": "power_bar",
+      "description": "Floats over the hero while a power lasts and drains as it runs out."
+    },
+    {
+      "kind": "PowerBlock",
+      "extends": "TreasureBlock",
+      "description": "A treasure block that holds a random power-up."
+    }
+  ],
+  "behaviors": {
+    "Player": [
+      {
+        "id": "bmx6j6z1z7",
+        "name": "Move",
+        "trigger": {
+          "kind": "tick"
+        },
+        "intent": "Run left/right from input; accelerate and decelerate smoothly.",
+        "rules": [
+          {
+            "id": "imx6j6z1z1",
+            "type": "reads",
+            "params": {
+              "targets": [
+                "Keyboard.left",
+                "Keyboard.right"
+              ]
+            }
+          },
+          {
+            "id": "imx6j6z1z2",
+            "type": "writes",
+            "params": {
+              "fields": [
+                "velocity.x"
+              ]
+            }
+          },
+          {
+            "id": "imx6j6z1z3",
+            "type": "clamp",
+            "params": {
+              "field": "velocity.x",
+              "min": "-max_speed",
+              "max": "max_speed"
+            }
+          }
+        ],
+        "checks": [
+          {
+            "id": "imx6j6z1z4",
+            "type": "always",
+            "params": {
+              "expr": "not stuck"
+            }
+          }
+        ],
+        "goals": [
+          {
+            "id": "imx6j6z1z5",
+            "type": "time_to_speed",
+            "params": {
+              "min": 0.2,
+              "max": 0.4,
+              "scenario": "run_right",
+              "weight": 1,
+              "required": false
+            }
+          },
+          {
+            "id": "imx6j6z1z6",
+            "type": "reach",
+            "params": {
+              "target": "Goal",
+              "scenario": "auto",
+              "weight": 1,
+              "required": true
+            }
+          }
+        ],
+        "status": "verified",
+        "score": 1
+      },
+      {
+        "id": "bmx6j6z1zd",
+        "name": "Jump",
+        "trigger": {
+          "kind": "tick"
+        },
+        "intent": "Variable-height jump; release early to cut it short. Honour coyote_time after leaving a ledge and jump_buffer before landing.",
+        "rules": [
+          {
+            "id": "imx6j6z1z8",
+            "type": "reads",
+            "params": {
+              "targets": [
+                "Keyboard.jump"
+              ]
+            }
+          },
+          {
+            "id": "imx6j6z1z9",
+            "type": "writes",
+            "params": {
+              "fields": [
+                "velocity.y"
+              ]
+            }
+          }
+        ],
+        "checks": [
+          {
+            "id": "imx6j6z1za",
+            "type": "always",
+            "params": {
+              "expr": "velocity.y is at least -20"
+            }
+          }
+        ],
+        "goals": [
+          {
+            "id": "imx6j6z1zb",
+            "type": "apex",
+            "params": {
+              "min": 3,
+              "max": 4,
+              "scenario": "jump_once",
+              "weight": 1,
+              "required": false
+            }
+          },
+          {
+            "id": "imx6j6z1zc",
+            "type": "airtime",
+            "params": {
+              "min": 0.5,
+              "max": 0.8,
+              "scenario": "jump_once",
+              "weight": 0.5,
+              "required": false
+            }
+          }
+        ],
+        "status": "verified",
+        "score": 0.92
+      },
+      {
+        "id": "bmx6j6z1zg",
+        "name": "Animate",
+        "trigger": {
+          "kind": "tick"
+        },
+        "intent": "Pick a clip from motion: jump while rising, fall while descending, run when moving on the ground, idle otherwise.",
+        "rules": [
+          {
+            "id": "imx6j6z1ze",
+            "type": "writes",
+            "params": {
+              "fields": [
+                "animation"
+              ]
+            }
+          }
+        ],
+        "checks": [
+          {
+            "id": "imx6j6z1zf",
+            "type": "always",
+            "params": {
+              "expr": "animation is in clips"
+            }
+          }
+        ],
+        "goals": [],
+        "status": "verified",
+        "score": 1
+      }
+    ],
+    "Enemy": [
+      {
+        "id": "bmx6j6z1zm",
+        "name": "Patrol",
+        "trigger": {
+          "kind": "tick"
+        },
+        "intent": "Walk between patrol bounds, turning at walls and ledges.",
+        "rules": [
+          {
+            "id": "imx6j6z1zh",
+            "type": "reads",
+            "params": {
+              "targets": [
+                "Tiles"
+              ]
+            }
+          },
+          {
+            "id": "imx6j6z1zi",
+            "type": "writes",
+            "params": {
+              "fields": [
+                "velocity.x",
+                "facing"
+              ]
+            }
+          },
+          {
+            "id": "imx6j6z1zj",
+            "type": "clamp",
+            "params": {
+              "field": "velocity.x",
+              "min": "-speed",
+              "max": "speed"
+            }
+          }
+        ],
+        "checks": [
+          {
+            "id": "imx6j6z1zk",
+            "type": "always",
+            "params": {
+              "expr": "position.x - spawn.x is between patrol_min and patrol_max"
+            }
+          }
+        ],
+        "goals": [
+          {
+            "id": "imx6j6z1zl",
+            "type": "turn_time",
+            "params": {
+              "max": 0.1,
+              "scenario": "wall_bounce",
+              "weight": 1,
+              "required": false
+            }
+          }
+        ],
+        "status": "failing",
+        "score": 0.61
+      },
+      {
+        "id": "bmx6j6z1zp",
+        "name": "Animate",
+        "trigger": {
+          "kind": "tick"
+        },
+        "intent": "Walk while moving, idle while still.",
+        "rules": [
+          {
+            "id": "imx6j6z1zn",
+            "type": "writes",
+            "params": {
+              "fields": [
+                "animation"
+              ]
+            }
+          }
+        ],
+        "checks": [
+          {
+            "id": "imx6j6z1zo",
+            "type": "always",
+            "params": {
+              "expr": "animation is in clips"
+            }
+          }
+        ],
+        "goals": [],
+        "status": "verified",
+        "score": 1
+      }
+    ],
+    "Camera": [
+      {
+        "id": "bmx6j6z1zv",
+        "name": "Track",
+        "trigger": {
+          "kind": "tick"
+        },
+        "intent": "Follow the target inside the deadzone, leading in proportion to its speed. Hold still vertically during jumps; re-centre on landing.",
+        "rules": [
+          {
+            "id": "imx6j6z1zq",
+            "type": "reads",
+            "params": {
+              "targets": [
+                "follow"
+              ]
+            }
+          },
+          {
+            "id": "imx6j6z1zr",
+            "type": "writes",
+            "params": {
+              "fields": [
+                "position"
+              ]
+            }
+          },
+          {
+            "id": "imx6j6z1zs",
+            "type": "budget",
+            "params": {
+              "ops": 2000
+            }
+          }
+        ],
+        "checks": [
+          {
+            "id": "imx6j6z1zt",
+            "type": "always",
+            "params": {
+              "expr": "position is within 12 of follow"
+            }
+          }
+        ],
+        "goals": [
+          {
+            "id": "imx6j6z1zu",
+            "type": "distance_to",
+            "params": {
+              "max": 3,
+              "target": "follow",
+              "scenario": "run_right",
+              "weight": 1,
+              "required": false
+            }
+          }
+        ],
+        "status": "verified",
+        "score": 0.97
+      }
+    ],
+    "Goal": [
+      {
+        "id": "bmx6j6z1zy",
+        "name": "Complete",
+        "trigger": {
+          "kind": "touch",
+          "target": "Player",
+          "where": "not require_all or all_collected"
+        },
+        "intent": "Finish the stage.",
+        "rules": [
+          {
+            "id": "imx6j6z1zw",
+            "type": "emits",
+            "params": {
+              "events": [
+                "StageComplete"
+              ]
+            }
+          }
+        ],
+        "checks": [
+          {
+            "id": "imx6j6z1zx",
+            "type": "on",
+            "params": {
+              "event": "StageComplete",
+              "expr": "not require_all or all_collected"
+            }
+          }
+        ],
+        "goals": [],
+        "status": "verified",
+        "score": 1
+      }
+    ],
+    "Possession": [
+      {
+        "id": "bmx6j6z1z10",
+        "name": "PopStart",
+        "trigger": {
+          "kind": "event",
+          "event": "Dropped"
+        },
+        "intent": "A block dropped this: remember the time, and the bottom of the block it came from, as the start of the pop-out.",
+        "rules": [
+          {
+            "id": "imx6j6z1zz",
+            "type": "writes",
+            "params": {
+              "fields": [
+                "pop_start",
+                "pop_from"
+              ]
+            }
+          }
+        ],
+        "checks": [],
+        "goals": [],
+        "status": "unshipped"
+      },
+      {
+        "id": "bmx6j6z1z12",
+        "name": "PopRise",
+        "trigger": {
+          "kind": "tick"
+        },
+        "intent": "While a pop-out is under way (pop_start is not -1), rise out of the block: from where the pop began, move up `rise` tiles over `pop_time` seconds, then rest on top of it.",
+        "rules": [
+          {
+            "id": "imx6j6z1z11",
+            "type": "writes",
+            "params": {
+              "fields": [
+                "position"
+              ]
+            }
+          }
+        ],
+        "checks": [],
+        "goals": [],
+        "status": "unshipped"
+      }
+    ],
+    "Hero": [
+      {
+        "id": "bmx6j6z1z15",
+        "name": "PowerUp",
+        "trigger": {
+          "kind": "event",
+          "event": "PoweredUp"
+        },
+        "intent": "When I pick up a power-up, become its powered-up form for event.duration seconds: power \"Fire\" \u2192 FireHero, \"Hammer\" \u2192 HammerHero, \"Umbrella\" \u2192 UmbrellaHero. Any other power: do nothing.",
+        "rules": [
+          {
+            "id": "imx6j6z1z13",
+            "type": "emits",
+            "params": {
+              "events": [
+                "Wrap"
+              ]
+            }
+          },
+          {
+            "id": "imx6j6z1z14",
+            "type": "wraps",
+            "params": {
+              "classes": [
+                "FireHero",
+                "HammerHero",
+                "UmbrellaHero"
+              ]
+            }
+          }
+        ],
+        "checks": [],
+        "goals": [],
+        "status": "unshipped"
+      }
+    ],
+    "FireHero": [
+      {
+        "id": "bmx6j6z1z18",
+        "name": "Throw",
+        "trigger": {
+          "kind": "tick"
+        },
+        "intent": "When attack is pressed, throw a Fireball from my chest the way I face: 11 tiles/s, straight ahead. At most 2 in the air.",
+        "rules": [
+          {
+            "id": "imx6j6z1z16",
+            "type": "reads",
+            "params": {
+              "targets": [
+                "Keyboard.attack"
+              ]
+            }
+          },
+          {
+            "id": "imx6j6z1z17",
+            "type": "spawns",
+            "params": {
+              "classes": [
+                "Fireball"
+              ],
+              "max": 2
+            }
+          }
+        ],
+        "checks": [],
+        "goals": [],
+        "status": "unshipped"
+      }
+    ],
+    "HammerHero": [
+      {
+        "id": "bmx6j6z1z1b",
+        "name": "Throw",
+        "trigger": {
+          "kind": "tick"
+        },
+        "intent": "When attack is pressed, toss a ThrownHammer up and forward the way I face (5 tiles/s forward, 11 up) so it arcs. At most 2 in the air.",
+        "rules": [
+          {
+            "id": "imx6j6z1z19",
+            "type": "reads",
+            "params": {
+              "targets": [
+                "Keyboard.attack"
+              ]
+            }
+          },
+          {
+            "id": "imx6j6z1z1a",
+            "type": "spawns",
+            "params": {
+              "classes": [
+                "ThrownHammer"
+              ],
+              "max": 2
+            }
+          }
+        ],
+        "checks": [],
+        "goals": [],
+        "status": "unshipped"
+      }
+    ],
+    "MysteryPower": [
+      {
+        "id": "bmx6j6z1z1e",
+        "name": "Reveal",
+        "trigger": {
+          "kind": "event",
+          "event": "Dropped"
+        },
+        "intent": "When a block drops me, pick one of FireFlower, Hammer and Umbrella at random (each 1 in 3) and wrap myself in it for good.",
+        "rules": [
+          {
+            "id": "imx6j6z1z1c",
+            "type": "emits",
+            "params": {
+              "events": [
+                "Wrap"
+              ]
+            }
+          },
+          {
+            "id": "imx6j6z1z1d",
+            "type": "wraps",
+            "params": {
+              "classes": [
+                "FireFlower",
+                "Hammer",
+                "Umbrella"
+              ]
+            }
+          }
+        ],
+        "checks": [],
+        "goals": [],
+        "status": "unshipped"
+      }
+    ],
+    "PowerBar": [
+      {
+        "id": "bmx6j6z1z1i",
+        "name": "Show",
+        "trigger": {
+          "kind": "tick"
+        },
+        "intent": "While the nearest Hero is wrapped in a timed power, float just above their head and show how much time is left: clip t8 when full, down to t1 near the end (it blinks). Otherwise stay hidden.",
+        "rules": [
+          {
+            "id": "imx6j6z1z1f",
+            "type": "reads",
+            "params": {
+              "targets": [
+                "Hero"
+              ]
+            }
+          },
+          {
+            "id": "imx6j6z1z1g",
+            "type": "writes",
+            "params": {
+              "fields": [
+                "position",
+                "visible",
+                "animation"
+              ]
+            }
+          }
+        ],
+        "checks": [
+          {
+            "id": "imx6j6z1z1h",
+            "type": "always",
+            "params": {
+              "expr": "animation is in clips"
+            }
+          }
+        ],
+        "goals": [],
+        "status": "unshipped"
+      }
+    ]
+  },
+  "disabledBehaviors": {},
+  "classDefaults": {
+    "Hero": {
+      "breaks_blocks": false
+    },
+    "FireHero": {
+      "attack_input": ""
+    },
+    "HammerHero": {
+      "attack_input": "",
+      "breaks_blocks": true
+    },
+    "UmbrellaHero": {
+      "gravity_scale": 0.3,
+      "air_control": 1
+    },
+    "MysteryPower": {
+      "duration": 5,
+      "pickup_radius": 0.6
+    },
+    "FireFlower": {
+      "power": "Fire"
+    },
+    "Hammer": {
+      "power": "Hammer"
+    },
+    "Umbrella": {
+      "power": "Umbrella"
+    },
+    "Fireball": {
+      "team": "Player",
+      "speed": 11,
+      "lifetime": 1.2,
+      "contact_damage": 1,
+      "size": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "ThrownHammer": {
+      "team": "Player",
+      "speed": 6,
+      "lifetime": 2.5,
+      "pierce": 2,
+      "contact_damage": 2,
+      "gravity_scale": 1,
+      "size": {
+        "x": 0.7,
+        "y": 0.7
+      }
+    },
+    "PowerBar": {
+      "z_index": 20,
+      "visible": false
+    },
+    "PowerBlock": {
+      "drops": "MysteryPower",
+      "drop_count": 1,
+      "becomes": "SpentBlock"
+    },
+    "Enemy": {
+      "speed": 1.6
+    }
+  },
+  "globals": {
+    "nmx6j6z1z1": {
+      "id": "nmx6j6z1z1",
+      "kind": "Keyboard",
+      "name": "Keyboard",
+      "parent": null,
+      "children": [],
+      "values": {}
+    },
+    "nmx6j6z1z2": {
+      "id": "nmx6j6z1z2",
+      "kind": "Mouse",
+      "name": "Mouse",
+      "parent": null,
+      "children": [],
+      "values": {}
+    },
+    "nmx6j6z1z3": {
+      "id": "nmx6j6z1z3",
+      "kind": "Game",
+      "name": "Game",
+      "parent": null,
+      "children": [],
+      "values": {}
+    }
+  },
+  "stages": [
+    {
+      "id": "stage-lab",
+      "name": "Lab",
+      "rootId": "nmx6j6z1z4",
+      "nodes": {
+        "nmx6j6z1z4": {
+          "id": "nmx6j6z1z4",
+          "kind": "Stage",
+          "name": "Stage",
+          "parent": null,
+          "children": [
+            "nmx6j6z1z5",
+            "nmx6j6z1z6",
+            "nmx6j6z1z7",
+            "nmx6j6z1z8",
+            "nmx6j6z1z9",
+            "nmx6j6z1za",
+            "nmx6j6z1zg"
+          ],
+          "values": {
+            "bounds": {
+              "x": 92,
+              "y": 18
+            },
+            "background": "#22305e",
+            "spawn": "nmx6j6z1z5"
+          }
+        },
+        "nmx6j6z1z5": {
+          "id": "nmx6j6z1z5",
+          "kind": "Hero",
+          "name": "Hero",
+          "parent": "nmx6j6z1z4",
+          "children": [],
+          "values": {
+            "position": {
+              "x": 3,
+              "y": 15
+            }
+          }
+        },
+        "nmx6j6z1z6": {
+          "id": "nmx6j6z1z6",
+          "kind": "Camera",
+          "name": "Camera",
+          "parent": "nmx6j6z1z4",
+          "children": [],
+          "values": {
+            "follow": "nmx6j6z1z5",
+            "position": {
+              "x": 10,
+              "y": 10
+            }
+          }
+        },
+        "nmx6j6z1z7": {
+          "id": "nmx6j6z1z7",
+          "kind": "Tilemap",
+          "name": "Ground",
+          "parent": "nmx6j6z1z4",
+          "children": [],
+          "values": {
+            "tileset": "tiles/meadow.tset",
+            "cells": "#...........................................................................................\n#...........................................................................................\n#...........................................................................................\n#...........................................................................................\n#...........................................................................................\n#...........................................................................................\n#...........................................................................................\n#...........................................................................................\n#.............................................................########......................\n#...........................................................................................\n#...........................................................................................\n#......P...P...P...P...P...P........BBBBBBBB............###...............PP................\n#.................................................B.........................................\n#.................................................B.........................................\n#.................................................B.........................................\n############################################################################################\n############################################################################################\n############################################################################################",
+            "palette": {
+              "#": "Ground",
+              "P": "PowerBlock",
+              "B": "Brick"
+            }
+          }
+        },
+        "nmx6j6z1z8": {
+          "id": "nmx6j6z1z8",
+          "kind": "PowerBar",
+          "name": "Power Bar",
+          "parent": "nmx6j6z1z4",
+          "children": [],
+          "values": {
+            "position": {
+              "x": 3,
+              "y": 13
+            }
+          }
+        },
+        "nmx6j6z1z9": {
+          "id": "nmx6j6z1z9",
+          "kind": "TextBox",
+          "name": "Hint",
+          "parent": "nmx6j6z1z4",
+          "children": [],
+          "values": {
+            "position": {
+              "x": 15,
+              "y": 6
+            },
+            "text": "Bump a ? block from below.\nX or J uses the power.",
+            "text_size": 1
+          }
+        },
+        "nmx6j6z1za": {
+          "id": "nmx6j6z1za",
+          "kind": "Directory",
+          "name": "Enemies",
+          "parent": "nmx6j6z1z4",
+          "children": [
+            "nmx6j6z1zb",
+            "nmx6j6z1zc",
+            "nmx6j6z1zd",
+            "nmx6j6z1ze",
+            "nmx6j6z1zf"
+          ],
+          "values": {}
+        },
+        "nmx6j6z1zb": {
+          "id": "nmx6j6z1zb",
+          "kind": "Enemy",
+          "name": "Slime 1",
+          "parent": "nmx6j6z1za",
+          "children": [],
+          "values": {
+            "position": {
+              "x": 32,
+              "y": 15
+            }
+          }
+        },
+        "nmx6j6z1zc": {
+          "id": "nmx6j6z1zc",
+          "kind": "Enemy",
+          "name": "Slime 2",
+          "parent": "nmx6j6z1za",
+          "children": [],
+          "values": {
+            "position": {
+              "x": 45,
+              "y": 15
+            }
+          }
+        },
+        "nmx6j6z1zd": {
+          "id": "nmx6j6z1zd",
+          "kind": "Enemy",
+          "name": "Slime 3",
+          "parent": "nmx6j6z1za",
+          "children": [],
+          "values": {
+            "position": {
+              "x": 58,
+              "y": 15
+            }
+          }
+        },
+        "nmx6j6z1ze": {
+          "id": "nmx6j6z1ze",
+          "kind": "Enemy",
+          "name": "Slime 4",
+          "parent": "nmx6j6z1za",
+          "children": [],
+          "values": {
+            "position": {
+              "x": 72,
+              "y": 15
+            }
+          }
+        },
+        "nmx6j6z1zf": {
+          "id": "nmx6j6z1zf",
+          "kind": "Enemy",
+          "name": "Slime 5",
+          "parent": "nmx6j6z1za",
+          "children": [],
+          "values": {
+            "position": {
+              "x": 82,
+              "y": 15
+            }
+          }
+        },
+        "nmx6j6z1zg": {
+          "id": "nmx6j6z1zg",
+          "kind": "Goal",
+          "name": "Flag",
+          "parent": "nmx6j6z1z4",
+          "children": [],
+          "values": {
+            "position": {
+              "x": 89,
+              "y": 15
+            }
+          }
+        }
+      }
+    }
+  ],
+  "art": {
+    "mystery_orb": {
+      "w": 16,
+      "h": 16,
+      "palette": {
+        "k": "#1a1033",
+        "a": "#7b5cff",
+        "b": "#b89cff",
+        "c": "#ffffff",
+        "d": "#4a2fa8",
+        "y": "#ffe066"
+      },
+      "rows": [
+        "................",
+        ".y....kkkk......",
+        "....kkbbaakk....",
+        "...kbccbaaaak...",
+        "..kbccbaaaaadk..",
+        "..kbcbaaaaaadk..",
+        ".kbbaaaaaaaaddk.",
+        ".kbaaaaaaaaaadk.",
+        ".kaaaaaaaaaaadk.",
+        ".kaaaaaaaaaaddk.",
+        "..kaaaaaaaaddk..",
+        "..kdaaaaaadddk..",
+        "...kddaaddddk.y.",
+        "....kkddddkk....",
+        "......kkkk......",
+        "................"
+      ],
+      "clips": {
+        "idle": {
+          "fps": 6,
+          "loop": true,
+          "frames": [
+            [
+              "................",
+              ".y....kkkk......",
+              "....kkbbaakk....",
+              "...kbccbaaaak...",
+              "..kbccbaaaaadk..",
+              "..kbcbaaaaaadk..",
+              ".kbbaaaaaaaaddk.",
+              ".kbaaaaaaaaaadk.",
+              ".kaaaaaaaaaaadk.",
+              ".kaaaaaaaaaaddk.",
+              "..kaaaaaaaaddk..",
+              "..kdaaaaaadddk..",
+              "...kddaaddddk.y.",
+              "....kkddddkk....",
+              "......kkkk......",
+              "................"
+            ],
+            [
+              "................",
+              "......kkkk......",
+              "....kkbbaakk..y.",
+              "...kbccbaaaak...",
+              "..kbccbaaaaadk..",
+              "..kbcbaaaaaadk..",
+              ".kbbaaaaaaaaddk.",
+              ".kbaaaaaaaaaadk.",
+              ".kaaaaaaaaaaadk.",
+              ".kaaaaaaaaaaddk.",
+              "..kaaaaaaaaddk..",
+              "..kdaaaaaadddk..",
+              "...kddaaddddk...",
+              ".y..kkddddkk....",
+              "......kkkk......",
+              "................"
+            ],
+            [
+              "................",
+              "......kkkk......",
+              "....kkbbaakk....",
+              "...kbccbaaaak...",
+              "..kbccbaaaaadk..",
+              "..kbcbaaaaaadk..",
+              ".kbbaaaaaaaaddk.",
+              "ykbaaaaaaaaaadky",
+              ".kaaaaaaaaaaadk.",
+              ".kaaaaaaaaaaddk.",
+              "..kaaaaaaaaddk..",
+              "..kdaaaaaadddk..",
+              "...kddaaddddk...",
+              "....kkddddkk....",
+              "......kkkk......",
+              "................"
+            ],
+            [
+              ".......y........",
+              "......kkkk......",
+              "....kkbbaakk....",
+              "...kbccbaaaak...",
+              "..kbccbaaaaadk..",
+              "..kbcbaaaaaadk..",
+              ".kbbaaaaaaaaddk.",
+              ".kbaaaaaaaaaadk.",
+              ".kaaaaaaaaaaadk.",
+              ".kaaaaaaaaaaddk.",
+              "..kaaaaaaaaddk..",
+              "..kdaaaaaadddk..",
+              "...kddaaddddk...",
+              "....kkddddkk....",
+              "......kkkk......",
+              "........y......."
+            ]
+          ]
+        }
+      }
+    },
+    "fire_flower_art": {
+      "w": 16,
+      "h": 16,
+      "palette": {
+        "k": "#1b1020",
+        "o": "#ff7a1a",
+        "y": "#ffd23f",
+        "r": "#e8382a",
+        "w": "#fff6d8",
+        "g": "#3f9b3a",
+        "l": "#6fd25a"
+      },
+      "rows": [
+        "......kkkk......",
+        "....kkooookk....",
+        "...koyyyyyyok...",
+        "..koyrrrrrryok..",
+        "..koyrwwwwryok..",
+        "..koyrwwwwryok..",
+        "..koyrrrrrryok..",
+        "...koyyyyyyok...",
+        "....kkooookk....",
+        "......kggk......",
+        "..kk..kggk..kk..",
+        ".kllk.kggk.kllk.",
+        ".klllkkggkklllk.",
+        "..kllllggllllk..",
+        "...kkkkggkkkk...",
+        "......kkkk......"
+      ],
+      "clips": {
+        "idle": {
+          "fps": 6,
+          "loop": true,
+          "frames": [
+            [
+              "......kkkk......",
+              "....kkooookk....",
+              "...koyyyyyyok...",
+              "..koyrrrrrryok..",
+              "..koyrwwwwryok..",
+              "..koyrwwwwryok..",
+              "..koyrrrrrryok..",
+              "...koyyyyyyok...",
+              "....kkooookk....",
+              "......kggk......",
+              "..kk..kggk..kk..",
+              ".kllk.kggk.kllk.",
+              ".klllkkggkklllk.",
+              "..kllllggllllk..",
+              "...kkkkggkkkk...",
+              "......kkkk......"
+            ],
+            [
+              "......kkkk......",
+              "....kkrrrrkk....",
+              "...kryyyyyyrk...",
+              "..kryooooooyrk..",
+              "..kryowwwwoyrk..",
+              "..kryowwwwoyrk..",
+              "..kryooooooyrk..",
+              "...kryyyyyyrk...",
+              "....kkrrrrkk....",
+              "......kggk......",
+              "..kk..kggk..kk..",
+              ".kllk.kggk.kllk.",
+              ".klllkkggkklllk.",
+              "..kllllggllllk..",
+              "...kkkkggkkkk...",
+              "......kkkk......"
+            ],
+            [
+              "......kkkk......",
+              "....kkooookk....",
+              "...koyyyyyyok...",
+              "..koyrrrrrryok..",
+              "..koyrwwwwryok..",
+              "..koyrwwwwryok..",
+              "..koyrrrrrryok..",
+              "...koyyyyyyok...",
+              "....kkooookk....",
+              "......kggk......",
+              "..kk..kggk..kk..",
+              ".kllk.kggk.kllk.",
+              ".klllkkggkklllk.",
+              "..kllllggllllk..",
+              "...kkkkggkkkk...",
+              "......kkkk......"
+            ],
+            [
+              "......kkkk......",
+              "....kkyyyykk....",
+              "...kyooooooyk...",
+              "..kyorrrrrroyk..",
+              "..kyorwwwwroyk..",
+              "..kyorwwwwroyk..",
+              "..kyorrrrrroyk..",
+              "...kyooooooyk...",
+              "....kkyyyykk....",
+              "......kggk......",
+              "..kk..kggk..kk..",
+              ".kllk.kggk.kllk.",
+              ".klllkkggkklllk.",
+              "..kllllggllllk..",
+              "...kkkkggkkkk...",
+              "......kkkk......"
+            ]
+          ]
+        }
+      }
+    },
+    "hammer_art": {
+      "w": 16,
+      "h": 16,
+      "palette": {
+        "k": "#1b1020",
+        "s": "#9aa4b1",
+        "c": "#e8eef5",
+        "d": "#5b6472",
+        "w": "#b0723a",
+        "b": "#6b3b1f"
+      },
+      "rows": [
+        "................",
+        "..kkkkkkkkkkkk..",
+        "..kcccsssssssk..",
+        "..kcssssssssdk..",
+        "..ksssssssssdk..",
+        "..kddddddddddk..",
+        "..kkkkkwwkkkkk..",
+        "......kwwk......",
+        "......kwwk......",
+        "......kwwk......",
+        "......kwwk......",
+        "......kbbk......",
+        "......kbbk......",
+        "......kwwk......",
+        "......kkkk......",
+        "................"
+      ],
+      "clips": {
+        "idle": {
+          "fps": 4,
+          "loop": true,
+          "frames": [
+            [
+              "................",
+              "..kkkkkkkkkkkk..",
+              "..kcccsssssssk..",
+              "..kcssssssssdk..",
+              "..ksssssssssdk..",
+              "..kddddddddddk..",
+              "..kkkkkwwkkkkk..",
+              "......kwwk......",
+              "......kwwk......",
+              "......kwwk......",
+              "......kwwk......",
+              "......kbbk......",
+              "......kbbk......",
+              "......kwwk......",
+              "......kkkk......",
+              "................"
+            ],
+            [
+              "................",
+              "..kkkkkkkkkkkk..",
+              "..kcccsssscssk..",
+              "..kcssssssscdk..",
+              "..ksssssssssdk..",
+              "..kddddddddddk..",
+              "..kkkkkwwkkkkk..",
+              "......kwwk......",
+              "......kwwk......",
+              "......kwwk......",
+              "......kwwk......",
+              "......kbbk......",
+              "......kbbk......",
+              "......kwwk......",
+              "......kkkk......",
+              "................"
+            ],
+            [
+              "................",
+              "................",
+              "..kkkkkkkkkkkk..",
+              "..kcccsssssssk..",
+              "..kcssssssssdk..",
+              "..ksssssssssdk..",
+              "..kddddddddddk..",
+              "..kkkkkwwkkkkk..",
+              "......kwwk......",
+              "......kwwk......",
+              "......kwwk......",
+              "......kwwk......",
+              "......kbbk......",
+              "......kbbk......",
+              "......kwwk......",
+              "......kkkk......"
+            ],
+            [
+              "................",
+              "................",
+              "..kkkkkkkkkkkk..",
+              "..kcccsssssssk..",
+              "..kcssssssssdk..",
+              "..ksssssssssdk..",
+              "..kddddddddddk..",
+              "..kkkkkwwkkkkk..",
+              "......kwwk......",
+              "......kwwk......",
+              "......kwwk......",
+              "......kwwk......",
+              "......kbbk......",
+              "......kbbk......",
+              "......kwwk......",
+              "......kkkk......"
+            ]
+          ]
+        }
+      }
+    },
+    "umbrella_art": {
+      "w": 16,
+      "h": 16,
+      "palette": {
+        "k": "#1b1020",
+        "p": "#ff6fa8",
+        "w": "#fff1f6",
+        "b": "#8a5a33"
+      },
+      "rows": [
+        "................",
+        ".......kk.......",
+        ".....kkppkk.....",
+        "...kkppwwppkk...",
+        "..kppwwppwwppk..",
+        ".kpwwppwwppwwpk.",
+        ".kkpkkpkkpkkpkk.",
+        "......kbk.......",
+        "......kbk.......",
+        "......kbk.......",
+        "......kbk.......",
+        "......kbk.......",
+        "......kbk.kk....",
+        "......kbkkbk....",
+        ".......kbbk.....",
+        "........kk......"
+      ],
+      "clips": {
+        "idle": {
+          "fps": 3,
+          "loop": true,
+          "frames": [
+            [
+              "................",
+              ".......kk.......",
+              ".....kkppkk.....",
+              "...kkppwwppkk...",
+              "..kppwwppwwppk..",
+              ".kpwwppwwppwwpk.",
+              ".kkpkkpkkpkkpkk.",
+              "......kbk.......",
+              "......kbk.......",
+              "......kbk.......",
+              "......kbk.......",
+              "......kbk.......",
+              "......kbk.kk....",
+              "......kbkkbk....",
+              ".......kbbk.....",
+              "........kk......"
+            ],
+            [
+              ".......kk.......",
+              ".....kkppkk.....",
+              "...kkppwwppkk...",
+              "..kppwwppwwppk..",
+              ".kpwwppwwppwwpk.",
+              ".kkpkkpkkpkkpkk.",
+              "......kbk.......",
+              "......kbk.......",
+              "......kbk.......",
+              "......kbk.......",
+              "......kbk.......",
+              "......kbk.kk....",
+              "......kbkkbk....",
+              ".......kbbk.....",
+              "........kk......",
+              "................"
+            ],
+            [
+              "................",
+              ".......kk.......",
+              ".....kkwwkk.....",
+              "...kkwwppwwkk...",
+              "..kwwppwwppwwk..",
+              ".kwppwwppwwppwk.",
+              ".kkwkkwkkwkkwkk.",
+              "......kbk.......",
+              "......kbk.......",
+              "......kbk.......",
+              "......kbk.......",
+              "......kbk.......",
+              "......kbk.kk....",
+              "......kbkkbk....",
+              ".......kbbk.....",
+              "........kk......"
+            ],
+            [
+              ".......kk.......",
+              ".....kkppkk.....",
+              "...kkppwwppkk...",
+              "..kppwwppwwppk..",
+              ".kpwwppwwppwwpk.",
+              ".kkpkkpkkpkkpkk.",
+              "......kbk.......",
+              "......kbk.......",
+              "......kbk.......",
+              "......kbk.......",
+              "......kbk.......",
+              "......kbk.kk....",
+              "......kbkkbk....",
+              ".......kbbk.....",
+              "........kk......",
+              "................"
+            ]
+          ]
+        }
+      }
+    },
+    "fireball_spin": {
+      "w": 8,
+      "h": 8,
+      "palette": {
+        "k": "#9a1f12",
+        "o": "#ff7a1a",
+        "y": "#ffd23f",
+        "w": "#ffffff"
+      },
+      "rows": [
+        "..kkkk..",
+        ".kooook.",
+        "kowyyook",
+        "koyyyyok",
+        "koyyyyok",
+        "kooyyook",
+        ".kooook.",
+        "..kkkk.."
+      ],
+      "clips": {
+        "idle": {
+          "fps": 12,
+          "loop": true,
+          "frames": [
+            [
+              "..kkkk..",
+              ".kooook.",
+              "kowyyook",
+              "koyyyyok",
+              "koyyyyok",
+              "kooyyook",
+              ".kooook.",
+              "..kkkk.."
+            ],
+            [
+              "..kkkk..",
+              ".kooook.",
+              "kooyywok",
+              "koyyyyok",
+              "koyyyyok",
+              "kooyyook",
+              ".kooook.",
+              "..kkkk.."
+            ],
+            [
+              "..kkkk..",
+              ".kooook.",
+              "kooyyook",
+              "koyyyyok",
+              "koyyyyok",
+              "kooyywok",
+              ".kooook.",
+              "..kkkk.."
+            ],
+            [
+              "..kkkk..",
+              ".kooook.",
+              "kooyyook",
+              "koyyyyok",
+              "koyyyyok",
+              "kowyyook",
+              ".kooook.",
+              "..kkkk.."
+            ]
+          ]
+        }
+      }
+    },
+    "hammer_spin": {
+      "w": 12,
+      "h": 12,
+      "palette": {
+        "k": "#1b1020",
+        "s": "#9aa4b1",
+        "c": "#e8eef5",
+        "d": "#5b6472",
+        "w": "#b0723a",
+        "b": "#6b3b1f"
+      },
+      "rows": [
+        "............",
+        ".kkkkkkkkkk.",
+        ".kccssssssk.",
+        ".ksssssssdk.",
+        ".kddddddddk.",
+        ".kkkkwwkkkk.",
+        "....kwwk....",
+        "....kwwk....",
+        "....kbbk....",
+        "....kbbk....",
+        "....kkkk....",
+        "............"
+      ],
+      "clips": {
+        "idle": {
+          "fps": 12,
+          "loop": true,
+          "frames": [
+            [
+              "............",
+              ".kkkkkkkkkk.",
+              ".kccssssssk.",
+              ".ksssssssdk.",
+              ".kddddddddk.",
+              ".kkkkwwkkkk.",
+              "....kwwk....",
+              "....kwwk....",
+              "....kbbk....",
+              "....kbbk....",
+              "....kkkk....",
+              "............"
+            ],
+            [
+              "............",
+              "......kkkkk.",
+              "......kdsck.",
+              "......kdsck.",
+              ".kkkkkkdssk.",
+              ".kbbwwwdssk.",
+              ".kbbwwwdssk.",
+              ".kkkkkkdssk.",
+              "......kdssk.",
+              "......kddsk.",
+              "......kkkkk.",
+              "............"
+            ],
+            [
+              "............",
+              "....kkkk....",
+              "....kbbk....",
+              "....kbbk....",
+              "....kwwk....",
+              "....kwwk....",
+              ".kkkkwwkkkk.",
+              ".kddddddddk.",
+              ".kdsssssssk.",
+              ".ksssssscck.",
+              ".kkkkkkkkkk.",
+              "............"
+            ],
+            [
+              "............",
+              ".kkkkk......",
+              ".ksddk......",
+              ".kssdk......",
+              ".kssdkkkkkk.",
+              ".kssdwwwbbk.",
+              ".kssdwwwbbk.",
+              ".kssdkkkkkk.",
+              ".kcsdk......",
+              ".kcsdk......",
+              ".kkkkk......",
+              "............"
+            ]
+          ]
+        }
+      }
+    },
+    "fire_hero": {
+      "w": 16,
+      "h": 16,
+      "palette": {
+        "k": "#1d1842",
+        "r": "#ffb43b",
+        "c": "#ffffff",
+        "s": "#e8e2d6",
+        "t": "#c4321f",
+        "f": "#ffdcc0",
+        "b": "#f6f1e4",
+        "g": "#e8382a",
+        "d": "#9c6440"
+      },
+      "rows": [
+        "......kkkk......",
+        ".....krrrrk.....",
+        "....kkkkkkkk....",
+        "...kcsssssssk...",
+        "...kssssssssk...",
+        "...ksffffffsk...",
+        "...ksfkffkfsk...",
+        "...kssffffssk...",
+        "....kkkkkkkk....",
+        "..kkbbbbbbbbkk..",
+        ".kskbbbgbbbbksk.",
+        ".kkkbbgggbbbkkk.",
+        "...kttttttttk...",
+        "...ktttkktttk...",
+        "...kddk..kddk...",
+        "...kkkk..kkkk..."
+      ],
+      "clips": {
+        "idle": {
+          "fps": 3,
+          "loop": true,
+          "frames": [
+            [
+              "......kkkk......",
+              ".....krrrrk.....",
+              "....kkkkkkkk....",
+              "...kcsssssssk...",
+              "...kssssssssk...",
+              "...ksffffffsk...",
+              "...ksfkffkfsk...",
+              "...kssffffssk...",
+              "....kkkkkkkk....",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk..."
+            ],
+            [
+              "......kkkk......",
+              ".....krrrrk.....",
+              "....kkkkkkkk....",
+              "...kcsssssssk...",
+              "...kssssssssk...",
+              "...ksffffffsk...",
+              "...ksfkffkfsk...",
+              "...kssffffssk...",
+              "....kkkkkkkk....",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk..."
+            ],
+            [
+              "......kkkk......",
+              ".....krrrrk.....",
+              "....kkkkkkkk....",
+              "...kcsssssssk...",
+              "...kssssssssk...",
+              "...ksffffffsk...",
+              "...ksfkffkfsk...",
+              "...kssffffssk...",
+              "....kkkkkkkk....",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk..."
+            ],
+            [
+              "......kkkk......",
+              ".....krrrrk.....",
+              "....kkkkkkkk....",
+              "...kcsssssssk...",
+              "...kssssssssk...",
+              "...ksffffffsk...",
+              "...ksfkffkfsk...",
+              "...kssffffssk...",
+              "....kkkkkkkk....",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk..."
+            ],
+            [
+              "......kkkk......",
+              ".....krrrrk.....",
+              "....kkkkkkkk....",
+              "...kcsssssssk...",
+              "...kssssssssk...",
+              "...ksffffffsk...",
+              "...ksfkffkfsk...",
+              "...kssffffssk...",
+              "....kkkkkkkk....",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk..."
+            ],
+            [
+              "......kkkk......",
+              ".....krrrrk.....",
+              "....kkkkkkkk....",
+              "...kcsssssssk...",
+              "...kssssssssk...",
+              "...ksffffffsk...",
+              "...ksfkffkfsk...",
+              "...kssffffssk...",
+              "....kkkkkkkk....",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk..."
+            ],
+            [
+              "......kkkk......",
+              ".....krrrrk.....",
+              "....kkkkkkkk....",
+              "...kcsssssssk...",
+              "...kssssssssk...",
+              "...ksffffffsk...",
+              "...ksffffffsk...",
+              "...kssffffssk...",
+              "....kkkkkkkk....",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk..."
+            ],
+            [
+              "......kkkk......",
+              ".....krrrrk.....",
+              "....kkkkkkkk....",
+              "...kcsssssssk...",
+              "...kssssssssk...",
+              "...ksffffffsk...",
+              "...ksfkffkfsk...",
+              "...kssffffssk...",
+              "....kkkkkkkk....",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk..."
+            ]
+          ]
+        },
+        "run": {
+          "fps": 7,
+          "loop": true,
+          "frames": [
+            [
+              "......kkkk......",
+              ".....krrrrk.....",
+              "....kkkkkkkk....",
+              "...kcsssssssk...",
+              "...kssssssssk...",
+              "...ksffffffsk...",
+              "...ksfkffkfsk...",
+              "...kssffffssk...",
+              "....kkkkkkkk....",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "..ktttk..ktttk..",
+              ".kddk......kddk.",
+              ".kkkk......kkkk."
+            ],
+            [
+              ".....krrrrk.....",
+              "....kkkkkkkk....",
+              "...kcsssssssk...",
+              "...kssssssssk...",
+              "...ksffffffsk...",
+              "...ksfkffkfsk...",
+              "...kssffffssk...",
+              "....kkkkkkkk....",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk...",
+              "................"
+            ],
+            [
+              "......kkkk......",
+              ".....krrrrk.....",
+              "....kkkkkkkk....",
+              "...kcsssssssk...",
+              "...kssssssssk...",
+              "...ksffffffsk...",
+              "...ksfkffkfsk...",
+              "...kssffffssk...",
+              "....kkkkkkkk....",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "..ktttk..ktttk..",
+              ".kddk......kddk.",
+              ".kkkk......kkkk."
+            ],
+            [
+              ".....krrrrk.....",
+              "....kkkkkkkk....",
+              "...kcsssssssk...",
+              "...kssssssssk...",
+              "...ksffffffsk...",
+              "...ksfkffkfsk...",
+              "...kssffffssk...",
+              "....kkkkkkkk....",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk...",
+              "................"
+            ]
+          ]
+        },
+        "jump": {
+          "fps": 1,
+          "loop": false,
+          "frames": [
+            [
+              "......kkkk......",
+              ".....krrrrk.....",
+              "....kkkkkkkk....",
+              "...kcsssssssk...",
+              "...kssssssssk...",
+              "...ksffffffsk...",
+              "...ksfkffkfsk...",
+              "...kssffffssk...",
+              ".kskkkkkkkkkksk.",
+              "..kkbbbbbbbbkk..",
+              "...kbbbgbbbbk...",
+              "...kbbgggbbbk...",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "....kdk..kdk....",
+              "....kkk..kkk...."
+            ]
+          ]
+        },
+        "fall": {
+          "fps": 1,
+          "loop": false,
+          "frames": [
+            [
+              "......kkkk......",
+              ".....krrrrk.....",
+              "....kkkkkkkk....",
+              "...kcsssssssk...",
+              "...kssssssssk...",
+              "...ksffffffsk...",
+              "...ksfkffkfsk...",
+              "...kssffffssk...",
+              "....kkkkkkkk....",
+              ".kskbbbbbbbbksk.",
+              ".kkkbbbgbbbbkkk.",
+              "...kbbgggbbbk...",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk..."
+            ]
+          ]
+        }
+      }
+    },
+    "hammer_hero": {
+      "w": 16,
+      "h": 16,
+      "palette": {
+        "k": "#1d1842",
+        "r": "#f6f1e4",
+        "c": "#f4f6ff",
+        "s": "#bcc4e0",
+        "t": "#2f6b34",
+        "f": "#ffdcc0",
+        "b": "#3f9a46",
+        "g": "#e8eef5",
+        "d": "#9c6440"
+      },
+      "rows": [
+        "......kkkk......",
+        ".....krrrrk.....",
+        "....kkkkkkkk....",
+        "...kcsssssssk...",
+        "...kssssssssk...",
+        "...ksffffffsk...",
+        "...ksfkffkfsk...",
+        "...kssffffssk...",
+        "....kkkkkkkk....",
+        "..kkbbbbbbbbkk..",
+        ".kskbbbgbbbbksk.",
+        ".kkkbbgggbbbkkk.",
+        "...kttttttttk...",
+        "...ktttkktttk...",
+        "...kddk..kddk...",
+        "...kkkk..kkkk..."
+      ],
+      "clips": {
+        "idle": {
+          "fps": 3,
+          "loop": true,
+          "frames": [
+            [
+              "......kkkk......",
+              ".....krrrrk.....",
+              "....kkkkkkkk....",
+              "...kcsssssssk...",
+              "...kssssssssk...",
+              "...ksffffffsk...",
+              "...ksfkffkfsk...",
+              "...kssffffssk...",
+              "....kkkkkkkk....",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk..."
+            ],
+            [
+              "......kkkk......",
+              ".....krrrrk.....",
+              "....kkkkkkkk....",
+              "...kcsssssssk...",
+              "...kssssssssk...",
+              "...ksffffffsk...",
+              "...ksfkffkfsk...",
+              "...kssffffssk...",
+              "....kkkkkkkk....",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk..."
+            ],
+            [
+              "......kkkk......",
+              ".....krrrrk.....",
+              "....kkkkkkkk....",
+              "...kcsssssssk...",
+              "...kssssssssk...",
+              "...ksffffffsk...",
+              "...ksfkffkfsk...",
+              "...kssffffssk...",
+              "....kkkkkkkk....",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk..."
+            ],
+            [
+              "......kkkk......",
+              ".....krrrrk.....",
+              "....kkkkkkkk....",
+              "...kcsssssssk...",
+              "...kssssssssk...",
+              "...ksffffffsk...",
+              "...ksfkffkfsk...",
+              "...kssffffssk...",
+              "....kkkkkkkk....",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk..."
+            ],
+            [
+              "......kkkk......",
+              ".....krrrrk.....",
+              "....kkkkkkkk....",
+              "...kcsssssssk...",
+              "...kssssssssk...",
+              "...ksffffffsk...",
+              "...ksfkffkfsk...",
+              "...kssffffssk...",
+              "....kkkkkkkk....",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk..."
+            ],
+            [
+              "......kkkk......",
+              ".....krrrrk.....",
+              "....kkkkkkkk....",
+              "...kcsssssssk...",
+              "...kssssssssk...",
+              "...ksffffffsk...",
+              "...ksfkffkfsk...",
+              "...kssffffssk...",
+              "....kkkkkkkk....",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk..."
+            ],
+            [
+              "......kkkk......",
+              ".....krrrrk.....",
+              "....kkkkkkkk....",
+              "...kcsssssssk...",
+              "...kssssssssk...",
+              "...ksffffffsk...",
+              "...ksffffffsk...",
+              "...kssffffssk...",
+              "....kkkkkkkk....",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk..."
+            ],
+            [
+              "......kkkk......",
+              ".....krrrrk.....",
+              "....kkkkkkkk....",
+              "...kcsssssssk...",
+              "...kssssssssk...",
+              "...ksffffffsk...",
+              "...ksfkffkfsk...",
+              "...kssffffssk...",
+              "....kkkkkkkk....",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk..."
+            ]
+          ]
+        },
+        "run": {
+          "fps": 7,
+          "loop": true,
+          "frames": [
+            [
+              "......kkkk......",
+              ".....krrrrk.....",
+              "....kkkkkkkk....",
+              "...kcsssssssk...",
+              "...kssssssssk...",
+              "...ksffffffsk...",
+              "...ksfkffkfsk...",
+              "...kssffffssk...",
+              "....kkkkkkkk....",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "..ktttk..ktttk..",
+              ".kddk......kddk.",
+              ".kkkk......kkkk."
+            ],
+            [
+              ".....krrrrk.....",
+              "....kkkkkkkk....",
+              "...kcsssssssk...",
+              "...kssssssssk...",
+              "...ksffffffsk...",
+              "...ksfkffkfsk...",
+              "...kssffffssk...",
+              "....kkkkkkkk....",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk...",
+              "................"
+            ],
+            [
+              "......kkkk......",
+              ".....krrrrk.....",
+              "....kkkkkkkk....",
+              "...kcsssssssk...",
+              "...kssssssssk...",
+              "...ksffffffsk...",
+              "...ksfkffkfsk...",
+              "...kssffffssk...",
+              "....kkkkkkkk....",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "..ktttk..ktttk..",
+              ".kddk......kddk.",
+              ".kkkk......kkkk."
+            ],
+            [
+              ".....krrrrk.....",
+              "....kkkkkkkk....",
+              "...kcsssssssk...",
+              "...kssssssssk...",
+              "...ksffffffsk...",
+              "...ksfkffkfsk...",
+              "...kssffffssk...",
+              "....kkkkkkkk....",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk...",
+              "................"
+            ]
+          ]
+        },
+        "jump": {
+          "fps": 1,
+          "loop": false,
+          "frames": [
+            [
+              "......kkkk......",
+              ".....krrrrk.....",
+              "....kkkkkkkk....",
+              "...kcsssssssk...",
+              "...kssssssssk...",
+              "...ksffffffsk...",
+              "...ksfkffkfsk...",
+              "...kssffffssk...",
+              ".kskkkkkkkkkksk.",
+              "..kkbbbbbbbbkk..",
+              "...kbbbgbbbbk...",
+              "...kbbgggbbbk...",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "....kdk..kdk....",
+              "....kkk..kkk...."
+            ]
+          ]
+        },
+        "fall": {
+          "fps": 1,
+          "loop": false,
+          "frames": [
+            [
+              "......kkkk......",
+              ".....krrrrk.....",
+              "....kkkkkkkk....",
+              "...kcsssssssk...",
+              "...kssssssssk...",
+              "...ksffffffsk...",
+              "...ksfkffkfsk...",
+              "...kssffffssk...",
+              "....kkkkkkkk....",
+              ".kskbbbbbbbbksk.",
+              ".kkkbbbgbbbbkkk.",
+              "...kbbgggbbbk...",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk..."
+            ]
+          ]
+        }
+      }
+    },
+    "umbrella_hero": {
+      "w": 16,
+      "h": 22,
+      "palette": {
+        "k": "#1d1842",
+        "r": "#ff6fa8",
+        "c": "#f4f6ff",
+        "s": "#bcc4e0",
+        "t": "#7f88ab",
+        "f": "#ffdcc0",
+        "b": "#86a4f2",
+        "g": "#f6d36b",
+        "d": "#9c6440",
+        "p": "#ff6fa8",
+        "w": "#fff1f6",
+        "h": "#8a5a33"
+      },
+      "rows": [
+        "......kkkk......",
+        "...kkkppppkkk...",
+        "..kppwwppwwppk..",
+        ".kpwwppwwppwwpk.",
+        ".kkpkkpkkpkkpkk.",
+        ".............h..",
+        "......kkkk...h..",
+        ".....krrrrk..h..",
+        "....kkkkkkkk.h..",
+        "...kcssssssskh..",
+        "...ksssssssskh..",
+        "...ksffffffskh..",
+        "...ksfkffkfskh..",
+        "...kssffffsskh..",
+        "....kkkkkkkk.h..",
+        "..kkbbbbbbbbkk..",
+        ".kskbbbgbbbbksk.",
+        ".kkkbbgggbbbkkk.",
+        "...kttttttttk...",
+        "...ktttkktttk...",
+        "...kddk..kddk...",
+        "...kkkk..kkkk..."
+      ],
+      "clips": {
+        "idle": {
+          "fps": 3,
+          "loop": true,
+          "frames": [
+            [
+              "......kkkk......",
+              "...kkkppppkkk...",
+              "..kppwwppwwppk..",
+              ".kpwwppwwppwwpk.",
+              ".kkpkkpkkpkkpkk.",
+              ".............h..",
+              "......kkkk...h..",
+              ".....krrrrk..h..",
+              "....kkkkkkkk.h..",
+              "...kcssssssskh..",
+              "...ksssssssskh..",
+              "...ksffffffskh..",
+              "...ksfkffkfskh..",
+              "...kssffffsskh..",
+              "....kkkkkkkk.h..",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk..."
+            ],
+            [
+              "......kkkk......",
+              "...kkkppppkkk...",
+              "..kppwwppwwppk..",
+              ".kpwwppwwppwwpk.",
+              ".kkpkkpkkpkkpkk.",
+              ".............h..",
+              "......kkkk...h..",
+              ".....krrrrk..h..",
+              "....kkkkkkkk.h..",
+              "...kcssssssskh..",
+              "...ksssssssskh..",
+              "...ksffffffskh..",
+              "...ksfkffkfskh..",
+              "...kssffffsskh..",
+              "....kkkkkkkk.h..",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk..."
+            ],
+            [
+              "......kkkk......",
+              "...kkkppppkkk...",
+              "..kppwwppwwppk..",
+              ".kpwwppwwppwwpk.",
+              ".kkpkkpkkpkkpkk.",
+              ".............h..",
+              "......kkkk...h..",
+              ".....krrrrk..h..",
+              "....kkkkkkkk.h..",
+              "...kcssssssskh..",
+              "...ksssssssskh..",
+              "...ksffffffskh..",
+              "...ksfkffkfskh..",
+              "...kssffffsskh..",
+              "....kkkkkkkk.h..",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk..."
+            ],
+            [
+              "......kkkk......",
+              "...kkkppppkkk...",
+              "..kppwwppwwppk..",
+              ".kpwwppwwppwwpk.",
+              ".kkpkkpkkpkkpkk.",
+              ".............h..",
+              "......kkkk...h..",
+              ".....krrrrk..h..",
+              "....kkkkkkkk.h..",
+              "...kcssssssskh..",
+              "...ksssssssskh..",
+              "...ksffffffskh..",
+              "...ksfkffkfskh..",
+              "...kssffffsskh..",
+              "....kkkkkkkk.h..",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk..."
+            ],
+            [
+              "......kkkk......",
+              "...kkkppppkkk...",
+              "..kppwwppwwppk..",
+              ".kpwwppwwppwwpk.",
+              ".kkpkkpkkpkkpkk.",
+              ".............h..",
+              "......kkkk...h..",
+              ".....krrrrk..h..",
+              "....kkkkkkkk.h..",
+              "...kcssssssskh..",
+              "...ksssssssskh..",
+              "...ksffffffskh..",
+              "...ksfkffkfskh..",
+              "...kssffffsskh..",
+              "....kkkkkkkk.h..",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk..."
+            ],
+            [
+              "......kkkk......",
+              "...kkkppppkkk...",
+              "..kppwwppwwppk..",
+              ".kpwwppwwppwwpk.",
+              ".kkpkkpkkpkkpkk.",
+              ".............h..",
+              "......kkkk...h..",
+              ".....krrrrk..h..",
+              "....kkkkkkkk.h..",
+              "...kcssssssskh..",
+              "...ksssssssskh..",
+              "...ksffffffskh..",
+              "...ksfkffkfskh..",
+              "...kssffffsskh..",
+              "....kkkkkkkk.h..",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk..."
+            ],
+            [
+              "......kkkk......",
+              "...kkkppppkkk...",
+              "..kppwwppwwppk..",
+              ".kpwwppwwppwwpk.",
+              ".kkpkkpkkpkkpkk.",
+              ".............h..",
+              "......kkkk...h..",
+              ".....krrrrk..h..",
+              "....kkkkkkkk.h..",
+              "...kcssssssskh..",
+              "...ksssssssskh..",
+              "...ksffffffskh..",
+              "...ksffffffskh..",
+              "...kssffffsskh..",
+              "....kkkkkkkk.h..",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk..."
+            ],
+            [
+              "......kkkk......",
+              "...kkkppppkkk...",
+              "..kppwwppwwppk..",
+              ".kpwwppwwppwwpk.",
+              ".kkpkkpkkpkkpkk.",
+              ".............h..",
+              "......kkkk...h..",
+              ".....krrrrk..h..",
+              "....kkkkkkkk.h..",
+              "...kcssssssskh..",
+              "...ksssssssskh..",
+              "...ksffffffskh..",
+              "...ksfkffkfskh..",
+              "...kssffffsskh..",
+              "....kkkkkkkk.h..",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk..."
+            ]
+          ]
+        },
+        "run": {
+          "fps": 7,
+          "loop": true,
+          "frames": [
+            [
+              "......kkkk......",
+              "...kkkppppkkk...",
+              "..kppwwppwwppk..",
+              ".kpwwppwwppwwpk.",
+              ".kkpkkpkkpkkpkk.",
+              ".............h..",
+              "......kkkk...h..",
+              ".....krrrrk..h..",
+              "....kkkkkkkk.h..",
+              "...kcssssssskh..",
+              "...ksssssssskh..",
+              "...ksffffffskh..",
+              "...ksfkffkfskh..",
+              "...kssffffsskh..",
+              "....kkkkkkkk.h..",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "..ktttk..ktttk..",
+              ".kddk......kddk.",
+              ".kkkk......kkkk."
+            ],
+            [
+              "......kkkk......",
+              "...kkkppppkkk...",
+              "..kppwwppwwppk..",
+              ".kpwwppwwppwwpk.",
+              ".kkpkkpkkpkkpkk.",
+              ".............h..",
+              ".....krrrrk..h..",
+              "....kkkkkkkk.h..",
+              "...kcssssssskh..",
+              "...ksssssssskh..",
+              "...ksffffffskh..",
+              "...ksfkffkfskh..",
+              "...kssffffsskh..",
+              "....kkkkkkkk.h..",
+              "..kkbbbbbbbbkh..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk...",
+              "................"
+            ],
+            [
+              "......kkkk......",
+              "...kkkppppkkk...",
+              "..kppwwppwwppk..",
+              ".kpwwppwwppwwpk.",
+              ".kkpkkpkkpkkpkk.",
+              ".............h..",
+              "......kkkk...h..",
+              ".....krrrrk..h..",
+              "....kkkkkkkk.h..",
+              "...kcssssssskh..",
+              "...ksssssssskh..",
+              "...ksffffffskh..",
+              "...ksfkffkfskh..",
+              "...kssffffsskh..",
+              "....kkkkkkkk.h..",
+              "..kkbbbbbbbbkk..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "..ktttk..ktttk..",
+              ".kddk......kddk.",
+              ".kkkk......kkkk."
+            ],
+            [
+              "......kkkk......",
+              "...kkkppppkkk...",
+              "..kppwwppwwppk..",
+              ".kpwwppwwppwwpk.",
+              ".kkpkkpkkpkkpkk.",
+              ".............h..",
+              ".....krrrrk..h..",
+              "....kkkkkkkk.h..",
+              "...kcssssssskh..",
+              "...ksssssssskh..",
+              "...ksffffffskh..",
+              "...ksfkffkfskh..",
+              "...kssffffsskh..",
+              "....kkkkkkkk.h..",
+              "..kkbbbbbbbbkh..",
+              ".kskbbbgbbbbksk.",
+              ".kkkbbgggbbbkkk.",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk...",
+              "................"
+            ]
+          ]
+        },
+        "jump": {
+          "fps": 1,
+          "loop": false,
+          "frames": [
+            [
+              "......kkkk......",
+              "...kkkppppkkk...",
+              "..kppwwppwwppk..",
+              ".kpwwppwwppwwpk.",
+              ".kkpkkpkkpkkpkk.",
+              ".............h..",
+              "......kkkk...h..",
+              ".....krrrrk..h..",
+              "....kkkkkkkk.h..",
+              "...kcssssssskh..",
+              "...ksssssssskh..",
+              "...ksffffffskh..",
+              "...ksfkffkfskh..",
+              "...kssffffsskh..",
+              ".kskkkkkkkkkkhk.",
+              "..kkbbbbbbbbkk..",
+              "...kbbbgbbbbk...",
+              "...kbbgggbbbk...",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "....kdk..kdk....",
+              "....kkk..kkk...."
+            ]
+          ]
+        },
+        "fall": {
+          "fps": 1,
+          "loop": false,
+          "frames": [
+            [
+              "......kkkk......",
+              "...kkkppppkkk...",
+              "..kppwwppwwppk..",
+              ".kpwwppwwppwwpk.",
+              ".kkpkkpkkpkkpkk.",
+              ".............h..",
+              "......kkkk...h..",
+              ".....krrrrk..h..",
+              "....kkkkkkkk.h..",
+              "...kcssssssskh..",
+              "...ksssssssskh..",
+              "...ksffffffskh..",
+              "...ksfkffkfskh..",
+              "...kssffffsskh..",
+              "....kkkkkkkk.h..",
+              ".kskbbbbbbbbksk.",
+              ".kkkbbbgbbbbkkk.",
+              "...kbbgggbbbk...",
+              "...kttttttttk...",
+              "...ktttkktttk...",
+              "...kddk..kddk...",
+              "...kkkk..kkkk..."
+            ]
+          ]
+        }
+      }
+    },
+    "power_bar": {
+      "w": 18,
+      "h": 5,
+      "palette": {
+        "k": "#140c24",
+        "e": "#2c2546",
+        "g": "#4ccb5a",
+        "h": "#a6f29a",
+        "y": "#f2c437",
+        "j": "#fff0a0",
+        "r": "#e0402e",
+        "s": "#ff9c8a"
+      },
+      "rows": [
+        "kkkkkkkkkkkkkkkkkk",
+        "ksseeeeeeeeeeeeeek",
+        "krreeeeeeeeeeeeeek",
+        "krreeeeeeeeeeeeeek",
+        "kkkkkkkkkkkkkkkkkk"
+      ],
+      "clips": {
+        "t1": {
+          "fps": 6,
+          "loop": true,
+          "frames": [
+            [
+              "kkkkkkkkkkkkkkkkkk",
+              "ksseeeeeeeeeeeeeek",
+              "krreeeeeeeeeeeeeek",
+              "krreeeeeeeeeeeeeek",
+              "kkkkkkkkkkkkkkkkkk"
+            ],
+            [
+              "kkkkkkkkkkkkkkkkkk",
+              "keeeeeeeeeeeeeeeek",
+              "keeeeeeeeeeeeeeeek",
+              "keeeeeeeeeeeeeeeek",
+              "kkkkkkkkkkkkkkkkkk"
+            ]
+          ]
+        },
+        "t2": {
+          "fps": 1,
+          "loop": false,
+          "frames": [
+            [
+              "kkkkkkkkkkkkkkkkkk",
+              "ksssseeeeeeeeeeeek",
+              "krrrreeeeeeeeeeeek",
+              "krrrreeeeeeeeeeeek",
+              "kkkkkkkkkkkkkkkkkk"
+            ]
+          ]
+        },
+        "t3": {
+          "fps": 1,
+          "loop": false,
+          "frames": [
+            [
+              "kkkkkkkkkkkkkkkkkk",
+              "kjjjjjjeeeeeeeeeek",
+              "kyyyyyyeeeeeeeeeek",
+              "kyyyyyyeeeeeeeeeek",
+              "kkkkkkkkkkkkkkkkkk"
+            ]
+          ]
+        },
+        "t4": {
+          "fps": 1,
+          "loop": false,
+          "frames": [
+            [
+              "kkkkkkkkkkkkkkkkkk",
+              "kjjjjjjjjeeeeeeeek",
+              "kyyyyyyyyeeeeeeeek",
+              "kyyyyyyyyeeeeeeeek",
+              "kkkkkkkkkkkkkkkkkk"
+            ]
+          ]
+        },
+        "t5": {
+          "fps": 1,
+          "loop": false,
+          "frames": [
+            [
+              "kkkkkkkkkkkkkkkkkk",
+              "kjjjjjjjjjjeeeeeek",
+              "kyyyyyyyyyyeeeeeek",
+              "kyyyyyyyyyyeeeeeek",
+              "kkkkkkkkkkkkkkkkkk"
+            ]
+          ]
+        },
+        "t6": {
+          "fps": 1,
+          "loop": false,
+          "frames": [
+            [
+              "kkkkkkkkkkkkkkkkkk",
+              "khhhhhhhhhhhheeeek",
+              "kggggggggggggeeeek",
+              "kggggggggggggeeeek",
+              "kkkkkkkkkkkkkkkkkk"
+            ]
+          ]
+        },
+        "t7": {
+          "fps": 1,
+          "loop": false,
+          "frames": [
+            [
+              "kkkkkkkkkkkkkkkkkk",
+              "khhhhhhhhhhhhhheek",
+              "kggggggggggggggeek",
+              "kggggggggggggggeek",
+              "kkkkkkkkkkkkkkkkkk"
+            ]
+          ]
+        },
+        "t8": {
+          "fps": 1,
+          "loop": false,
+          "frames": [
+            [
+              "kkkkkkkkkkkkkkkkkk",
+              "khhhhhhhhhhhhhhhhk",
+              "kggggggggggggggggk",
+              "kggggggggggggggggk",
+              "kkkkkkkkkkkkkkkkkk"
+            ]
+          ]
+        },
+        "idle": {
+          "fps": 1,
+          "loop": false,
+          "frames": [
+            [
+              "kkkkkkkkkkkkkkkkkk",
+              "khhhhhhhhhhhhhhhhk",
+              "kggggggggggggggggk",
+              "kggggggggggggggggk",
+              "kkkkkkkkkkkkkkkkkk"
+            ]
+          ]
+        }
+      }
+    }
+  }
+}

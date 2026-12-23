@@ -1,0 +1,426 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   PS4 — the console's home screen, by way of the Night Owl palette.
+
+   Scoped to html[data-theme='ps4']. What it borrows: a deep gradient ground
+   with slow light waves running across it, thin light type, panels that are
+   barely there (a hairline and a hint of glass), and a focus that glows white
+   and lifts a little. The four face-button colours (cross, circle, triangle,
+   square) mark the windows and run along the top bar.
+
+   Dark, "Night Owl": #011627 ink-blue, the Night Owl blues, cyan and violet.
+   Light, "Light Owl": the same layout on Night Owl's light sibling, with the
+   waves gone pale.
+
+   Hues keep their meaning: blue instance and selection, grey class, gold
+   global; stage and browser get their own face-button colour.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+:root[data-theme='ps4'] {
+  color-scheme: light;
+
+  /* ── The palette (Light Owl) ── */
+  --p-ground: #f0f2f5;
+  --p-wave-a: rgba(72, 118, 214, 0.12);
+  --p-wave-b: rgba(12, 150, 155, 0.1);
+  --p-wave-c: rgba(153, 76, 195, 0.08);
+  --p-ground-top: #fbfbfb;
+  --p-ground-bot: #e3e8f0;
+  --p-glass: rgba(255, 255, 255, 0.82);
+  --p-glass-2: rgba(255, 255, 255, 0.6);
+  --p-well: #ffffff;
+  --p-line: rgba(64, 63, 83, 0.14);
+  --p-line-2: rgba(64, 63, 83, 0.24);
+  --p-focus: #4876d6;
+  --p-glow: rgba(72, 118, 214, 0.35);
+  --p-sel: #4876d6;
+  --p-sel-ink: #ffffff;
+  --p-sel-soft: rgba(72, 118, 214, 0.12);
+  --p-btn: rgba(255, 255, 255, 0.9);
+  --p-primary: #4876d6;
+  --p-primary-ink: #ffffff;
+  --p-shadow: 30, 40, 70;
+
+  /* face buttons */
+  --p-cross: #4876d6;
+  --p-circle: #de3d3b;
+  --p-triangle: #08916a;
+  --p-square: #994cc3;
+
+  --surface: var(--p-glass);
+  --surface-hi: var(--p-well);
+  --shadow: var(--p-line-2);
+  --desktop: var(--p-ground);
+  --navy: var(--p-sel);
+  --tip: #ffffff;
+  --typing: #f6f9ff;
+
+  --bg-0: var(--p-well);
+  --bg-3: rgba(64, 63, 83, 0.06);
+  --field: var(--p-well);
+  --field-hover: var(--p-well);
+  --hover: rgba(72, 118, 214, 0.07);
+  --press: rgba(72, 118, 214, 0.14);
+  --line: var(--p-line-2);
+  --line-soft: var(--p-line);
+  --line-strong: #90a7b2;
+  --grid: rgba(64, 63, 83, 0.05);
+  --grid-major: rgba(64, 63, 83, 0.1);
+
+  --text: #403f53;
+  --text-2: #4d4c63;
+  --text-3: #6f6e85;
+  --text-4: #90a7b2;
+  --accent-soft: var(--p-sel-soft);
+  --accent-line: rgba(72, 118, 214, 0.5);
+
+  --periwinkle: #4876d6;
+  --sky: #0c969b;
+  --mint: #08916a;
+  --pink: #994cc3;
+  --peach: #aa0982;
+  --rose: #de3d3b;
+  --butter: #a87a00;
+  --syn-kw: #994cc3;
+  --syn-class: #0c969b;
+  --syn-field: #4876d6;
+  --syn-event: #c96765;
+  --syn-fn: #4876d6;
+  --syn-num: #aa0982;
+  --syn-str: #c96765;
+  --syn-comment: #989fb1;
+
+  --font: 'SST', 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+
+  --hl: transparent;
+  --edge-dark: var(--p-line-2);
+  --raised: inset 0 0 0 1px var(--p-line-2);
+  --raised-thin: inset 0 0 0 1px var(--p-line);
+  --sunken: inset 0 0 0 1px var(--p-line-2);
+  --sunken-thin: inset 0 0 0 1px var(--p-line);
+  --checker: var(--p-sel-soft);
+  --pop: 0 10px 30px rgba(var(--p-shadow), 0.18), 0 0 0 1px var(--p-line);
+
+  /* window bands: glass, coloured by a hairline under the title */
+  --tb-ink: var(--text);
+  --tb-navy: var(--p-glass);
+  --tb-teal: var(--p-glass);
+  --tb-plum: var(--p-glass);
+  --tb-slate: var(--p-glass);
+  --tb-amber: var(--p-glass);
+  --stripe: linear-gradient(90deg, var(--p-triangle) 0 25%, var(--p-circle) 25% 50%, var(--p-cross) 50% 75%, var(--p-square) 75%);
+
+  --chip-blue: #e8eefb;  --chip-blue-line: #a8bdea;  --chip-blue-ink: #2f5bb5;
+  --chip-gold: #fbf1e0;  --chip-gold-line: #e3c49a;  --chip-gold-ink: #8a5a16;
+  --chip-green: #e2f4ee; --chip-green-line: #8fcfb8; --chip-green-ink: #08744f;
+  --chip-red: #fbe6e6;   --chip-red-line: #eaa2a1;   --chip-red-ink: #b02a28;
+  --chip-pink: #f3e8fa;  --chip-pink-line: #c9a2e0;  --chip-pink-ink: #7d3aa5;
+  --chip-gray: #eef0f4;  --chip-gray-line: #c4ccd8;
+}
+
+/* ── Ground: a gradient with light waves running across ──────────────────── */
+
+html[data-theme='ps4'] body {
+  font-family: var(--font);
+  font-weight: 400;
+  background:
+    radial-gradient(120% 40% at 10% 78%, var(--p-wave-a), transparent 60%),
+    radial-gradient(130% 34% at 70% 88%, var(--p-wave-b), transparent 60%),
+    radial-gradient(90% 26% at 40% 64%, var(--p-wave-c), transparent 62%),
+    linear-gradient(170deg, var(--p-ground-top), var(--p-ground-bot));
+  background-attachment: fixed;
+}
+html[data-theme='ps4'] ::selection { background: var(--p-sel); color: var(--p-sel-ink); }
+html[data-theme='ps4'] :focus-visible { outline: 1px solid var(--p-focus); outline-offset: 1px; box-shadow: 0 0 12px var(--p-glow); }
+html[data-theme='ps4'] button:disabled { color: var(--text-4); text-shadow: none; opacity: 0.6; }
+
+html[data-theme='ps4'] .workspace { padding: 8px; }
+html[data-theme='ps4'] .center-column > .dock, html[data-theme='ps4'] .side-panel > .orchestrator { margin-top: 8px; }
+html[data-theme='ps4'] .side-panel { margin-left: 8px; }
+
+html[data-theme='ps4'] ::-webkit-scrollbar { width: 8px; height: 8px; }
+html[data-theme='ps4'] ::-webkit-scrollbar-track { background: transparent; }
+html[data-theme='ps4'] ::-webkit-scrollbar-thumb { background: var(--p-line-2); border-radius: 4px; }
+html[data-theme='ps4'] ::-webkit-scrollbar-thumb:hover { background: var(--p-focus); }
+html[data-theme='ps4'] ::-webkit-scrollbar-corner { background: transparent; }
+
+/* ── Windows: hairline glass ─────────────────────────────────────────────── */
+
+html[data-theme='ps4'] :is(.dock, .viewport, .ship-panel, .orchestrator) {
+  border-radius: 4px;
+  background: var(--p-glass);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 0 0 1px var(--p-line), 0 6px 24px rgba(var(--p-shadow), 0.1);
+}
+html[data-theme='ps4'] :is(.titlebar, .panel-header, .ship-head) {
+  height: 30px;
+  padding: 0 6px 0 12px;
+  border-radius: 0;
+  box-shadow: inset 0 -2px var(--p-band, var(--p-cross));
+  font-weight: 300;
+}
+html[data-theme='ps4'] :is(.panel-header .panel-title, .ship-title, .ship-head .panel-title) { font-size: 14px; font-weight: 300; letter-spacing: 0.4px; }
+html[data-theme='ps4'] .viewport .titlebar { --p-band: var(--p-circle); }
+html[data-theme='ps4'] .browser .panel-header { --p-band: var(--p-square); }
+html[data-theme='ps4'] .inspector .panel-header { --p-band: var(--p-cross); }
+html[data-theme='ps4'] .inspector.mode-class .panel-header { --p-band: var(--text-4); }
+html[data-theme='ps4'] .inspector.mode-global .panel-header { --p-band: #e0af02; }
+html[data-theme='ps4'] .orchestrator .panel-header, html[data-theme='ps4'] .ship-head { --p-band: var(--p-triangle); }
+html[data-theme='ps4'] :is(.menu-title, .ap-head, .report-head, .paint-head) { color: var(--text); box-shadow: inset 0 -1px var(--p-line); }
+html[data-theme='ps4'] :is(.titlebar, .panel-header, .ship-head) .icon-btn { background: transparent; box-shadow: none; }
+
+html[data-theme='ps4'] .viewport-toolbar { background: transparent; border-bottom: 1px solid var(--p-line); box-shadow: none; height: 36px; }
+html[data-theme='ps4'] .viewport-area { border-radius: 2px; }
+html[data-theme='ps4'] .ruler { background-color: var(--p-glass-2); }
+html[data-theme='ps4'] :is(.frame-label, .live-badge, .viewport-hud, .last-updated) {
+  border-radius: 3px;
+  background: var(--p-glass);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 0 0 1px var(--p-line);
+}
+html[data-theme='ps4'] :is(.tree, .script-text, .ship-report, .ship-log, .engine-report) { border-radius: 2px; background: var(--p-glass-2); box-shadow: inset 0 0 0 1px var(--p-line); }
+
+/* ── Controls: flat, thin, they glow and lift on focus ───────────────────── */
+
+html[data-theme='ps4'] :is(.btn, .mini-btn, .icon-btn, .tool-btn, .transport-btn, .project-switch, .agent-pill, .save-switch,
+  .view-toggle button, .lib-bar .seg button, .script-toggle button, .cell-scope button,
+  .lib-add, .report-goto, .ship-link-btn, .add-chip, .keycap, .stage-add, .menu-foot,
+  .report-caret, .clip-chip, .block-tile, .scenery-card, .asset-none, .special-cell-open) {
+  border-radius: 3px;
+  background: var(--p-btn);
+  box-shadow: inset 0 0 0 1px var(--p-line-2);
+  color: var(--text);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+html[data-theme='ps4'] :is(.btn, .mini-btn, .icon-btn, .tool-btn, .transport-btn, .project-switch, .agent-pill, .save-switch,
+  .view-toggle button, .lib-bar .seg button, .script-toggle button, .cell-scope button,
+  .lib-add, .report-goto, .ship-link-btn, .add-chip, .menu-foot, .report-caret, .clip-chip, .block-tile, .scenery-card, .asset-none, .special-cell-open):hover:not(:disabled) {
+  background: var(--p-well);
+  box-shadow: inset 0 0 0 1px var(--p-focus), 0 0 14px var(--p-glow);
+  transform: translateY(-1px);
+}
+html[data-theme='ps4'] :is(.btn, .mini-btn, .icon-btn, .tool-btn, .transport-btn, .project-switch, .agent-pill, .save-switch,
+  .view-toggle button, .lib-bar .seg button, .script-toggle button, .cell-scope button, .lib-add, .report-goto, .add-chip, .keycap, .menu-foot):active:not(:disabled) {
+  transform: none;
+  background: var(--p-sel-soft);
+}
+html[data-theme='ps4'] :is(.tool-btn.active, .tool-btn.on, .transport-btn.play.active, .icon-btn.active,
+  .view-toggle button.active, .lib-bar .seg button.active, .script-toggle button.active, .cell-scope button.active,
+  .clip-chip.on, .scenery-card.on, .asset-none.on) {
+  background: var(--p-sel-soft) !important;
+  box-shadow: inset 0 0 0 1px var(--p-focus), inset 0 -2px var(--p-focus) !important;
+}
+html[data-theme='ps4'] :is(.btn.primary, .mini-btn:not(.ghost):not(.danger)) {
+  color: var(--p-primary-ink);
+  background: var(--p-primary);
+  box-shadow: none;
+}
+html[data-theme='ps4'] :is(.btn.primary, .mini-btn:not(.ghost):not(.danger)):hover:not(:disabled) {
+  color: var(--p-primary-ink);
+  background: color-mix(in srgb, var(--p-primary) 85%, #fff);
+  box-shadow: 0 0 16px var(--p-glow);
+}
+html[data-theme='ps4'] .btn.primary .icon { color: var(--p-primary-ink); }
+html[data-theme='ps4'] .mini-btn.ghost { background: none; box-shadow: none; }
+html[data-theme='ps4'] .btn.danger:not(:disabled), html[data-theme='ps4'] .mini-btn.danger { color: var(--rose); }
+html[data-theme='ps4'] .transport-btn { border-radius: 50%; }
+html[data-theme='ps4'] .transport-btn.play { color: var(--p-triangle); }
+html[data-theme='ps4'] .tool-sep { box-shadow: inset 1px 0 var(--p-line); }
+html[data-theme='ps4'] .meta-chip { border-radius: 3px; background: var(--p-glass-2); }
+html[data-theme='ps4'] .splitter-grip { border-radius: 2px; background: var(--p-line-2); }
+
+/* ── Fields: underlined, like the console's text entry ───────────────────── */
+
+html[data-theme='ps4'] :is(.num-input, .select-trigger, .text-input, .asset-input, .combo.field:not(.token), .decl-input, .search, .menu-search,
+  .intent-input, .ship-key-input, .ap-name, .list-input, .bh-name-input, .stage-tab-input) {
+  border-radius: 2px;
+  background: var(--p-glass-2);
+  box-shadow: inset 0 0 0 1px var(--p-line), inset 0 -1px var(--p-line-2);
+}
+html[data-theme='ps4'] :is(.num-input:focus-within, .text-input:focus, .combo.field:not(.token):focus-within, .decl-input:focus, .search:focus-within,
+  .menu-search:focus, .intent-input:focus, .ship-key-input:focus, .ap-name:focus, .list-input:focus, .select-trigger.open, .asset-input.open) {
+  background: var(--p-well) !important;
+  box-shadow: inset 0 0 0 1px var(--p-line), inset 0 -2px var(--p-focus), 0 0 12px var(--p-glow);
+}
+html[data-theme='ps4'] .num-handle { background: transparent; box-shadow: none; border-right-color: var(--p-line); }
+html[data-theme='ps4'] .slider::-webkit-slider-thumb { border-radius: 50%; background: var(--p-well); box-shadow: 0 0 0 1px var(--p-focus), 0 0 8px var(--p-glow); }
+html[data-theme='ps4'] .toggle { border-radius: 2px; box-shadow: inset 0 0 0 1px var(--p-line-2); }
+html[data-theme='ps4'] .toggle.on { box-shadow: inset 0 0 0 1px var(--p-focus); }
+
+/* ── Tabs: thin labels with a bar under the active one ───────────────────── */
+
+html[data-theme='ps4'] .tabs { box-shadow: inset 0 -1px var(--p-line); gap: 2px; }
+html[data-theme='ps4'] .tab { border-radius: 0; background: transparent; box-shadow: none; color: var(--text-3); font-weight: 300; }
+html[data-theme='ps4'] .tab:hover { color: var(--text); background: transparent; }
+html[data-theme='ps4'] .tab.active { color: var(--text); background: transparent; box-shadow: inset 0 -2px var(--p-focus); font-weight: 400; }
+html[data-theme='ps4'] .inspector-body { background: transparent; box-shadow: none; }
+
+/* ── Cards ───────────────────────────────────────────────────────────────── */
+
+html[data-theme='ps4'] :is(.kind-section, .behavior-card, .event-row, .event-decl, .instance-row, .lib-detail, .ship-node, .ship-agent, .ship-results li,
+  .contract-section, .decl-form, .cell-made, .off-row, .action-card, .mode-banner, .ship-note, .report-row) {
+  border-radius: 3px;
+  background: var(--p-glass-2);
+  box-shadow: inset 0 0 0 1px var(--p-line);
+  border-color: transparent;
+}
+html[data-theme='ps4'] .contract-section, html[data-theme='ps4'] .contract-title,
+html[data-theme='ps4'] .contract-blurb, html[data-theme='ps4'] .contract-head > .icon { background: transparent; }
+html[data-theme='ps4'] .contract-head > .icon { box-shadow: none; }
+html[data-theme='ps4'] .contract-section { padding-top: 26px; }
+html[data-theme='ps4'] .contract-head { top: 5px; }
+html[data-theme='ps4'] .item-row { border-radius: 2px; background: var(--p-glass-2); box-shadow: inset 0 0 0 1px var(--p-line); }
+html[data-theme='ps4'] :is(.head-icon, .ap-preview, .asset-thumb.art, .empty-state.compact, .orch-icon) { border-radius: 3px; background: var(--p-glass-2); box-shadow: inset 0 0 0 1px var(--p-line); }
+html[data-theme='ps4'] .field-group-label::after { background: var(--p-line); box-shadow: none; }
+html[data-theme='ps4'] .kind-section-header:hover { background: var(--hover); }
+
+html[data-theme='ps4'] :is(.abstract-tag, .custom-tag, .global-tag, .from-tag, .override-tag, .override-count, .lib-tag, .lib-ratio, .instance-count,
+  .status-pill, .owner-badge, .trigger-chip, .group-count, .live-value, .bg-tag, .block-tag, .event-chip, .data-chip, .class-pill, .token, .mode-badge) {
+  border-radius: 2px;
+}
+html[data-theme='ps4'] .banner-instance { box-shadow: inset 2px 0 var(--p-cross); }
+html[data-theme='ps4'] .banner-class { box-shadow: inset 2px 0 var(--text-4); }
+html[data-theme='ps4'] .banner-global { box-shadow: inset 2px 0 #e0af02; }
+
+/* ── Selection: a white-hot edge and a lift ──────────────────────────────── */
+
+html[data-theme='ps4'] .tree-row { border-radius: 2px; }
+html[data-theme='ps4'] :is(.tree-row.selected, .row-class.selected, .row-global.selected) {
+  background: var(--p-sel-soft);
+  border: 0;
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--p-focus), 0 0 14px var(--p-glow);
+}
+html[data-theme='ps4'] :is(.tree-row.selected, .row-class.selected, .row-global.selected) * { color: var(--text) !important; }
+html[data-theme='ps4'] .tree-row:hover:not(.selected) { background: var(--hover); }
+html[data-theme='ps4'] .instance-row:hover { background: var(--p-sel-soft); box-shadow: inset 0 0 0 1px var(--p-focus); }
+
+/* ── Menus: the quick menu, a dark-glass sheet with thin rows ────────────── */
+
+html[data-theme='ps4'] :is(.menu, .dropdown, .paint-palette, .report-body, .hover-card, .menu.context-menu, .menu.appearance-picker, .menu.shortcuts) {
+  border-radius: 4px;
+  background: var(--p-glass);
+  backdrop-filter: blur(18px);
+  box-shadow: var(--pop);
+}
+html[data-theme='ps4'] :is(.menu-item, .dropdown-item, .cm-item, .combo-item) { border-radius: 2px; }
+html[data-theme='ps4'] :is(.menu-item:hover, .menu-item.active, .dropdown-item.active, .cm-item.active, .combo-item.active, .shortcut-row:hover:not(:disabled),
+  .asset-cell:hover, .ap-icon:hover, .paint-block:hover, .asset-tileset:hover) {
+  background: var(--p-sel-soft);
+  box-shadow: inset 2px 0 var(--p-focus);
+  color: var(--text);
+}
+html[data-theme='ps4'] :is(.menu-item:hover, .menu-item.active, .cm-item.active, .dropdown-item.active, .combo-item.active) * { color: var(--text) !important; }
+html[data-theme='ps4'] .tool-tip, html[data-theme='ps4'] .hover-card { border-radius: 3px; border-color: var(--p-line-2); box-shadow: var(--pop); }
+html[data-theme='ps4'] :is(.ship-overlay, .shortcuts-scrim) { background: rgba(var(--p-shadow), 0.4); backdrop-filter: blur(6px); }
+html[data-theme='ps4'] :is(.toast, .toast.good, .toast.bad) { border-radius: 3px; background: var(--p-glass); backdrop-filter: blur(12px); box-shadow: var(--pop); }
+html[data-theme='ps4'] .toast.good { box-shadow: var(--pop), inset 2px 0 var(--p-triangle); }
+html[data-theme='ps4'] .toast.bad { box-shadow: var(--pop), inset 2px 0 var(--p-circle); }
+
+/* ── Top bar: the function screen's strip ────────────────────────────────── */
+
+html[data-theme='ps4'] .topbar { background: transparent; box-shadow: inset 0 -1px var(--p-line); }
+html[data-theme='ps4'] .topbar::after { height: 2px; opacity: 0.9; }
+html[data-theme='ps4'] .brand { box-shadow: none; }
+html[data-theme='ps4'] .brand-name { font-weight: 300; font-size: 15px; letter-spacing: 1px; }
+html[data-theme='ps4'] .stage-tab { border-radius: 0; background: transparent; box-shadow: none; font-weight: 300; }
+html[data-theme='ps4'] .stage-tab:hover { background: var(--hover); }
+html[data-theme='ps4'] .stage-tab.active { background: transparent; box-shadow: inset 0 -2px var(--p-focus); font-weight: 400; }
+
+html[data-theme='ps4'] .statusbar { background: transparent; box-shadow: inset 0 1px var(--p-line); }
+html[data-theme='ps4'] .sb-item { border-radius: 2px; background: transparent; box-shadow: none; }
+html[data-theme='ps4'] :is(.sb-dot.on, .sb-dot.live, .pulse, .live-dot) { background: var(--p-focus); box-shadow: 0 0 8px var(--p-glow); }
+
+/* Guide, Docs, Art Studio */
+html[data-theme='ps4'] .guide-tab { border-radius: 2px; }
+html[data-theme='ps4'] .guide-tab.active { background: var(--p-sel-soft); color: var(--text); box-shadow: inset 2px 0 var(--p-focus); }
+html[data-theme='ps4'] :is(.guide-code, .docs-search) { border-radius: 2px; background: var(--p-glass-2); }
+html[data-theme='ps4'] .docs-class-art { border-radius: 3px; box-shadow: inset 0 0 0 1px var(--p-line); }
+html[data-theme='ps4'] :is(.art-sheet.active, .art-clip.active) { background: var(--p-sel-soft); color: var(--text); box-shadow: inset 0 0 0 1px var(--p-focus); }
+html[data-theme='ps4'] .art-stage { background: var(--p-glass-2); }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   PS4, Night Owl: the real thing. Ink-blue ground with blue and teal waves,
+   white type that glows a little, Night Owl's blues, cyan and violet.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+:root[data-theme='ps4'][data-shade='dark'] {
+  --p-ground: #011627;
+  --p-wave-a: rgba(130, 170, 255, 0.2);
+  --p-wave-b: rgba(127, 219, 202, 0.12);
+  --p-wave-c: rgba(199, 146, 234, 0.12);
+  --p-ground-top: #0b2942;
+  --p-ground-bot: #01111d;
+  --p-glass: rgba(1, 22, 39, 0.66);
+  --p-glass-2: rgba(11, 41, 66, 0.5);
+  --p-well: #011627;
+  --p-line: rgba(127, 219, 202, 0.12);
+  --p-line-2: rgba(95, 126, 151, 0.42);
+  --p-focus: #82aaff;
+  --p-glow: rgba(130, 170, 255, 0.4);
+  --p-sel: #1d3b53;
+  --p-sel-ink: #ffffff;
+  --p-sel-soft: rgba(130, 170, 255, 0.14);
+  --p-btn: rgba(11, 41, 66, 0.7);
+  --p-primary: #82aaff;
+  --p-primary-ink: #011627;
+  --p-shadow: 0, 4, 10;
+
+  --p-cross: #82aaff;
+  --p-circle: #ef5350;
+  --p-triangle: #22da6e;
+  --p-square: #c792ea;
+
+  --navy: #82aaff;
+  --tip: #0b2942;
+  --typing: #0e2f4a;
+  --hover: rgba(130, 170, 255, 0.08);
+  --press: rgba(130, 170, 255, 0.16);
+  --line-strong: #5f7e97;
+  --grid: rgba(214, 222, 235, 0.04);
+  --grid-major: rgba(214, 222, 235, 0.09);
+
+  --text: #d6deeb;
+  --text-2: #c5cfdf;
+  --text-3: #a1b1c6;
+  --text-4: #637777;
+  --ink: #011627;
+  --accent-soft: rgba(130, 170, 255, 0.16);
+  --accent-line: rgba(130, 170, 255, 0.55);
+
+  --periwinkle: #82aaff;
+  --sky: #7fdbca;
+  --mint: #addb67;
+  --pink: #c792ea;
+  --peach: #f78c6c;
+  --rose: #ef5350;
+  --butter: #ecc48d;
+  --cat-core: #82aaff;
+  --cat-spatial: #82aaff;
+  --cat-visual: #7fdbca;
+  --cat-body: #c792ea;
+  --cat-logic: #f78c6c;
+  --cat-input: #ecc48d;
+  --cat-block: #addb67;
+  --cat-effect: #c792ea;
+  --cat-possession: #addb67;
+  --cat-system: #a1b1c6;
+  --syn-kw: #c792ea;
+  --syn-class: #ffcb8b;
+  --syn-field: #82aaff;
+  --syn-event: #ecc48d;
+  --syn-fn: #82aaff;
+  --syn-num: #f78c6c;
+  --syn-str: #ecc48d;
+  --syn-comment: #637777;
+
+  --chip-blue: #0e2f4a;  --chip-blue-line: #3f6a9a;  --chip-blue-ink: #a9c4ff;
+  --chip-gold: #2c2a1f;  --chip-gold-line: #8a744a;  --chip-gold-ink: #ecc48d;
+  --chip-green: #0f3328; --chip-green-line: #2f8a68; --chip-green-ink: #addb67;
+  --chip-red: #3a1a24;   --chip-red-line: #a0404a;   --chip-red-ink: #ff8a88;
+  --chip-pink: #2d1f42;  --chip-pink-line: #7d5aa8;  --chip-pink-ink: #d7aef2;
+  --chip-gray: #0f2a40;  --chip-gray-line: #3a5670;
+}
+html[data-theme='ps4'][data-shade='dark'] .inspector.mode-global .panel-header,
+html[data-theme='ps4'][data-shade='dark'] .banner-global { --p-band: #ecc48d; }
+html[data-theme='ps4'][data-shade='dark'] .brand-name, html[data-theme='ps4'][data-shade='dark'] .panel-title { text-shadow: 0 0 10px rgba(214, 222, 235, 0.25); }
+html[data-theme='ps4'][data-shade='dark'] .toggle.on { background-color: #cfdcff; }

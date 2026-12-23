@@ -14,3 +14,5 @@ engine/target/
 # Local tooling and scratch
 .electron-driver/
 Screenshot *.png
+.recordings/
+.playwright-mcp/

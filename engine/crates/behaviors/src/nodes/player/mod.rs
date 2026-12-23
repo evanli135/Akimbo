@@ -8,9 +8,19 @@ use akimbo_kernel::api::*;
 mod player_move;
 mod player_jump;
 mod player_animate;
+mod player_extra_heart;
+mod player_fire_power;
+mod player_hammer_power;
+mod player_ignite;
+mod player_umbrella_power;
 
 pub const SHIPPED: &[(&str, Shipped)] = &[
     ("Player.Move", ship!(player_move::player_move, contract "fbff9e759a60f9dd", code include_bytes!("player_move.rs"), "tick", reads ["Keyboard.left", "Keyboard.right"], writes ["velocity.x"], emits [])),
     ("Player.Jump", ship!(player_jump::player_jump, contract "676e01276a197c6f", code include_bytes!("player_jump.rs"), "tick", reads ["Keyboard.jump"], writes ["velocity.y"], emits [])),
     ("Player.Animate", ship!(player_animate::player_animate, contract "c84c35ae4f96a960", code include_bytes!("player_animate.rs"), "tick", reads [], writes ["animation"], emits [])),
+    ("Player.ExtraHeart", ship!(player_extra_heart::player_extra_heart, contract "ef2d2238f669a336", code include_bytes!("player_extra_heart.rs"), "event:PoweredUp", reads [], writes ["max_health"], emits ["Change"])),
+    ("Player.FirePower", ship!(player_fire_power::player_fire_power, contract "1ae253d37cee1ca6", code include_bytes!("player_fire_power.rs"), "event:PoweredUp", reads [], writes [], emits ["Wrap"])),
+    ("Player.HammerPower", ship!(player_hammer_power::player_hammer_power, contract "fc6f7a1faf1f9f4e", code include_bytes!("player_hammer_power.rs"), "event:PoweredUp", reads [], writes [], emits ["Wrap"])),
+    ("Player.Ignite", ship!(player_ignite::player_ignite, contract "bed1330e2e341ed7", code include_bytes!("player_ignite.rs"), "event:PoweredUp", reads [], writes [], emits ["Wrap"])),
+    ("Player.UmbrellaPower", ship!(player_umbrella_power::player_umbrella_power, contract "649069e5139b59b6", code include_bytes!("player_umbrella_power.rs"), "event:PoweredUp", reads [], writes [], emits ["Wrap"])),
 ];

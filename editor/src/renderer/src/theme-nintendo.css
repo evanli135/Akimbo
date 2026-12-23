@@ -1,0 +1,416 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   Nintendo — retro hardware in pastel.
+
+   Scoped to html[data-theme='nintendo']. Not the modern home menu: the
+   consoles and handhelds of the 16-bit years. What it borrows:
+     · plastic shells: chunky rounded windows with a dark outline and a hard,
+       unblurred drop shadow, like a moulded case sitting on a desk;
+     · face buttons with travel: every control sits on a solid ledge and
+       presses down into it;
+     · grip ridges at the end of each title bar, pixel-font labels, and a
+       dotted ground like the grid paper in an old instruction booklet;
+     · the four face-button colours along the top bar.
+
+   Light, "Pastel": lavender-grey plastic, cream panels, sherbet colours.
+   Dark, "Dracula Soft": the same shells in Dracula's soft palette, with
+   purple, pink, cyan, green and orange as the faces.
+
+   Hues keep their meaning: purple instance and selection, grey class,
+   orange global, pink stage, cyan browser.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+:root[data-theme='nintendo'] {
+  color-scheme: light;
+
+  /* ── The palette (Pastel) ── */
+  --n-ground: #ece7f3;
+  --n-dot: #d8cfe6;
+  --n-shell: #fbf9fd;
+  --n-shell-2: #f3eff8;
+  --n-well: #ffffff;
+  --n-ink: #5f5775;          /* outlines */
+  --n-soft: #c9c0da;         /* inner rules */
+  --n-ledge: #cfc5de;        /* the solid shadow under shells and keys */
+  --n-sel: #e3d6fa;          /* selected fill */
+  --n-sel-line: #8a6fc4;
+  --n-hover: #f2ecfb;
+  --n-a: #f39ab8;            /* the A button */
+  --n-a-ink: #3b3550;
+  --n-ridge: rgba(59, 53, 80, 0.16);
+
+  --n-purple: #cdb6f2;
+  --n-pink: #f6b3d3;
+  --n-cyan: #ade3ef;
+  --n-green: #b5ebc4;
+  --n-orange: #f8d3a2;
+  --n-grey: #cfcadb;
+  --n-yellow: #f3eaa4;
+
+  --surface: var(--n-shell-2);
+  --surface-hi: var(--n-shell);
+  --shadow: var(--n-soft);
+  --desktop: var(--n-ground);
+  --navy: #7a5fb8;
+  --tip: #fffbea;
+  --typing: #fbf8ff;
+
+  --bg-0: var(--n-well);
+  --bg-3: #e6e0ef;
+  --field: var(--n-well);
+  --field-hover: var(--n-well);
+  --hover: rgba(122, 95, 184, 0.08);
+  --press: rgba(122, 95, 184, 0.16);
+  --line: var(--n-soft);
+  --line-soft: #e2dbec;
+  --line-strong: var(--n-ink);
+  --grid: rgba(255, 255, 255, 0.12);
+  --grid-major: rgba(255, 255, 255, 0.26);
+
+  --text: #3b3550;
+  --text-2: #4a4361;
+  --text-3: #6e6787;
+  --text-4: #8e88a5;
+  --accent-soft: rgba(122, 95, 184, 0.12);
+  --accent-line: rgba(122, 95, 184, 0.5);
+  --periwinkle: #6f6fc8;
+  --sky: #2f8fa3;
+  --mint: #3f9a5c;
+  --pink: #b54f86;
+  --peach: #c0703a;
+  --rose: #c4455a;
+  --butter: #9a7a1e;
+
+  --font: 'SF Pro Rounded', ui-rounded, 'Nunito', 'Varela Round', 'Helvetica Neue', sans-serif;
+  --n-label: 600 12.5px var(--pixel);
+
+  --hl: var(--n-shell);
+  --edge-dark: var(--n-ink);
+  --raised: inset 0 0 0 2px var(--n-ink);
+  --raised-thin: inset 0 0 0 1px var(--n-soft);
+  --sunken: inset 0 0 0 2px var(--n-ink), inset 0 2px 0 2px var(--n-ledge);
+  --sunken-thin: inset 0 0 0 1px var(--n-soft);
+  --checker: repeating-conic-gradient(var(--n-shell-2) 0 25%, var(--n-sel) 0 50%) 0 0 / 4px 4px;
+  --pop: 0 0 0 2px var(--n-ink), 4px 4px 0 var(--n-ledge);
+
+  /* title bars: a flat pastel face with grip ridges at the end */
+  --n-grip: repeating-linear-gradient(90deg, var(--n-ridge) 0 2px, transparent 2px 6px) right 10px center / 34px 12px no-repeat;
+  --tb-ink: #3b3550;
+  --tb-navy: var(--n-grip), var(--n-purple);   /* inspector */
+  --tb-teal: var(--n-grip), var(--n-pink);     /* stage */
+  --tb-plum: var(--n-grip), var(--n-cyan);     /* browser */
+  --tb-slate: var(--n-grip), var(--n-grey);    /* class */
+  --tb-amber: var(--n-grip), var(--n-orange);  /* global */
+  --stripe: linear-gradient(90deg, var(--n-pink) 0 25%, var(--n-yellow) 25% 50%, var(--n-green) 50% 75%, var(--n-cyan) 75%);
+
+  --chip-blue: #ece4fb;  --chip-blue-line: #b9a3e6;  --chip-blue-ink: #5a3f9a;
+  --chip-gold: #fdf0d9;  --chip-gold-line: #e3bd7a;  --chip-gold-ink: #7d5a12;
+  --chip-green: #e3f6e8; --chip-green-line: #92d2a6; --chip-green-ink: #2f7a48;
+  --chip-red: #fde4ea;   --chip-red-line: #eb9fb4;   --chip-red-ink: #a83a55;
+  --chip-pink: #fbe5f0;  --chip-pink-line: #e7a5c8;  --chip-pink-ink: #9a3a70;
+  --chip-gray: #f0edf5;  --chip-gray-line: #c9c0da;
+}
+
+/* ── Ground: booklet grid paper ──────────────────────────────────────────── */
+
+html[data-theme='nintendo'] body {
+  font-family: var(--font);
+  background: radial-gradient(circle, var(--n-dot) 1px, transparent 1.5px) 0 0 / 14px 14px, var(--n-ground);
+}
+html[data-theme='nintendo'] ::selection { background: var(--n-sel); color: var(--text); }
+html[data-theme='nintendo'] :focus-visible { outline: 2px dashed var(--n-sel-line); outline-offset: 2px; }
+html[data-theme='nintendo'] button:disabled { color: var(--text-4); text-shadow: none; opacity: 0.75; }
+
+html[data-theme='nintendo'] .workspace { padding: 8px 10px 10px 8px; }
+html[data-theme='nintendo'] .center-column > .dock, html[data-theme='nintendo'] .side-panel > .orchestrator { margin-top: 10px; }
+html[data-theme='nintendo'] .side-panel { margin-left: 10px; }
+
+html[data-theme='nintendo'] ::-webkit-scrollbar { width: 12px; height: 12px; }
+html[data-theme='nintendo'] ::-webkit-scrollbar-track { background: var(--n-shell-2); }
+html[data-theme='nintendo'] ::-webkit-scrollbar-thumb { background: var(--n-purple); border: 2px solid var(--n-shell-2); border-radius: 6px; box-shadow: inset 0 0 0 2px var(--n-ink); }
+html[data-theme='nintendo'] ::-webkit-scrollbar-thumb:hover { background: var(--n-pink); }
+html[data-theme='nintendo'] ::-webkit-scrollbar-corner { background: var(--n-shell-2); }
+
+/* ── Windows: plastic shells ─────────────────────────────────────────────── */
+
+html[data-theme='nintendo'] :is(.dock, .viewport, .ship-panel, .orchestrator) {
+  border-radius: 12px;
+  background: var(--n-shell);
+  box-shadow: 0 0 0 2px var(--n-ink), 4px 4px 0 var(--n-ledge);
+  overflow: hidden;
+}
+html[data-theme='nintendo'] :is(.titlebar, .panel-header, .ship-head) {
+  height: 28px;
+  padding: 0 50px 0 12px;
+  border-radius: 0;
+  box-shadow: inset 0 -2px var(--n-ink);
+}
+html[data-theme='nintendo'] .browser .panel-header { padding-right: 50px; }
+html[data-theme='nintendo'] :is(.panel-header .panel-title, .ship-title, .ship-head .panel-title, .titlebar) { font: var(--n-label); letter-spacing: 0.5px; }
+html[data-theme='nintendo'] :is(.menu-title, .ap-head, .report-head, .paint-head) { border-radius: 10px 10px 0 0; font: var(--n-label); box-shadow: inset 0 -2px var(--n-ink); }
+html[data-theme='nintendo'] :is(.titlebar, .panel-header, .ship-head) .icon-btn { border-radius: 6px; background: rgba(255, 255, 255, 0.4); box-shadow: inset 0 0 0 1.5px var(--tb-ink); color: var(--tb-ink) !important; }
+
+html[data-theme='nintendo'] .viewport-toolbar { background: var(--n-shell-2); border-bottom: 2px solid var(--n-soft); box-shadow: none; margin-bottom: 0; height: 36px; padding: 0 6px; }
+html[data-theme='nintendo'] .viewport-area { border-radius: 8px; margin: 6px; box-shadow: 0 0 0 2px var(--n-ink); }
+html[data-theme='nintendo'] .ruler { background-color: var(--n-shell-2); }
+html[data-theme='nintendo'] :is(.frame-label, .live-badge, .viewport-hud, .last-updated) {
+  border-radius: 8px;
+  background: var(--n-shell);
+  box-shadow: 0 0 0 2px var(--n-ink), 2px 2px 0 var(--n-ledge);
+}
+html[data-theme='nintendo'] :is(.tree, .script-text, .ship-report, .ship-log, .engine-report) { border-radius: 8px; background: var(--n-well); box-shadow: inset 0 0 0 2px var(--n-soft); }
+
+/* ── Keys: buttons with travel ───────────────────────────────────────────── */
+
+html[data-theme='nintendo'] :is(.btn, .mini-btn, .icon-btn, .tool-btn, .transport-btn, .project-switch, .agent-pill, .save-switch,
+  .view-toggle button, .lib-bar .seg button, .script-toggle button, .cell-scope button,
+  .lib-add, .report-goto, .ship-link-btn, .add-chip, .keycap, .stage-add, .menu-foot,
+  .report-caret, .clip-chip, .block-tile, .scenery-card, .asset-none, .special-cell-open) {
+  border-radius: 8px;
+  background: var(--n-shell);
+  box-shadow: inset 0 0 0 2px var(--n-ink), 0 2px 0 var(--n-ink);
+  color: var(--text);
+  font-weight: 600;
+  transition: transform 0.06s, box-shadow 0.06s;
+}
+html[data-theme='nintendo'] :is(.btn, .mini-btn, .icon-btn, .tool-btn, .transport-btn, .project-switch, .agent-pill, .save-switch,
+  .view-toggle button, .lib-bar .seg button, .script-toggle button, .cell-scope button,
+  .lib-add, .report-goto, .ship-link-btn, .add-chip, .menu-foot, .report-caret, .clip-chip, .block-tile, .scenery-card, .asset-none, .special-cell-open):hover:not(:disabled) {
+  background: var(--n-hover);
+}
+html[data-theme='nintendo'] :is(.btn, .mini-btn, .icon-btn, .tool-btn, .transport-btn, .project-switch, .agent-pill, .save-switch,
+  .view-toggle button, .lib-bar .seg button, .script-toggle button, .cell-scope button, .lib-add, .report-goto, .add-chip, .keycap, .menu-foot):active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: inset 0 0 0 2px var(--n-ink);
+}
+html[data-theme='nintendo'] :is(.tool-btn.active, .tool-btn.on, .transport-btn.play.active, .icon-btn.active,
+  .view-toggle button.active, .lib-bar .seg button.active, .script-toggle button.active, .cell-scope button.active,
+  .clip-chip.on, .scenery-card.on, .asset-none.on) {
+  background: var(--n-sel) !important;
+  transform: translateY(2px);
+  box-shadow: inset 0 0 0 2px var(--n-ink) !important;
+  color: var(--text) !important;
+}
+html[data-theme='nintendo'] :is(.view-toggle, .lib-bar .seg, .script-toggle, .cell-scope) { gap: 4px; }
+html[data-theme='nintendo'] .transport-btn { border-radius: 50%; }
+html[data-theme='nintendo'] .transport-btn.play { color: var(--mint); }
+
+/* The default button: the A button. */
+html[data-theme='nintendo'] :is(.btn.primary, .mini-btn:not(.ghost):not(.danger)) {
+  color: var(--n-a-ink);
+  background: var(--n-a);
+  font: 600 12.5px var(--pixel);
+  letter-spacing: 0.4px;
+}
+html[data-theme='nintendo'] :is(.btn.primary, .mini-btn:not(.ghost):not(.danger)):hover:not(:disabled) { color: var(--n-a-ink); background: color-mix(in srgb, var(--n-a) 82%, #fff); }
+html[data-theme='nintendo'] .btn.primary .icon { color: var(--n-a-ink); }
+html[data-theme='nintendo'] .mini-btn.ghost { background: none; box-shadow: none; }
+html[data-theme='nintendo'] .btn.danger:not(:disabled), html[data-theme='nintendo'] .mini-btn.danger { color: var(--rose); }
+html[data-theme='nintendo'] .tool-sep { box-shadow: inset 2px 0 var(--n-soft); }
+html[data-theme='nintendo'] .meta-chip { border-radius: 8px; background: var(--n-shell-2); box-shadow: inset 0 0 0 1.5px var(--n-soft); }
+html[data-theme='nintendo'] .splitter-grip { border-radius: 4px; background: var(--n-soft); }
+
+/* ── Fields: little screens set into the case ────────────────────────────── */
+
+html[data-theme='nintendo'] :is(.num-input, .select-trigger, .text-input, .asset-input, .combo.field:not(.token), .decl-input, .search, .menu-search,
+  .intent-input, .ship-key-input, .ap-name, .list-input, .bh-name-input, .stage-tab-input) {
+  border-radius: 7px;
+  background: var(--n-well);
+  box-shadow: inset 0 0 0 2px var(--n-soft);
+}
+html[data-theme='nintendo'] :is(.num-input:focus-within, .text-input:focus, .combo.field:not(.token):focus-within, .decl-input:focus, .search:focus-within,
+  .menu-search:focus, .intent-input:focus, .ship-key-input:focus, .ap-name:focus, .list-input:focus, .select-trigger.open, .asset-input.open) {
+  background: var(--n-well) !important;
+  box-shadow: inset 0 0 0 2px var(--n-sel-line);
+}
+html[data-theme='nintendo'] .num-handle { border-radius: 5px; background: transparent; box-shadow: none; border-right: 2px solid var(--n-soft); }
+html[data-theme='nintendo'] .slider::-webkit-slider-thumb { border-radius: 4px; background: var(--n-purple); box-shadow: inset 0 0 0 2px var(--n-ink), 0 2px 0 var(--n-ink); }
+html[data-theme='nintendo'] .toggle { border-radius: 4px; box-shadow: inset 0 0 0 2px var(--n-ink); }
+html[data-theme='nintendo'] .swatch { border-radius: 5px; }
+
+/* ── Tabs: cartridge labels ──────────────────────────────────────────────── */
+
+html[data-theme='nintendo'] .tabs { box-shadow: inset 0 -2px var(--n-ink); gap: 4px; padding: 0 8px; }
+html[data-theme='nintendo'] .tab { border-radius: 8px 8px 0 0; background: var(--n-shell-2); box-shadow: inset 0 0 0 2px var(--n-soft); color: var(--text-3); font: var(--n-label); }
+html[data-theme='nintendo'] .tab:hover { color: var(--text); background: var(--n-hover); }
+html[data-theme='nintendo'] .tab.active { background: var(--n-sel); color: var(--text); box-shadow: inset 2px 2px 0 var(--n-ink), inset -2px 0 0 var(--n-ink); }
+html[data-theme='nintendo'] .inspector-body { background: transparent; box-shadow: none; }
+
+/* ── Cards ───────────────────────────────────────────────────────────────── */
+
+html[data-theme='nintendo'] :is(.kind-section, .behavior-card, .event-row, .event-decl, .instance-row, .lib-detail, .ship-node, .ship-agent, .ship-results li,
+  .contract-section, .decl-form, .cell-made, .off-row, .action-card, .mode-banner, .ship-note, .report-row) {
+  border-radius: 10px;
+  background: var(--n-shell-2);
+  box-shadow: inset 0 0 0 2px var(--n-soft);
+  border-color: transparent;
+}
+html[data-theme='nintendo'] .contract-section, html[data-theme='nintendo'] .contract-title,
+html[data-theme='nintendo'] .contract-blurb, html[data-theme='nintendo'] .contract-head > .icon { background: transparent; }
+html[data-theme='nintendo'] .contract-head > .icon { box-shadow: none; }
+html[data-theme='nintendo'] .contract-section { padding-top: 28px; }
+html[data-theme='nintendo'] .contract-head { top: 6px; }
+html[data-theme='nintendo'] .item-row { border-radius: 7px; background: var(--n-well); box-shadow: inset 0 0 0 1.5px var(--n-soft); }
+html[data-theme='nintendo'] :is(.head-icon, .ap-preview, .asset-thumb.art, .empty-state.compact, .orch-icon) { border-radius: 10px; background: var(--n-shell-2); box-shadow: inset 0 0 0 2px var(--n-soft); }
+html[data-theme='nintendo'] .head-badge { border-radius: 50%; }
+html[data-theme='nintendo'] .field-group-label { font-family: var(--pixel); font-weight: 600; }
+html[data-theme='nintendo'] .field-group-label::after { background: repeating-linear-gradient(90deg, var(--n-soft) 0 4px, transparent 4px 8px); box-shadow: none; }
+html[data-theme='nintendo'] .kind-section-header:hover { background: var(--hover); border-radius: 8px; }
+
+html[data-theme='nintendo'] :is(.abstract-tag, .custom-tag, .global-tag, .from-tag, .override-tag, .override-count, .lib-tag, .lib-ratio, .instance-count,
+  .status-pill, .owner-badge, .trigger-chip, .group-count, .live-value, .bg-tag, .block-tag, .event-chip, .data-chip, .class-pill, .token, .mode-badge) {
+  border-radius: 6px;
+}
+html[data-theme='nintendo'] :is(.banner-instance, .banner-class, .banner-global) { border-radius: 8px; }
+html[data-theme='nintendo'] .banner-instance { box-shadow: inset 0 0 0 1.5px var(--n-soft), inset 5px 0 var(--n-purple); }
+html[data-theme='nintendo'] .banner-class { box-shadow: inset 0 0 0 1.5px var(--n-soft), inset 5px 0 var(--n-grey); }
+html[data-theme='nintendo'] .banner-global { box-shadow: inset 0 0 0 1.5px var(--n-soft), inset 5px 0 var(--n-orange); }
+
+/* ── Selection: a lilac block with the outline drawn on ──────────────────── */
+
+html[data-theme='nintendo'] .tree-row { border-radius: 7px; }
+html[data-theme='nintendo'] :is(.tree-row.selected, .row-class.selected, .row-global.selected) {
+  background: var(--n-sel);
+  color: var(--text);
+  border: 0;
+  box-shadow: inset 0 0 0 2px var(--n-ink), 2px 2px 0 var(--n-ledge);
+}
+html[data-theme='nintendo'] .row-class.selected { background: var(--n-grey); }
+html[data-theme='nintendo'] .row-global.selected { background: var(--n-orange); }
+html[data-theme='nintendo'] :is(.tree-row.selected, .row-class.selected, .row-global.selected) * { color: var(--text) !important; }
+html[data-theme='nintendo'] .tree-row:hover:not(.selected) { background: var(--hover); }
+html[data-theme='nintendo'] .instance-row:hover { background: var(--n-sel); }
+
+/* ── Menus: a pause screen ───────────────────────────────────────────────── */
+
+html[data-theme='nintendo'] :is(.menu, .dropdown, .paint-palette, .report-body, .hover-card, .menu.context-menu, .menu.appearance-picker, .menu.shortcuts) {
+  border-radius: 10px;
+  background: var(--n-shell);
+  box-shadow: var(--pop);
+}
+html[data-theme='nintendo'] :is(.menu-item, .dropdown-item, .cm-item, .combo-item) { border-radius: 6px; }
+html[data-theme='nintendo'] :is(.menu-item:hover, .menu-item.active, .dropdown-item.active, .cm-item.active, .combo-item.active, .shortcut-row:hover:not(:disabled),
+  .asset-cell:hover, .ap-icon:hover, .paint-block:hover, .asset-tileset:hover) {
+  background: var(--n-sel);
+  color: var(--text);
+  border-radius: 6px;
+}
+html[data-theme='nintendo'] :is(.menu-item:hover, .menu-item.active, .cm-item.active, .dropdown-item.active, .combo-item.active) * { color: var(--text) !important; }
+html[data-theme='nintendo'] .tool-tip, html[data-theme='nintendo'] .hover-card { border-radius: 8px; border: 0; box-shadow: var(--pop); }
+html[data-theme='nintendo'] :is(.ship-overlay, .shortcuts-scrim) { background: rgba(59, 53, 80, 0.3); }
+html[data-theme='nintendo'] :is(.toast, .toast.good, .toast.bad) { border-radius: 10px; box-shadow: var(--pop); }
+html[data-theme='nintendo'] .toast.good { background: var(--chip-green); }
+html[data-theme='nintendo'] .toast.bad { background: var(--chip-red); }
+
+/* ── Top bar: the console's top edge, face colours along it ──────────────── */
+
+html[data-theme='nintendo'] .topbar { background: var(--n-shell); box-shadow: inset 0 -2px var(--n-ink); }
+html[data-theme='nintendo'] .topbar::after { height: 5px; bottom: 2px; opacity: 1; }
+html[data-theme='nintendo'] .brand { box-shadow: none; }
+html[data-theme='nintendo'] .brand-name { font: 700 16px var(--pixel); letter-spacing: 0.5px; }
+html[data-theme='nintendo'] .stage-tab { border-radius: 8px 8px 0 0; background: var(--n-shell-2); box-shadow: inset 0 0 0 2px var(--n-soft); font: var(--n-label); }
+html[data-theme='nintendo'] .stage-tab:hover { background: var(--n-hover); }
+html[data-theme='nintendo'] .stage-tab.active { background: var(--n-sel); box-shadow: inset 2px 2px 0 var(--n-ink), inset -2px 0 0 var(--n-ink); }
+
+html[data-theme='nintendo'] .statusbar { background: var(--n-shell); box-shadow: inset 0 2px var(--n-ink); }
+html[data-theme='nintendo'] .sb-item { border-radius: 6px; background: var(--n-shell-2); box-shadow: inset 0 0 0 1.5px var(--n-soft); }
+html[data-theme='nintendo'] :is(.sb-dot.on, .sb-dot.live, .pulse, .live-dot) { background: var(--n-green); box-shadow: 0 0 0 1.5px var(--n-ink); border-radius: 2px; }
+
+/* Guide, Docs, Art Studio */
+html[data-theme='nintendo'] .guide-tab { border-radius: 7px; }
+html[data-theme='nintendo'] .guide-tab.active { background: var(--n-sel); color: var(--text); box-shadow: inset 0 0 0 2px var(--n-ink); }
+html[data-theme='nintendo'] :is(.guide-code, .docs-search) { border-radius: 8px; background: var(--n-well); box-shadow: inset 0 0 0 2px var(--n-soft); }
+html[data-theme='nintendo'] :is(.guide-note, .guide-limit) { border-radius: 0 8px 8px 0; }
+html[data-theme='nintendo'] :is(.guide-status, .guide-k, .docs-badge) { border-radius: 6px; }
+html[data-theme='nintendo'] .docs-page h1.docs-h, html[data-theme='nintendo'] .guide-page h2 { font-family: var(--pixel); }
+html[data-theme='nintendo'] .docs-class-art { border-radius: 10px; box-shadow: inset 0 0 0 2px var(--n-ink); }
+html[data-theme='nintendo'] :is(.art-sheet, .art-clip, .art-frame, .art-swatch, .art-clip-props) { border-radius: 7px; }
+html[data-theme='nintendo'] :is(.art-sheet.active, .art-clip.active) { background: var(--n-sel); color: var(--text); box-shadow: inset 0 0 0 2px var(--n-ink); }
+html[data-theme='nintendo'] .art-stage { border-radius: 10px; background: var(--n-shell-2); }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Nintendo, Dracula Soft: the same shells after dark. Dracula's soft palette
+   gives the faces; outlines go near-black, the ledge a shade under the case.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+:root[data-theme='nintendo'][data-shade='dark'] {
+  --n-ground: #21222c;
+  --n-dot: #2d2f3d;
+  --n-shell: #282a36;
+  --n-shell-2: #2f3141;
+  --n-well: #242631;
+  --n-ink: #555a74;          /* outlines read lighter than the case after dark */
+  --n-soft: #3d4052;
+  --n-ledge: #16171e;
+  --n-sel: #44405e;
+  --n-sel-line: #bf9eee;
+  --n-hover: #343747;
+  --n-a: #f286c4;
+  --n-a-ink: #21222c;
+  --n-ridge: rgba(33, 34, 44, 0.3);
+
+  --n-purple: #bf9eee;
+  --n-pink: #f286c4;
+  --n-cyan: #97e1f1;
+  --n-green: #62e884;
+  --n-orange: #f7c67f;
+  --n-grey: #7b7f8b;
+  --n-yellow: #e7ee98;
+
+  --navy: #bf9eee;
+  --tip: #343746;
+  --typing: #2f3242;
+  --bg-3: #2a2c3a;
+  --hover: rgba(191, 158, 238, 0.1);
+  --press: rgba(191, 158, 238, 0.18);
+  --line-soft: #363948;
+  --line-strong: #7b7f8b;
+  --grid: rgba(246, 246, 244, 0.05);
+  --grid-major: rgba(246, 246, 244, 0.11);
+
+  --text: #f6f6f4;
+  --text-2: #e3e3df;
+  --text-3: #b0b2bd;
+  --text-4: #7b7f8b;
+  --ink: #21222c;
+  --accent-soft: rgba(191, 158, 238, 0.15);
+  --accent-line: rgba(191, 158, 238, 0.55);
+
+  --periwinkle: #bf9eee;
+  --sky: #97e1f1;
+  --mint: #62e884;
+  --pink: #f286c4;
+  --peach: #f7c67f;
+  --rose: #ee6666;
+  --butter: #e7ee98;
+  --cat-core: #bf9eee;
+  --cat-spatial: #bf9eee;
+  --cat-visual: #97e1f1;
+  --cat-body: #f286c4;
+  --cat-logic: #f7c67f;
+  --cat-input: #e7ee98;
+  --cat-block: #62e884;
+  --cat-possession: #62e884;
+  --cat-system: #b0b2bd;
+  --syn-kw: #f286c4;
+  --syn-class: #97e1f1;
+  --syn-field: #bf9eee;
+  --syn-event: #e7ee98;
+  --syn-fn: #62e884;
+  --syn-num: #bf9eee;
+  --syn-str: #e7ee98;
+  --syn-comment: #7b7f8b;
+
+  --tb-ink: #21222c;
+
+  --chip-blue: #35304c;  --chip-blue-line: #7d6aa8;  --chip-blue-ink: #d4c2f5;
+  --chip-gold: #3a3a2c;  --chip-gold-line: #9a9a5a;  --chip-gold-ink: #e7ee98;
+  --chip-green: #23392c; --chip-green-line: #3f9a5c; --chip-green-ink: #8ff0a8;
+  --chip-red: #45262c;   --chip-red-line: #a85060;   --chip-red-ink: #ff9a9a;
+  --chip-pink: #432a3d;  --chip-pink-line: #a85a8a;  --chip-pink-ink: #f7b0d8;
+  --chip-gray: #33364a;  --chip-gray-line: #565a72;
+}
+html[data-theme='nintendo'][data-shade='dark'] :is(.titlebar, .panel-header, .ship-head) .icon-btn { background: rgba(255, 255, 255, 0.28); }
+html[data-theme='nintendo'][data-shade='dark'] .row-class.selected { background: #565a72; }
+html[data-theme='nintendo'][data-shade='dark'] .row-global.selected { background: #5a4a30; }
+html[data-theme='nintendo'][data-shade='dark'] .toggle.on { background-color: #e9dcfb; }
+html[data-theme='nintendo'][data-shade='dark'] :is(.ship-overlay, .shortcuts-scrim) { background: rgba(0, 0, 0, 0.45); }

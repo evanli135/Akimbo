@@ -1,4 +1,4 @@
-//! Player.Jump, shipped by the Player node agent (reference).
+//! Player.Jump, shipped by the Player node agent (claude).
 //! Contract hash 676e01276a197c6f:
 //!   behavior Player.Jump
 //!   runs every tick
@@ -18,21 +18,27 @@ use akimbo_kernel::api::*;
 /// A press up to `jump_buffer` s before landing still jumps; a press up to `coyote_time` s
 /// after leaving a ledge still jumps; releasing early cuts the rise short.
 /// reads Keyboard.jump · writes velocity.y
+/// (The int → uint field changes don't touch anything this behavior reads.)
 pub fn player_jump(ctx: &Ctx, me: &Me, out: &mut Out) {
     let vy = me.vec2("velocity").y;
     let g = ctx.stage_num("gravity") * me.num("gravity_scale").max(0.01);
+    let height = me.num("jump_height").max(0.0);
     let age = ctx.press_age("jump");
     let buffered = age <= me.num("jump_buffer").max(ctx.dt() * 0.5);
     // Coyote jumps need a press made *after* leaving the ground, so one press can't jump twice.
-    let coyote = me.air_time() < me.num("coyote_time") && age < me.air_time();
+    let air = me.air_time();
+    let coyote = air < me.num("coyote_time") && age < air;
     if buffered && vy >= 0.0 && (me.grounded() || coyote) {
-        out.set_num("velocity.y", -(2.0 * g * me.num("jump_height").max(0.0)).sqrt());
+        // Launch speed that reaches exactly jump_height under this gravity.
+        out.set_num("velocity.y", -(2.0 * g * height).sqrt());
     } else if vy < 0.0 && !me.grounded() && !ctx.input("jump") {
         // Released while rising: cap upward speed at what a minimum hop needs.
-        let cut = (2.0 * g * me.num("jump_height").max(0.0) * MIN_JUMP).sqrt();
-        if vy < -cut { out.set_num("velocity.y", -cut); }
+        let cut = (2.0 * g * height * PLAYER_JUMP_MIN).sqrt();
+        if vy < -cut {
+            out.set_num("velocity.y", -cut);
+        }
     }
 }
 
 /// Shortest jump (fraction of `jump_height`) when the button is tapped.
-const MIN_JUMP: f32 = 0.3;
+const PLAYER_JUMP_MIN: f32 = 0.3;

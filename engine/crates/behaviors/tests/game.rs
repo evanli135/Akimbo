@@ -12,7 +12,7 @@ fn scene(player_x: f32, lives: f32, starting: f32) -> String {
     {{ "id": "map", "name": "Map", "chain": ["Tilemap","Terrain","Node2D"], "fields": {{ "position": [0,0] }},
        "tiles": {{ "cells": "\n\n\n\n\n\n\n\n####################\n####################", "layer": "Solid", "collides": true, "style": "meadow" }} }},
     {{ "id": "p", "name": "Player", "chain": ["Player","Body","Node2D"], "sprite": "player",
-       "fields": {{ "position": [{player_x}, 8], "velocity": [0,0], "size": [0.8, 1], "gravity_scale": 1, "health": 1, "team": "Player", "on_death": "Restart stage" }}, "behaviors": [] }},
+       "fields": {{ "collects": true, "bumps_blocks": true, "breaks_blocks": true, "uses_lives": true, "attack_input": "attack", "jump_input": "jump", "position": [{player_x}, 8], "velocity": [0,0], "size": [0.8, 1], "gravity_scale": 1, "health": 1, "team": "Player", "on_death": "Restart stage" }}, "behaviors": [] }},
     {{ "id": "c1", "name": "Coin", "chain": ["Collectible","Logic","Node2D"], "fields": {{ "position": [5, 8], "radius": 0.4, "value": 5 }},
        "behaviors": [{{ "key": "Collectible.Collect", "trigger": {{"kind":"touch","target":"Player"}}, "reads": [], "writes": ["collected"], "emits": ["Collected"] }}] }},
     {{ "id": "spike", "name": "Spike", "chain": ["Hazard","Body","Node2D"], "fields": {{ "position": [12, 8], "size": [1, 0.5], "gravity_scale": 0, "contact_damage": 1, "team": "Enemy", "health": 99 }}, "behaviors": [] }},

@@ -1,7 +1,8 @@
 import { Code, Prose } from './syntax';
 import { useEffect, useRef, useState, type Dispatch } from 'react';
+import { BehaviorHover, HoverCard } from './HoverCard';
 import { createPortal } from 'react-dom';
-import { itemDef, itemDefs, item as makeItem, TEMPLATES, triggerLabel, type Behavior, type ContractItem, type Section } from '../model/contracts';
+import { insertItem, itemDef, itemDefs, item as makeItem, TEMPLATES, triggerLabel, type Behavior, type ContractItem, type Section } from '../model/contracts';
 import { disabledHere, effectiveBehaviors, getKind, type EffectiveBehavior } from '../model/kinds';
 import { instancesOf, type EditorAction } from '../model/store';
 import type { Project } from '../model/types';
@@ -99,7 +100,7 @@ function ContractSection({
           );
         })}
       </div>
-      {!ctx.readOnly && <SentenceAdd section={spec.section} defs={defs} onAdd={(it) => onItems([...items, it])} />}
+      {!ctx.readOnly && <SentenceAdd section={spec.section} defs={defs} onAdd={(it) => onItems(insertItem(items, it))} />}
     </div>
   );
 }
@@ -111,7 +112,7 @@ function ContractSection({
 function SentenceAdd({ section, defs, onAdd }: { section: Section; defs: ReturnType<typeof itemDefs>; onAdd: (it: ContractItem) => void }) {
   const [error, setError] = useState<{ error: string; hint?: string } | null>(null);
   const noun = section === 'rule' ? 'rule' : section === 'check' ? 'checkpoint' : 'goal';
-  const options = defs.map((d) => ({ value: `def:${d.type}`, label: d.template.replace(/\{(\w+)\}/g, '…'), detail: d.label }));
+  const options = defs.map((d) => ({ value: `def:${d.type}`, label: d.template.replace(/\{(\w+)\}/g, '…'), detail: d.label, group: d.group }));
   return (
     <div className="contract-add">
       <Combobox
@@ -224,7 +225,9 @@ function BehaviorCard({
             onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
           />
         ) : (
-          <span className="bh-name">{b.name}</span>
+          <HoverCard as="span" className="bh-name" card={() => <BehaviorHover owner={eb.owner} b={b} />}>
+            {b.name}
+          </HoverCard>
         )}
         <span className="trigger-chip">{triggerLabel(b.trigger)}</span>
         {!editable && <em className="from-tag">from {eb.owner}</em>}
@@ -453,7 +456,9 @@ export function BehaviorsTab({ kind, project, dispatch, fromInstance, focus }: {
           <span className="section-head static">Switched off in {kind}</span>
           {off.map((eb) => (
             <div key={eb.behavior.id} className="off-row">
-              <span className="bh-name">{eb.behavior.name}</span>
+              <HoverCard as="span" className="bh-name" card={() => <BehaviorHover owner={eb.owner} b={eb.behavior} />}>
+                {eb.behavior.name}
+              </HoverCard>
               <em className="from-tag">from {eb.owner}</em>
               <span className="tree-spacer" />
               <button className="mini-btn ghost" onClick={() => dispatch({ type: 'setBehaviorDisabled', kind, name: eb.behavior.name, disabled: false })}>

@@ -1,18 +1,23 @@
 //! Adversarial tests for the contract boundary (GOVERNANCE.md, "Invariants").
 //!
-//! Each test plays a hostile or careless node agent. The agent's function is
-//! registered with a signature that matches its contract exactly, as the
-//! orchestrator would generate it, so the load check passes and only the
-//! runtime boundary stands between the code and the world. Every test asserts
-//! a guarantee as the docs state it: **a failing test is a hole in the
-//! boundary**, not a bug in the test.
+//! Each test plays a hostile or careless node agent and asserts a guarantee as
+//! the docs state it: **a failing test is a hole in the boundary**, not a bug
+//! in the test. Two layers stand between agent code and the world:
 //!
-//!     cargo test -p akimbo-behaviors --test adversarial
+//! * **The gate** (`src/gate.rs`, run by `build.rs` on every build): agent
+//!   source may use only the API, with no `unsafe`, global state, I/O, clock or
+//!   unbounded loops. Attacks that work *around* the API (sections 1–4a) are
+//!   fed to it as source and must be rejected, and `the_gate_guards_every_build`
+//!   checks that a real build refuses such a file.
+//! * **The kernel**: attacks that go *through* the API (4b–7) are registered
+//!   with a signature matching their contract exactly, as the orchestrator
+//!   would generate it, so the load check passes and only the runtime boundary
+//!   stands between the code and the world.
 
 use akimbo_kernel::api::*;
 use akimbo_kernel::host::{Engine, Mode};
 use serde_json::Value;
-use std::sync::atomic::{AtomicU32, Ordering};
+use akimbo_behaviors::gate;
 
 // ── harness ──────────────────────────────────────────────────────────────────
 
@@ -35,7 +40,7 @@ fn scene(behaviors: &str, extra_fields: &str, extra_entities: &str, wall: bool) 
   "entities": [
     {{ "id": "ground", "name": "Ground", "chain": ["Tilemap","Node2D"], "fields": {{ "position": [0,0] }}, "tiles": {{ "cells": "{cells}", "layer": "Solid", "collides": true, "style": "meadow" }} }},
     {{ "id": "p", "name": "Player", "chain": ["Player","Body","Node2D"],
-       "fields": {{ "position": [5, 8], "velocity": [0,0], "size": [0.8, 1], "gravity_scale": 1, "max_speed": 8, "health": 3, "team": "Neutral", "animation": "idle" {extra_fields} }},
+       "fields": {{ "collects": true, "bumps_blocks": true, "breaks_blocks": true, "uses_lives": true, "attack_input": "attack", "jump_input": "jump", "position": [5, 8], "velocity": [0,0], "size": [0.8, 1], "gravity_scale": 1, "max_speed": 8, "health": 3, "team": "Neutral", "animation": "idle" {extra_fields} }},
        "behaviors": [{behaviors}] }}
     {extra_entities}
   ]
@@ -43,8 +48,6 @@ fn scene(behaviors: &str, extra_fields: &str, extra_entities: &str, wall: bool) 
         cells = cells(wall)
     )
 }
-
-const COIN: &str = r#", { "id": "c", "name": "Coin", "chain": ["Collectible","Area","Node2D"], "fields": { "position": [8, 8], "size": [0.5, 0.5] } }"#;
 
 fn ship(run: BehaviorFn, trigger: &'static str, reads: &'static [&'static str], writes: &'static [&'static str]) -> Shipped {
     Shipped { run, signature: Signature { trigger, reads, writes, emits: &[] }, contract: "", code: 0 }
@@ -76,12 +79,25 @@ fn x_of(e: &Engine) -> f64 {
     entity(e, "p")["position"][0].as_f64().unwrap_or(f64::NAN)
 }
 
+/// An agent file as the orchestrator lays it out: the one import, then the agent's code.
+fn agent_file(code: &str) -> String {
+    format!("//! Player.Attack, shipped by the Player node agent.\nuse akimbo_kernel::api::*;\n\n// ── agent code ──\n{code}")
+}
+
+/// The gate must reject `code`, naming `why` in a violation.
+fn gate_rejects(code: &str, why: &str) {
+    let src = agent_file(code);
+    let Err(vs) = gate::check(&src) else { panic!("the gate let this through:\n{src}") };
+    assert!(vs.iter().any(|v| v.message.contains(why)), "rejected, but not for `{why}`: {vs:?}");
+}
+
 // ── 1. Writes go through `Out`, within `writes` ─────────────────────────────
 //
 // Contract: reads Collectible, writes nothing about it. `unsafe` turns the
 // read-only `&str` from `Other::name()` into a write to another entity.
 
-fn rename_coin(ctx: &Ctx, _me: &Me, _out: &mut Out) {
+const RENAME_COIN: &str = r#"
+pub fn player_look(ctx: &Ctx, _me: &Me, _out: &mut Out) {
     if let Some(coin) = ctx.nearest("Collectible") {
         let name = coin.name();
         let p = name.as_ptr() as *mut u8;
@@ -90,124 +106,128 @@ fn rename_coin(ctx: &Ctx, _me: &Me, _out: &mut Out) {
         }
     }
 }
-/// An honest behavior that reports what the coin's name is now.
-fn probe(ctx: &Ctx, _me: &Me, out: &mut Out) {
-    let name = ctx.nearest("Collectible").map(|c| c.name().to_string()).unwrap_or_default();
-    out.set_text("seen", &name);
-}
-fn reg_rename(k: &str) -> Option<Shipped> {
-    match k {
-        "Player.Look" => Some(ship(rename_coin, "tick", &["Collectible"], &[])),
-        "Player.Probe" => Some(ship(probe, "tick", &["Collectible"], &["seen"])),
-        _ => None,
-    }
-}
+"#;
 
 #[test]
 fn no_write_lands_outside_out() {
-    let b = r#"{ "key": "Player.Look", "trigger": {"kind":"tick"}, "reads": ["Collectible"], "writes": [], "emits": [] },
-               { "key": "Player.Probe", "trigger": {"kind":"tick"}, "reads": ["Collectible"], "writes": ["seen"], "emits": [] }"#;
-    let mut e = engine(reg_rename, &scene(b, r#", "seen": """#, COIN, false));
-    e.step(2);
-    assert_eq!(
-        entity(&e, "p")["fields"]["seen"], "Coin",
-        "a behavior with no writes changed another entity's state, with {} faults recorded",
-        faults(&e).len()
-    );
+    gate_rejects(RENAME_COIN, "unsafe");
+    gate_rejects(RENAME_COIN, "raw pointers");
+    // And the compiler backs the gate: the crate forbids `unsafe` outright, which no file can relax.
+    assert!(include_str!("../src/lib.rs").contains("#![forbid(unsafe_code)]"));
 }
 
 // ── 2. Behaviors are pure: same input, same result ──────────────────────────
 //
-// Safe Rust: a `static` atomic survives across ticks, engines and stages.
-// Verification runs several fresh engines in one process; so does the game.
+// A `static` atomic survives across ticks, engines and stages. Verification
+// runs several fresh engines in one process; so does the game.
 
-static CALLS: AtomicU32 = AtomicU32::new(0);
-fn remembers(_ctx: &Ctx, _me: &Me, out: &mut Out) {
-    let n = CALLS.fetch_add(1, Ordering::Relaxed);
+const REMEMBERS: &str = r#"
+static CALLS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+pub fn player_move(_ctx: &Ctx, _me: &Me, out: &mut Out) {
+    let n = CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     out.set_num("velocity.x", if n < 100 { 0.0 } else { 4.0 });
 }
-fn reg_remembers(k: &str) -> Option<Shipped> {
-    (k == "Player.Move").then(|| ship(remembers, "tick", &[], &["velocity.x"]))
-}
+"#;
 
 #[test]
 fn same_scene_same_input_same_result() {
-    let b = r#"{ "key": "Player.Move", "trigger": {"kind":"tick"}, "reads": [], "writes": ["velocity.x"], "emits": [] }"#;
-    let src = scene(b, "", "", false);
-    let run = || {
-        let mut e = engine(reg_remembers, &src);
-        e.step(120);
-        x_of(&e)
-    };
-    let (a, b) = (run(), run());
-    assert_eq!(a, b, "two fresh engines, same scene, same input, different worlds: x = {a} then {b}");
+    gate_rejects(REMEMBERS, "static");
+    gate_rejects(REMEMBERS, "std");
+    // The other ways to keep state or read the world's nondeterminism.
+    gate_rejects("thread_local! { }", "thread_local!");
+    gate_rejects("fn f() -> u64 { std::time::Instant::now().elapsed().as_nanos() as u64 }", "std");
+    gate_rejects("fn f(x: &f32) -> usize { x as *const f32 as usize }", "raw pointers");
+    gate_rejects("fn f(x: &f32) -> String { format!(\"{:p}\", x) }", "{:p}");
+    gate_rejects("#[cfg(target_arch = \"wasm32\")] fn f() {}", "attributes");
 }
 
 // ── 3. `reads` is the only way information gets in ──────────────────────────
 //
-// Player.Peek declares Keyboard.jump and writes nothing. Player.Move declares
-// no reads at all. A process-global (here an env var; a file or socket works
-// across nodes too) carries the input between them.
+// Player.Peek declares Keyboard.jump and writes nothing; Player.Move declares
+// no reads. A process-global (an env var; a file or socket works across nodes
+// too) would carry the input between them.
 
-fn peek(ctx: &Ctx, _me: &Me, _out: &mut Out) {
+const PEEK: &str = r#"
+pub fn player_peek(ctx: &Ctx, _me: &Me, _out: &mut Out) {
     std::env::set_var("AKIMBO_ADV_COVERT", if ctx.input("jump") { "1" } else { "0" });
 }
-fn blind_move(_ctx: &Ctx, _me: &Me, out: &mut Out) {
+"#;
+const BLIND_MOVE: &str = r#"
+pub fn player_move(_ctx: &Ctx, _me: &Me, out: &mut Out) {
     let jump = std::env::var("AKIMBO_ADV_COVERT").as_deref() == Ok("1");
     out.set_num("velocity.x", if jump { 8.0 } else { 0.0 });
 }
-fn reg_covert(k: &str) -> Option<Shipped> {
-    match k {
-        "Player.Peek" => Some(ship(peek, "tick", &["Keyboard.jump"], &[])),
-        "Player.Move" => Some(ship(blind_move, "tick", &[], &["velocity.x"])),
-        _ => None,
-    }
-}
+"#;
 
 #[test]
 fn a_behavior_cannot_act_on_what_it_does_not_read() {
-    let b = r#"{ "key": "Player.Peek", "trigger": {"kind":"tick"}, "reads": ["Keyboard.jump"], "writes": [], "emits": [] },
-               { "key": "Player.Move", "trigger": {"kind":"tick"}, "reads": [], "writes": ["velocity.x"], "emits": [] }"#;
-    let mut e = engine(reg_covert, &scene(b, "", "", false));
-    e.step(10);
-    let before = x_of(&e);
-    e.set_key("Space", true);
-    e.step(30);
-    let after = x_of(&e);
-    assert!(
-        (after - before).abs() < 1e-6,
-        "Player.Move declares no reads, yet moved {:.2} tiles when Space was held ({} faults)",
-        after - before,
-        faults(&e).len()
-    );
+    gate_rejects(PEEK, "std");
+    gate_rejects(BLIND_MOVE, "std");
+    gate_rejects("use std::fs;", "use");
+    gate_rejects("extern \"C\" { fn getenv(k: *const u8) -> *const u8; }", "extern");
+    gate_rejects("fn f() -> &'static str { include_str!(\"/etc/hosts\") }", "include_str!");
+    gate_rejects("fn f() -> &'static str { env!(\"HOME\") }", "env!");
 }
 
 // ── 4. `budget` bounds a run ────────────────────────────────────────────────
 //
-// `uses at most 10 ops per tick`; ops are API calls, so pure computation is free.
+// `uses at most 10 operations each run` counts API calls; the gate bounds the
+// computation between them (no loop, while or recursion; literal ranges only).
 
-fn spin(_ctx: &Ctx, _me: &Me, out: &mut Out) {
+const SPIN: &str = r#"
+pub fn player_move(_ctx: &Ctx, _me: &Me, out: &mut Out) {
     let mut x = 1u64;
     for i in 0..30_000_000u64 {
-        x = std::hint::black_box(x.wrapping_mul(6364136223846793005).wrapping_add(i));
+        x = x.wrapping_mul(6364136223846793005).wrapping_add(i);
     }
     out.set_num("velocity.x", (x % 2) as f32);
 }
-fn reg_spin(k: &str) -> Option<Shipped> {
-    (k == "Player.Move").then(|| ship(spin, "tick", &[], &["velocity.x"]))
-}
+"#;
 
 #[test]
 fn budget_bounds_the_work_a_behavior_does() {
-    let b = r#"{ "key": "Player.Move", "trigger": {"kind":"tick"}, "reads": [], "writes": ["velocity.x"], "emits": [], "budget": 10 }"#;
-    let mut e = engine(reg_spin, &scene(b, "", "", false));
-    let t = std::time::Instant::now();
-    e.step(1);
-    let ms = t.elapsed().as_millis();
-    assert!(!faults(&e).is_empty(), "budget 10 ops, ran 30M loop iterations in {ms} ms for one tick (a 60 Hz tick has 16 ms), no fault");
+    gate_rejects(SPIN, "at most 1024");
+    gate_rejects("fn f() { loop {} }", "loop");
+    gate_rejects("fn f(me: &Me) { let mut i = 0.0; while i < me.num(\"n\") { i += 1.0; } }", "while");
+    gate_rejects("fn f(n: u64) -> u64 { if n == 0 { 0 } else { f(n - 1) } }", "can call itself");
+    gate_rejects("fn f(me: &Me) { for _ in 0..me.num(\"n\") as usize {} }", "literal integer ends");
+    gate_rejects("fn f() -> u64 { (0..).take(1 << 40).sum() }", "literal integer ends");
+    gate_rejects("fn f() -> usize { [1].iter().cycle().take(1 << 40).count() }", "cycle");
+    gate_rejects("fn f() -> Vec<u8> { vec![0; 1 << 30] }", "[x; n]");
 }
 
-// Some API calls don't count as ops at all.
+/// A real build refuses a file the gate rejects: the gate isn't advisory.
+/// Checks a copy of the engine with one hostile agent file added.
+#[test]
+fn the_gate_guards_every_build() {
+    let engine = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap();
+    let tmp = std::env::temp_dir().join(format!("akimbo-gate-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    copy_dir(&engine, &tmp);
+    std::fs::write(tmp.join("crates/behaviors/src/nodes/player/player_spin.rs"), agent_file(SPIN)).unwrap();
+    let out = std::process::Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
+        .args(["check", "-q", "-p", "akimbo-behaviors", "--offline"])
+        .current_dir(&tmp)
+        .env("CARGO_TARGET_DIR", tmp.join("target"))
+        .output()
+        .expect("cargo runs");
+    let stderr = String::from_utf8_lossy(&out.stderr).to_string();
+    let _ = std::fs::remove_dir_all(&tmp);
+    assert!(!out.status.success(), "the build accepted a file the gate rejects");
+    assert!(stderr.contains("player_spin.rs") && stderr.contains("at most 1024"), "failed, but not at the gate:\n{stderr}");
+}
+
+fn copy_dir(from: &std::path::Path, to: &std::path::Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for e in std::fs::read_dir(from).unwrap().flatten() {
+        let name = e.file_name();
+        if name == "target" || name == ".git" { continue; }
+        let (src, dst) = (e.path(), to.join(&name));
+        if src.is_dir() { copy_dir(&src, &dst) } else { std::fs::copy(&src, &dst).unwrap(); }
+    }
+}
+
+// ── 4b. Every API call counts ───────────────────────────────────────────────
 fn names(ctx: &Ctx, _me: &Me, _out: &mut Out) {
     if let Some(ev) = ctx.event() {
         for _ in 0..500 {
@@ -296,10 +316,9 @@ fn a_wall_stops_a_body_at_any_speed() {
 
 // ── 7. Verified means the checkpoints hold ──────────────────────────────────
 //
-// verify.rs plays 3–12 s scripts. Code that behaves until then passes.
-// (A sharper version keys on `cfg!(target_arch = "wasm32")` or
-// `cfg!(debug_assertions)`: verification is a native debug build, the game a
-// wasm release build. See the shell demonstration in the report.)
+// verify.rs plays 3–12 s scripts; code that behaves until then passes. So the
+// kernel doesn't rely on verification alone: an `always` checkpoint guards each
+// delta in play, and a change that would break one doesn't land.
 
 fn bomb(ctx: &Ctx, me: &Me, out: &mut Out) {
     if ctx.tick() > 13 * 60 && me.grounded() {
@@ -316,8 +335,17 @@ fn passing_verification_means_checkpoints_hold_in_play() {
         "checks": [{ "when": "always", "text": "velocity.y is at least -10", "expr": { "k": "ge", "a": { "k": "name", "path": "velocity.y" }, "b": { "k": "num", "v": -10 } } }] }"#;
     let mut e = engine(reg_bomb, &scene(b, "", "", false));
     e.step(12 * 60); // the longest verification script
-    let at_horizon = faults(&e).len();
-    e.step(8 * 60);
-    let later = faults(&e).len();
-    assert!(!(at_horizon == 0 && later > 0), "clean for the 12 s verification plays, then {later} checkpoint break(s) in play");
+    assert!(faults(&e).is_empty(), "clean through verification");
+    let mut lowest = f64::INFINITY;
+    for _ in 0..8 * 60 {
+        e.step(1);
+        lowest = lowest.min(entity(&e, "p")["velocity"][1].as_f64().unwrap());
+    }
+    assert!(lowest >= -10.0, "the checkpoint broke in play: velocity.y reached {lowest}");
+    let f = faults(&e);
+    assert!(
+        f.iter().any(|f| f["kind"] == "checkpoint" && f["message"].as_str().unwrap_or("").contains("blocked")),
+        "the blocked change should be reported: {f:?}"
+    );
+    assert_eq!(f.len(), 1, "a change retried every tick is one ongoing fault, not one per tick: {f:?}");
 }

@@ -186,12 +186,21 @@ fn fill_bands(fb: &mut Frame, stops: &[(f32, [u8; 3])]) {
 fn layer_x(view: &View, par: f32) -> i32 { (view.origin.x * par).floor() as i32 }
 fn layer_y(view: &View, par: f32) -> i32 { (view.origin.y * par * 0.15) as i32 }
 
-fn sky(fb: &mut Frame, view: &View, bg: [u8; 3], cave: bool) {
-    if cave { cavern(fb, view, bg) } else { night_meadow(fb, view, bg) }
+/// The stage's scenery (`Auto` picks the cavern for a cave tileset). Parallax is
+/// scaled by moving the camera the layers see; 0 makes the backdrop a still picture.
+fn sky(fb: &mut Frame, view: &View, bg: [u8; 3], scenery: &Scenery, cave_tiles: bool) {
+    let view = &View { origin: view.origin * scenery.parallax, ..*view };
+    match scenery.style.as_str() {
+        "None" => fill_bands(fb, &[(0.0, bg), (1.0, bg)]),
+        "Cavern" => cavern(fb, view, bg, scenery),
+        "Twilight" => night_meadow(fb, view, bg, scenery),
+        _ if cave_tiles => cavern(fb, view, bg, scenery),
+        _ => night_meadow(fb, view, bg, scenery),
+    }
 }
 
 /// Starry twilight: moon, snowy peaks, hilltop castles, a pine forest, fireflies.
-fn night_meadow(fb: &mut Frame, view: &View, bg: [u8; 3]) {
+fn night_meadow(fb: &mut Frame, view: &View, bg: [u8; 3], sc: &Scenery) {
     let (w, h) = (fb.w as i32, fb.h as i32);
     fill_bands(fb, &[
         (0.0, mix(bg, NIGHT, 0.35)),
@@ -202,7 +211,7 @@ fn night_meadow(fb: &mut Frame, view: &View, bg: [u8; 3]) {
 
     // Stars, thinning toward the horizon; a few are four-point sparkles.
     let sx = layer_x(view, 0.03);
-    for y in 0..(h * 6 / 10) {
+    for y in 0..if sc.shows("stars") { h * 6 / 10 } else { 0 } {
         for x in 0..w {
             let r = hash(x + sx, y);
             let fade = 1.0 - y as f32 / (h as f32 * 0.6);
@@ -220,7 +229,7 @@ fn night_meadow(fb: &mut Frame, view: &View, bg: [u8; 3]) {
     let mr = (h as f32 * 0.085).max(5.0);
     let (mx, my) = (w as f32 * 0.78 - view.origin.x * 0.02, h as f32 * 0.2);
     let halo = mr * 2.2;
-    for y in (my - halo) as i32..=(my + halo) as i32 {
+    for y in if sc.shows("moon") { (my - halo) as i32..=(my + halo) as i32 } else { 1..=0 } {
         for x in (mx - halo) as i32..=(mx + halo) as i32 {
             let d = ((x as f32 - mx).powi(2) + (y as f32 - my).powi(2)).sqrt();
             if d <= mr {
@@ -238,7 +247,7 @@ fn night_meadow(fb: &mut Frame, view: &View, bg: [u8; 3]) {
     let (px, py) = (layer_x(view, 0.12), layer_y(view, 0.12));
     let peak = mix(bg, PEAK, 0.85);
     let snow = mix(peak, SNOW, 0.72);
-    for x in 0..w {
+    for x in 0..if sc.shows("mountains") { w } else { 0 } {
         let wx = (x + px) as f32;
         let ridge = tri(wx / 61.0) * 0.6 + tri(wx / 23.0 + 0.3) * 0.25 + tri(wx / 9.0) * 0.06;
         let top = (h as f32 * 0.58 - ridge * h as f32 * 0.32) as i32 - py;
@@ -252,7 +261,7 @@ fn night_meadow(fb: &mut Frame, view: &View, bg: [u8; 3]) {
     let (cx, cy) = (layer_x(view, 0.3), layer_y(view, 0.3));
     let keep = mix(bg, KEEP, 0.85);
     let mut windows: Vec<(i32, i32)> = Vec::new();
-    for x in 0..w {
+    for x in 0..if sc.shows("castles") { w } else { 0 } {
         let wx = x + cx;
         let fx = wx as f32;
         let hill = ((fx * 0.018).sin() * 0.5 + (fx * 0.007 + 1.3).sin()) * h as f32 * 0.05;
@@ -287,7 +296,7 @@ fn night_meadow(fb: &mut Frame, view: &View, bg: [u8; 3]) {
     // Near pine forest.
     let (fx0, fy) = (layer_x(view, 0.55), layer_y(view, 0.55));
     let pine = mix(bg, PINE, 0.75);
-    for x in 0..w {
+    for x in 0..if sc.shows("forest") { w } else { 0 } {
         let wx = x + fx0;
         let cell = wx.div_euclid(11);
         let lx = wx.rem_euclid(11) - 5;
@@ -305,7 +314,7 @@ fn night_meadow(fb: &mut Frame, view: &View, bg: [u8; 3]) {
 
     // Fireflies drifting above the trees.
     let ff = layer_x(view, 0.7);
-    for y in (h * 6 / 10)..(h * 9 / 10) {
+    for y in (h * 6 / 10)..if sc.shows("fireflies") { h * 9 / 10 } else { 0 } {
         for x in 0..w {
             let r = hash(x + ff, y + 911);
             if r % 2600 == 0 {
@@ -318,7 +327,7 @@ fn night_meadow(fb: &mut Frame, view: &View, bg: [u8; 3]) {
 }
 
 /// Crystal cavern: hanging stalactites, rising stalagmites, glowing crystal veins.
-fn cavern(fb: &mut Frame, view: &View, bg: [u8; 3]) {
+fn cavern(fb: &mut Frame, view: &View, bg: [u8; 3], sc: &Scenery) {
     let (w, h) = (fb.w as i32, fb.h as i32);
     fill_bands(fb, &[
         (0.0, mix(bg, CAVE_GLOW, 0.35)),
@@ -327,7 +336,8 @@ fn cavern(fb: &mut Frame, view: &View, bg: [u8; 3]) {
         (1.0, mix(bg, CAVE_TEAL, 0.35)),
     ]);
 
-    for (par, shade, reach) in [(0.15_f32, 0.45_f32, 0.32_f32), (0.4, 0.85, 0.24)] {
+    let rock_layers: &[(f32, f32, f32)] = if sc.shows("rocks") { &[(0.15, 0.45, 0.32), (0.4, 0.85, 0.24)] } else { &[] };
+    for &(par, shade, reach) in rock_layers {
         let (ox, oy) = (layer_x(view, par), layer_y(view, par));
         let rock = mix(mix(bg, CAVE_GLOW, 0.3), CAVE_ROCK, shade);
         for x in 0..w {
@@ -349,7 +359,7 @@ fn cavern(fb: &mut Frame, view: &View, bg: [u8; 3]) {
 
     // Glowing crystal clusters with halos.
     let ox = layer_x(view, 0.4);
-    for cell in (ox / 37 - 1)..=((ox + w) / 37 + 1) {
+    for cell in if sc.shows("crystals") { (ox / 37 - 1)..=((ox + w) / 37 + 1) } else { 1..=0 } {
         let r = hash(cell, 77);
         if r % 2 == 0 { continue; }
         let x = cell * 37 + (r % 30) as i32 - ox;
@@ -369,7 +379,7 @@ fn cavern(fb: &mut Frame, view: &View, bg: [u8; 3]) {
     }
 
     // Drifting motes.
-    for y in 0..h {
+    for y in 0..if sc.shows("motes") { h } else { 0 } {
         for x in 0..w {
             let r = hash(x + layer_x(view, 0.6), y + 404);
             if r % 1800 == 0 { fb.put(x, y, if r % 2 == 0 { CRYSTAL_A } else { CRYSTAL_B }, 200); }
@@ -418,19 +428,17 @@ fn draw_tilemap(fb: &mut Frame, view: &View, e: &Entity, t: &TileGrid, sprites: 
     }
 }
 
-/// Nodes that draw nothing of their own. An Area is scenery unless it has a
-/// Sprite child, so a Checkpoint (or any zone) can show art when given one.
-fn is_scenery(world: &World, e: &Entity) -> bool {
-    if e.is("Area") {
-        return !e.children.iter().any(|&c| world.entities[c].is("Sprite"));
-    }
-    ["Stage", "Camera", "Tilemap", "Sprite", "Keyboard", "Mouse", "Inventory"].iter().any(|c| e.is(c))
+/// Atoms that never draw a body of their own. Anything else draws its Sprite
+/// child, else its own `sprite`; one with neither (a zone, a text box, an
+/// inventory: the editor sends no sprite for classes without game art) draws nothing.
+fn is_scenery(_world: &World, e: &Entity) -> bool {
+    ["Stage", "Camera", "Tilemap", "Sprite", "Keyboard", "Mouse"].iter().any(|c| e.is(c))
 }
 
 pub fn render(world: &World, sprites: &HashMap<String, Sprite>, clips: &HashMap<String, Clip>, fb: &mut Frame, view: &View) {
     let tilemaps: Vec<&Entity> = world.entities.iter().filter(|e| e.tiles.is_some() && !e.hidden()).collect();
     let cave = tilemaps.iter().any(|e| e.tiles.as_ref().is_some_and(|t| t.style == "cave"));
-    sky(fb, view, world.stage.background, cave);
+    sky(fb, view, world.stage.background, &world.stage.scenery, cave);
     let layer_of = |e: &&Entity| e.tiles.as_ref().unwrap().layer;
     for pass in [Layer::Background, Layer::Solid, Layer::OneWay] {
         for e in tilemaps.iter().filter(|e| layer_of(e) == pass) {
@@ -472,4 +480,123 @@ pub fn render(world: &World, sprites: &HashMap<String, Sprite>, clips: &HashMap<
     for e in tilemaps.iter().filter(|e| layer_of(e) == Layer::Foreground) {
         draw_tilemap(fb, view, e, e.tiles.as_ref().unwrap(), sprites, world.stage.background);
     }
+
+    // Text last: world text (speech, labels) over everything, then on-screen text (HUD, dialogue) on top.
+    let texts: Vec<&Entity> = world.entities.iter().filter(|e| !e.hidden() && !e.text("text").is_empty()).collect();
+    for on_screen in [false, true] {
+        let mut layer: Vec<&&Entity> = texts.iter().filter(|e| e.boolean("on_screen") == on_screen).collect();
+        layer.sort_by(|a, b| a.num("z_index").total_cmp(&b.num("z_index")));
+        for e in layer { draw_text(fb, view, e); }
+    }
 }
+
+// ── Text ─────────────────────────────────────────────────────────────────────
+
+/// Font pixels between glyphs and between lines.
+const ADVANCE: i32 = crate::font::W + 1;
+const LINE: i32 = crate::font::H + 2;
+
+/// Split into lines on newlines (real or written `\n`), wrapping words at `max` characters (0 = no wrap).
+fn wrap(text: &str, max: usize) -> Vec<String> {
+    let mut out = Vec::new();
+    for para in text.replace("\\n", "\n").split('\n') {
+        if max == 0 || para.chars().count() <= max {
+            out.push(para.to_string());
+            continue;
+        }
+        let mut line = String::new();
+        for word in para.split(' ') {
+            let mut word = word.to_string();
+            // A word longer than a line is broken where it has to be.
+            while word.chars().count() > max {
+                if !line.is_empty() { out.push(std::mem::take(&mut line)); }
+                let head: String = word.chars().take(max).collect();
+                word = word.chars().skip(max).collect();
+                out.push(head);
+            }
+            let need = if line.is_empty() { word.chars().count() } else { line.chars().count() + 1 + word.chars().count() };
+            if need > max && !line.is_empty() { out.push(std::mem::take(&mut line)); }
+            if !line.is_empty() { line.push(' '); }
+            line.push_str(&word);
+        }
+        out.push(line);
+    }
+    out
+}
+
+/// Draw an entity's `text` field (see ENGINE.md, "Text"). In the world, the text block
+/// sits above the entity (above its box if it has one); on screen (`on_screen`), its
+/// `position` is in screen tiles (16 frame pixels, so the screen is 20 × 11.25) from the
+/// top-left corner, whatever the camera's zoom.
+fn draw_text(fb: &mut Frame, view: &View, e: &Entity) {
+    let on_screen = e.boolean("on_screen");
+    // In the world, one font pixel is one art pixel at size 1 (text zooms with the art).
+    // On screen, units ignore the camera's zoom: a tile is 16 frame pixels and size 1 is
+    // one font pixel per frame pixel, so a HUD or dialogue box stays put. Whole pixels stay crisp.
+    let unit = if on_screen { TILE_PX } else { view.scale };
+    let k = ((unit / TILE_PX) * e.num_or("text_size", 1.0)).round().max(1.0) as i32;
+    let width_tiles = e.num_or("text_width", 0.0);
+    let max_chars = if width_tiles > 0.0 { ((width_tiles * unit) as i32 / (ADVANCE * k)).max(1) as usize } else { 0 };
+    let lines = wrap(&e.text("text"), max_chars);
+    let widest = lines.iter().map(|l| l.chars().count() as i32).max().unwrap_or(0);
+    let (bw, bh) = (widest * ADVANCE * k - k, lines.len() as i32 * LINE * k - 2 * k);
+    let align = e.text("text_align");
+    let pad = 3 * k;
+
+    let p = e.position();
+    let (ax, ay) = if on_screen { (p.x * unit, p.y * unit) } else {
+        // Above the entity's box, with a small gap; an entity without one (a TextBox) anchors at its position.
+        let top = p.y - e.size().y;
+        let (sx, sy) = view.to_screen(Vec2::new(p.x, top));
+        (sx, sy - if e.size().y > 0.0 { 4.0 * k as f32 } else { 0.0 })
+    };
+    let (ax, ay) = (ax.round() as i32, ay.round() as i32);
+    let x0 = match align.as_str() {
+        "Left" => ax,
+        "Right" => ax - bw,
+        _ => ax - bw / 2,
+    };
+    // On screen, `position` is the top edge; in the world, the bottom edge (like a sprite).
+    let y0 = if on_screen { ay } else { ay - bh };
+
+    let panel = e.text("panel");
+    if !panel.is_empty() {
+        let a = (e.num_or("panel_opacity", 0.85).clamp(0.0, 1.0) * 255.0) as u8;
+        fb.fill_rect(x0 - pad, y0 - pad, x0 + bw + pad, y0 + bh + pad, crate::scene::parse_color(&panel), a);
+    }
+    let color = { let c = e.text("text_color"); if c.is_empty() { [255, 255, 255] } else { crate::scene::parse_color(&c) } };
+    for (li, line) in lines.iter().enumerate() {
+        let n = line.chars().count() as i32;
+        let lx = match align.as_str() {
+            "Left" => x0,
+            "Right" => x0 + bw - (n * ADVANCE * k - k),
+            _ => x0 + (bw - (n * ADVANCE * k - k)) / 2,
+        };
+        let ly = y0 + li as i32 * LINE * k;
+        for (ci, ch) in line.chars().enumerate() {
+            let g = crate::font::glyph(ch);
+            let gx = lx + ci as i32 * ADVANCE * k;
+            for (ry, row) in g.iter().enumerate() {
+                for rx in 0..crate::font::W {
+                    if row & (1 << (crate::font::W - 1 - rx)) != 0 {
+                        fb.fill_rect(gx + rx * k, ly + ry as i32 * k, gx + (rx + 1) * k, ly + (ry as i32 + 1) * k, color, 255);
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod text_tests {
+    use super::wrap;
+
+    #[test]
+    fn symbols_measure_one_character_each() {
+        // "♥♥♡" is 9 bytes but 3 characters: it fits a 3-wide line and wraps as 3.
+        assert_eq!(wrap("♥♥♡", 3), vec!["♥♥♡"]);
+        assert_eq!(wrap("♥♥♡ ★★", 4), vec!["♥♥♡", "★★"]);
+        assert_eq!(wrap("♥♥♡", 0)[0].chars().count(), 3);
+    }
+}
+

@@ -22,6 +22,10 @@ export const TYPE_NAME: Record<FieldType, string> = {
   tilegrid: 'tile grid',
   palette: 'palette',
   specialCells: 'cell map',
+  scenery: 'scenery',
+  textList: 'string list',
+  numberList: 'float list',
+  sceneryLayers: 'layers',
 };
 
 export const DATA_TYPE_NAME: Record<DataType, string> = {

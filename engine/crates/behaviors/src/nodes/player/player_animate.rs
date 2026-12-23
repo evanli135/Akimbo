@@ -1,4 +1,4 @@
-//! Player.Animate, shipped by the Player node agent (reference).
+//! Player.Animate, shipped by the Player node agent (claude).
 //! Contract hash c84c35ae4f96a960:
 //!   behavior Player.Animate
 //!   runs every tick
@@ -14,6 +14,7 @@ use akimbo_kernel::api::*;
 /// Player.Animate: pick a clip from motion: jump while rising, fall while descending,
 /// run when moving on the ground, idle otherwise.
 /// writes animation
+/// (The int → uint field changes don't touch anything this behavior reads.)
 pub fn player_animate(_ctx: &Ctx, me: &Me, out: &mut Out) {
     let v = me.vec2("velocity");
     let clip = if !me.grounded() {
@@ -23,6 +24,7 @@ pub fn player_animate(_ctx: &Ctx, me: &Me, out: &mut Out) {
     } else {
         "idle"
     };
+    // Only write when the clip actually changes.
     if me.animation() != clip {
         out.play(clip);
     }

@@ -28,8 +28,11 @@ One per line. Indentation doesn't matter, and `#` starts a comment. Comments are
 |---|---|
 | Header | `behavior Name` or `behavior Owner.Name` |
 | Trigger | `runs every tick` · `runs every 1.5 s` · `runs when Damaged` · `runs on touching Player` · `runs when the stage starts` |
-| Rules | `reads Keyboard.left, Keyboard.right` · `writes velocity.x` · `emits Died` · `keeps velocity.x between -max_speed and max_speed` · `runs at most once every 1 s` · `uses at most 2000 ops per tick` |
-| Checkpoints | `always <condition>` · `when <Event> fires, <condition>` · `after running, <condition>` |
+| Rules: what it can touch | `reads Keyboard.left, Keyboard.right` · `writes velocity.x` · `emits Died` · `spawns Arrow, up to 6 at a time` |
+| Rules: when it can run | `waits at least 1 s between runs` · `waits 0.5 s after appearing before it first runs` · `runs at most 1 time` · `keeps running while the game is paused` (a run that changes nothing doesn't count) |
+| Rules: which values it can set | `keeps velocity.x between -max_speed and max_speed` · `keeps health no lower than 0` · `keeps speed no higher than max_speed` · `changes velocity.x by at most 30 per second` |
+| Rules: how much work it can do | `uses at most 2000 operations each run` |
+| Checkpoints | `always <condition>` · `when <Event> fires, <condition>` · `after running, <condition>` · `before running, remember <name> as <value>` (for `after running` checkpoints: `after running, health is prev_health + 1`) |
 | Goals | `goal in <scenario>: <goal sentence>[, weight N][, required]` |
 | Intent | `intent: free text` |
 
@@ -104,5 +107,5 @@ runs every tick, only if grounded
 
 The kernel evaluates the condition before the behavior runs, so the code
 doesn't repeat it. `event.<data>` reads the firing event's declared data, and
-`other.<field>` reads the touched node. See EXTENDING.md.
+`other.<field>` reads the touched node. `event.from_me` / `event.to_me` say whether this node sent or received the event, `event.source.<field>` / `event.target.<field>` read the sender or receiver, and `classes` is a node's classes right now (`runs when Bumped, only if "BigPlayer" is in event.source.classes`). See EXTENDING.md.
 

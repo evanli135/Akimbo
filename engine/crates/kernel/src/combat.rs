@@ -97,6 +97,8 @@ pub fn resolve(world: &mut World, input: &InputState, emitted: &mut Vec<Event>) 
             if a > b { continue; }
             let (ea, eb) = (&w.entities[a], &w.entities[b]);
             if !fighter(ea) || !fighter(eb) || !rivals(ea, eb) { continue; }
+            // Shots pass through each other: a fireball isn't spent on an enemy's bullet.
+            if crate::caps::projectile(ea) && crate::caps::projectile(eb) { continue; }
             let touch = contact(ea.rect(), eb.rect());
             match (stomps(ea, eb), stomps(eb, ea)) {
                 (true, _) => {
@@ -113,9 +115,9 @@ pub fn resolve(world: &mut World, input: &InputState, emitted: &mut Vec<Event>) 
                 }
             }
         }
-        // Melee attack: Players with an attack, on the `attack` input.
-        for e in w.entities.iter().filter(|e| e.is("Player") && fighter(e) && e.num("attack_damage") > 0.0) {
-            if e.attack_cd > 0.0 || !input.pressed("attack") { continue; }
+        // Melee attack: any fighter with an attack that asks to (`emit Attack`), and a Player on the `attack` input.
+        for e in w.entities.iter().filter(|e| fighter(e) && e.num("attack_damage") > 0.0) {
+            if e.attack_cd > 0.0 || !wants_attack(w, input, e.id) { continue; }
             let (lo, hi) = attack_box(e);
             for v in w.entities.iter().filter(|v| v.id != e.id && fighter(v) && rivals(e, v)) {
                 let (vmin, vmax) = v.rect();
@@ -128,11 +130,16 @@ pub fn resolve(world: &mut World, input: &InputState, emitted: &mut Vec<Event>) 
     }
 
     // Attack cooldowns and flashes (even on a miss).
-    if input.pressed("attack") {
-        for e in world.entities.iter_mut().filter(|e| e.is("Player") && e.is("Body") && !e.hidden() && e.num("attack_damage") > 0.0 && e.attack_cd <= 0.0) {
-            e.attack_cd = e.num("attack_cooldown").max(0.05);
-            e.attack_flash = ATTACK_FLASH;
-        }
+    let swinging: Vec<EntityId> = world
+        .entities
+        .iter()
+        .filter(|e| e.is("Body") && !e.hidden() && e.num("attack_damage") > 0.0 && e.attack_cd <= 0.0 && wants_attack(world, input, e.id))
+        .map(|e| e.id)
+        .collect();
+    for id in swinging {
+        let e = &mut world.entities[id];
+        e.attack_cd = e.num("attack_cooldown").max(0.05);
+        e.attack_flash = ATTACK_FLASH;
     }
 
     let gravity = world.stage.gravity;
@@ -171,10 +178,12 @@ pub fn resolve(world: &mut World, input: &InputState, emitted: &mut Vec<Event>) 
         damage(world, h, emitted);
     }
 
-    // `Damage` events behaviors sent this tick: direct damage, after the hits above.
-    let direct: Vec<(EntityId, f32)> = world
-        .pending
+    // `Damage` events behaviors sent this tick (and on frozen ticks since the last live one):
+    // direct damage, after the hits above.
+    let held = std::mem::take(&mut world.held_damage);
+    let direct: Vec<(EntityId, f32)> = held
         .iter()
+        .chain(world.pending.iter())
         .filter(|ev| ev.name == "Damage")
         .filter_map(|ev| Some((ev.target?, match ev.get("amount") { Some(Value::Num(n)) => *n, _ => 0.0 })))
         .collect();
@@ -185,6 +194,59 @@ pub fn resolve(world: &mut World, input: &InputState, emitted: &mut Vec<Event>) 
         v.set("health", Value::Num(health.max(0.0)));
         if health <= 0.0 { die(world, id, emitted); }
     }
+
+    requests(world, emitted);
+}
+
+/// `Change` requests: adjust a kernel-owned number of the target (spend Game coins,
+/// heal a body, pause with `time_scale`), `by` an amount or `to` a value. Fields the
+/// target doesn't list as changeable are left alone (a developer's own fields belong
+/// to its own behaviors). Runs on frozen ticks too.
+pub(crate) fn requests(world: &mut World, emitted: &mut Vec<Event>) {
+    let changes: Vec<(EntityId, String, Option<f32>, Option<f32>)> = world
+        .pending
+        .iter()
+        .filter(|ev| ev.name == "Change")
+        .filter_map(|ev| {
+            let num = |k: &str| match ev.get(k) { Some(Value::Num(n)) if n.is_finite() => Some(*n), _ => None };
+            let field = match ev.get("field") { Some(Value::Text(t)) => t.clone(), _ => return None };
+            Some((ev.target?, field, num("by"), num("to")))
+        })
+        .collect();
+    for (id, field, by, to) in changes {
+        let v = &world.entities[id];
+        // Where a body respawns (a checkpoint moves it): kept by the kernel, changed like any other.
+        if (field == "spawn_x" || field == "spawn_y") && v.is("Body") {
+            let now = if field == "spawn_x" { v.spawn.x } else { v.spawn.y };
+            let next = match (to, by) { (Some(t), _) => t, (None, Some(b)) => now + b, _ => continue };
+            let e = &mut world.entities[id];
+            if field == "spawn_x" { e.spawn.x = next } else { e.spawn.y = next }
+            continue;
+        }
+        if !v.changeable.iter().any(|f| *f == field) || v.asleep() { continue; }
+        let now = v.num(&field);
+        let mut next = match (to, by) { (Some(t), _) => t, (None, Some(b)) => now + b, _ => continue };
+        if field == "health" {
+            // Healing stops at full health (`max_health` if the body has one, else what it started with).
+            let full = if v.fields.contains_key("max_health") { v.num("max_health") } else { v.spawn_health.max(now) };
+            next = next.clamp(0.0, full.max(0.0));
+        } else if ["coins", "lives", "ammo", "score"].contains(&field.as_str()) {
+            next = next.max(0.0);
+        } else if field == "time_scale" {
+            next = next.clamp(0.0, 1.0);
+        }
+        world.entities[id].set(&field, Value::Num(next));
+        if field == "health" && next <= 0.0 && now > 0.0 && world.entities[id].is("Body") { die(world, id, emitted); }
+    }
+}
+
+/// Does this body attack this tick? Any body whose behavior emitted `Attack` (to no one
+/// or to itself), and any body whose `attack_input` was pressed.
+pub(crate) fn wants_attack(world: &World, input: &InputState, id: EntityId) -> bool {
+    let e = &world.entities[id];
+    let key = crate::caps::attack_input(e);
+    (!key.is_empty() && input.pressed(&key))
+        || world.pending.iter().any(|ev| ev.name == "Attack" && ev.source == Some(id) && ev.target.map_or(true, |t| t == id))
 }
 
 /// Is `a` landing on top of `b`? Falling, and last tick its feet were above `b`'s top.
@@ -212,7 +274,7 @@ fn damage(world: &mut World, h: Hit, emitted: &mut Vec<Event>) {
     let from = h.origin.unwrap_or_else(|| world.entities[h.attacker].position());
     let gravity = world.stage.gravity;
     let v = &mut world.entities[h.victim];
-    if v.hidden() || v.iframes > 0.0 || v.grace > 0.0 || h.amount <= 0.0 { return; }
+    if v.hidden() || v.iframes > 0.0 || v.grace > 0.0 || h.amount <= 0.0 || crate::caps::invulnerable(v) { return; }
     let health = v.num_or("health", 1.0) - h.amount;
     v.set("health", Value::Num(health.max(0.0)));
     v.iframes = v.num_or("invincible_time", 0.5).max(0.0);
@@ -235,8 +297,21 @@ fn damage(world: &mut World, h: Hit, emitted: &mut Vec<Event>) {
     if health <= 0.0 { die(world, h.victim, emitted); }
 }
 
+/// Bodies that fell out of the stage this tick die, whatever they are: `on_death` decides
+/// what that means (Respawn at the spawn point a checkpoint may have moved, Restart stage,
+/// or Disappear).
+pub(crate) fn fell(world: &mut World, from: usize, emitted: &mut Vec<Event>) {
+    let fallen: Vec<EntityId> = emitted[from..].iter().filter(|ev| ev.name == "OutOfBounds").filter_map(|ev| ev.source).collect();
+    for id in fallen {
+        let e = &world.entities[id];
+        if e.is("Body") && !e.hidden() { die(world, id, emitted); }
+    }
+}
+
 fn die(world: &mut World, id: EntityId, emitted: &mut Vec<Event>) {
-    push(world, emitted, Event::new("Died", Some(id), None));
+    // Say where it died: respawning or restarting moves it, and a hidden body can't be asked.
+    let at = world.entities[id].position();
+    push(world, emitted, Event::new("Died", Some(id), None).with("x", Value::Num(at.x)).with("y", Value::Num(at.y)));
     let e = &mut world.entities[id];
     match e.text("on_death").as_str() {
         "Respawn" => {

@@ -4,8 +4,8 @@
 //! `coins`, `lives` and `time` (the editor shows them as Kernel-written):
 //!   · `Collected` adds the collectible's `value` to score and 1 to coins
 //!     (pickups that pop out of blocks count too);
-//!   · the player dying (`RestartStage`) or falling out of the stage loses a
-//!     life, emitting `LifeLost`, and `GameOver` when the last one goes
+//!   · a body with `uses_lives` dying (hurt, or fallen out of the stage) loses
+//!     a life, emitting `LifeLost`, and `GameOver` when the last one goes
 //!     (`starting_lives` 0 = unlimited);
 //!   · `time` counts play seconds.
 //! The host carries these between stages: it reads them from the snapshot and
@@ -26,8 +26,7 @@ pub(crate) fn resolve(world: &mut World, from: usize, emitted: &mut Vec<Event>) 
                 score += value;
                 coins += 1.0;
             }
-            "RestartStage" => died = true,
-            "OutOfBounds" => died |= ev.source.is_some_and(|s| world.entities[s].is("Player")),
+            "Died" => died |= ev.source.is_some_and(|s| crate::caps::uses_lives(&world.entities[s])),
             _ => {}
         }
     }
@@ -39,7 +38,7 @@ pub(crate) fn resolve(world: &mut World, from: usize, emitted: &mut Vec<Event>) 
     if score != 0.0 { add(game, "score", score); }
     if coins != 0.0 { add(game, "coins", coins); }
     add(game, "time", DT);
-    // At most one life per tick, however many ways the player died.
+    // At most one life per tick, however many ways it died.
     if !died || game.num_or("starting_lives", 3.0) <= 0.0 { return; }
     let lives = (game.num("lives") - 1.0).max(0.0);
     game.set("lives", Value::Num(lives));

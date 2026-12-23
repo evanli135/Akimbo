@@ -3,6 +3,7 @@
 // with one clip record per `<sheet>@<clip>` (see ENGINE.md, "Animation").
 
 import { ANIMATIONS, SPRITES, type Clip } from '../components/pixelart';
+import type { ProjectArt } from '../model/art';
 
 type RGBA = [number, number, number, number];
 
@@ -56,6 +57,22 @@ export function rasterizeAll(): { sprites: RasterSprite[]; clips: RasterClip[] }
     for (const [clip, c] of Object.entries(set)) {
       const name = `${sheet}@${clip}`;
       c.frames.forEach((rows, i) => sprites.push(rasterize(`${name}#${i}`, rows, paletteOf(sheet))));
+      clips.push({ name, fps: c.fps, frames: c.frames.length, loop: c.loop });
+    }
+  }
+  return { sprites, clips };
+}
+
+/** The project's own sheets (model/art.ts), in the same shape as the built-in art. */
+export function rasterizeProject(art: ProjectArt): { sprites: RasterSprite[]; clips: RasterClip[] } {
+  const sprites: RasterSprite[] = [];
+  const clips: RasterClip[] = [];
+  for (const [sheet, s] of Object.entries(art)) {
+    sprites.push(rasterize(sheet, s.rows, s.palette));
+    for (const [clip, c] of Object.entries(s.clips)) {
+      if (!c.frames.length) continue;
+      const name = `${sheet}@${clip}`;
+      c.frames.forEach((rows, i) => sprites.push(rasterize(`${name}#${i}`, rows, s.palette)));
       clips.push({ name, fps: c.fps, frames: c.frames.length, loop: c.loop });
     }
   }

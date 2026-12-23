@@ -159,7 +159,7 @@ function Row({
         {hasKids && <Icon name="chevronRight" size={12} />}
       </button>
       <span className={`node-chip chip-${style}`}>
-        <KindIcon kind={kind} size={33} look={look} />
+        <KindIcon kind={kind} size={33} look={look} open={open && hasKids} />
       </span>
       <span className="tree-name">{name}</span>
       {tag}
@@ -300,7 +300,7 @@ export function SceneTree({ stage, state, dispatch }: { stage: Stage; state: Edi
               selected={false}
               open={false}
               hasKids={false}
-              onClick={() => requestPaint(id, kind)}
+              onClick={() => dispatch({ type: 'select', selection: { type: 'class', kind } })}
               onContextMenu={(e) =>
                 openMenu(e, [
                   { heading: `${getKind(kind).label} · in ${node.name}` },
@@ -311,9 +311,22 @@ export function SceneTree({ stage, state, dispatch }: { stage: Stage; state: Edi
               onToggle={() => {}}
               tag={<em className="block-tag">block</em>}
               right={
-                <span className="instance-count" title={`${count} cell${count === 1 ? '' : 's'} in ${node.name} · click to paint`}>
-                  {count} {count === 1 ? 'cell' : 'cells'}
-                </span>
+                <>
+                  <span className="instance-count" title={`Block class ${kind}: ${count} painted cell${count === 1 ? '' : 's'} in ${node.name}. Click to open the class.`}>
+                    {count} {count === 1 ? 'cell' : 'cells'}
+                  </span>
+                  <span
+                    className="row-paint"
+                    role="button"
+                    title={`Paint ${getKind(kind).label} into ${node.name}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      requestPaint(id, kind);
+                    }}
+                  >
+                    <Icon name="brush" size={12} />
+                  </span>
+                </>
               }
             />
           ))}

@@ -4,7 +4,9 @@
 import { useEffect, useState } from 'react';
 import type { OpKind } from '../../../shared/governance';
 import type { Governance } from '../governance/useGovernance';
-import { hasKind } from '../model/kinds';
+import { hasKind, withProject } from '../model/kinds';
+import { validateBehavior } from '../model/validate';
+import type { Project } from '../model/types';
 import { Icon } from './icons';
 import { KindIcon } from './KindIcon';
 
@@ -64,8 +66,57 @@ function KeyForm({ gov }: { gov: Governance }) {
   );
 }
 
-export function ShipPanel({ gov, onClose }: { gov: Governance; onClose: () => void }) {
+/**
+ * Ship compiles agents' code with Rust. Without it, offer to set up Akimbo's own copy
+ * (once, into the app's folder), and on macOS Apple's Command Line Tools for linking.
+ */
+function ToolchainForm({ gov }: { gov: Governance }) {
+  const t = gov.info?.toolchain;
+  if (!t || t.ready) return null;
+  const setup = gov.setup;
+  const needsRust = !t.version || !t.wasm;
+  return (
+    <div className="ship-note bad ship-key">
+      {needsRust && (
+        <>
+          <div>
+            Ship builds your agents' code with Rust{t.version ? ', which needs the browser (wasm) target here' : ''}. Akimbo can set up its own copy, once: about {t.downloadMb} MB on disk, kept in Akimbo's folder. Nothing else on your computer changes.
+          </div>
+          <div className="ship-key-row">
+            <button className="btn" disabled={setup?.busy} onClick={() => void gov.installRust()}>
+              {setup?.busy ? 'Setting up…' : 'Set up Rust'}
+            </button>
+            {setup && <span className={`ship-setup-line${setup.error ? ' error' : ''}`}>{setup.text}</span>}
+          </div>
+        </>
+      )}
+      {!t.linker.ok && (
+        <>
+          <div>{t.linker.hint}</div>
+          {t.linker.install === 'xcode' && (
+            <div className="ship-key-row">
+              <button className="btn" onClick={gov.installXcode}>Install Command Line Tools…</button>
+              <small>Apple's installer opens; come back when it's done.</small>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Contract errors that would only waste an agent run: Ship waits until they're fixed. */
+function contractErrors(project: Project): string[] {
+  return withProject(project, () =>
+    Object.entries(project.behaviors).flatMap(([kind, list]) =>
+      list.filter((b) => !b.draft).flatMap((b) => validateBehavior(kind, b, project).filter((i) => i.level === 'error').map((i) => `${kind}.${b.name}: ${i.message}`)),
+    ),
+  );
+}
+
+export function ShipPanel({ gov, project, onClose }: { gov: Governance; project: Project; onClose: () => void }) {
   const { info, plan, running, agents, log, result } = gov;
+  const blockers = contractErrors(project);
   const [showLinks, setShowLinks] = useState<string | null>(null);
 
   // Re-plan as the project changes while the panel is open (refreshPlan changes with the project).
@@ -84,6 +135,7 @@ export function ShipPanel({ gov, onClose }: { gov: Governance; onClose: () => vo
   const work = plan?.work ?? 0;
   const nodes = [...(plan?.nodes ?? [])].sort((a, b) => Number(b.agent) - Number(a.agent) || a.kind.localeCompare(b.kind));
   const noCreds = info && !info.credentials;
+  const noRust = !!info?.toolchain && !info.toolchain.ready;
   const view = running ? 'running' : result ? 'result' : 'plan';
 
   return (
@@ -95,7 +147,7 @@ export function ShipPanel({ gov, onClose }: { gov: Governance; onClose: () => vo
             <div>
               <div className="panel-title">Ship</div>
               <small>
-                {info ? (info.agent === 'stub' ? 'Stub agents (AKIMBO_AGENT=stub): no model, deterministic' : `One agent per node · ${info.model}`) : 'Governance needs the desktop app'}
+                {info ? (info.agent === 'stub' ? 'Stub agents (AKIMBO_AGENT=stub): no model, deterministic' : `One agent per node · ${info.model}${info.escalation ? `, ${info.escalation} if a fix fails` : ''}`) : 'Governance needs the desktop app'}
               </small>
             </div>
           </div>
@@ -107,6 +159,7 @@ export function ShipPanel({ gov, onClose }: { gov: Governance; onClose: () => vo
         <div className="ship-body">
           {!gov.available && <div className="ship-note bad">The orchestrator runs in Electron's main process. Open the editor app to ship.</div>}
           {noCreds && <KeyForm gov={gov} />}
+          <ToolchainForm gov={gov} />
           {gov.planError && <div className="ship-note bad">{gov.planError}</div>}
 
           {view === 'plan' && plan && (
@@ -144,9 +197,10 @@ export function ShipPanel({ gov, onClose }: { gov: Governance; onClose: () => vo
                     </div>
                     <div className="ship-ops">
                       {n.ops.map((o) => (
-                        <span key={o.key} className={`ship-op ${o.op}`} title={o.reason}>
-                          <span className="mono">{o.key.split('.')[1]}</span>
-                          <span className="ship-op-tag">{OP_LABEL[o.op]}</span>
+                        <span key={o.key} className={`ship-op ${o.op}`} title={o.op === 'keep' ? `${OP_LABEL.keep}: ${o.reason}` : o.reason}>
+                          <i className="ship-op-mark" />
+                          <span className="ship-op-name">{o.key.split('.')[1]}</span>
+                          {o.op !== 'keep' && <span className="ship-op-tag">{OP_LABEL[o.op]}</span>}
                         </span>
                       ))}
                     </div>
@@ -206,6 +260,11 @@ export function ShipPanel({ gov, onClose }: { gov: Governance; onClose: () => vo
                           <span className="status-dot" />
                           {b.status === 'verified' ? 'Verified' : b.status === 'failing' ? 'Failing' : 'Not shipped'}
                         </span>
+                        {b.unexercised && (
+                          <span className="ship-untested" title="Verification played the stage with every bound input, but nothing made this behavior run, so only its compile was checked">
+                            never ran
+                          </span>
+                        )}
                       </div>
                       {b.report.length > 0 && (
                         <pre className="ship-report">{b.report.map((r) => (r.length > 600 ? `${r.slice(0, 600)}…` : r)).join('\n')}</pre>
@@ -218,6 +277,17 @@ export function ShipPanel({ gov, onClose }: { gov: Governance; onClose: () => vo
           )}
         </div>
 
+        {blockers.length > 0 && !running && (
+          <div className="ship-blockers">
+            <b>Fix {blockers.length === 1 ? 'this contract' : `these ${blockers.length} contracts`} first.</b> An agent can't fix a contract, so shipping it would only spend a run.
+            <ul>
+              {blockers.slice(0, 8).map((b) => (
+                <li key={b}>{b}</li>
+              ))}
+              {blockers.length > 8 && <li>…and {blockers.length - 8} more</li>}
+            </ul>
+          </div>
+        )}
         <footer className="ship-foot">
           <button className="btn" onClick={onClose}>
             {running ? 'Hide' : 'Close'}
@@ -227,7 +297,7 @@ export function ShipPanel({ gov, onClose }: { gov: Governance; onClose: () => vo
               Plan again
             </button>
           )}
-          <button className="btn primary" disabled={running || !gov.available || !!noCreds || !plan} onClick={() => gov.ship()}>
+          <button className="btn primary" disabled={running || !gov.available || !!noCreds || noRust || !plan || blockers.length > 0} onClick={() => gov.ship()}>
             <Icon name="ship" size={18} />
             {running ? 'Shipping…' : work > 0 ? `Ship ${work} behavior${work === 1 ? '' : 's'}` : 'Re-verify'}
           </button>
