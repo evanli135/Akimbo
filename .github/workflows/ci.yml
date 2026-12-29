@@ -102,7 +102,7 @@ jobs:
         working-directory: editor
         shell: bash
     env:
-      # Unsigned builds until signing secrets exist (electron-builder.yml, mac.identity).
+      # Ordinary CI builds do not use release credentials.
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
       - uses: actions/checkout@v4
@@ -122,7 +122,44 @@ jobs:
         if: runner.os == 'macOS'
         run: echo "SDKROOT=$(xcrun --sdk macosx --show-sdk-path)" >> "$GITHUB_ENV"
       - run: npm ci
-      - run: npm run dist
+      - name: Package the app
+        if: runner.os != 'macOS' || !startsWith(github.ref, 'refs/tags/v')
+        run: npm run dist
+      - name: Sign and notarize the macOS release
+        if: runner.os == 'macOS' && startsWith(github.ref, 'refs/tags/v')
+        env:
+          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          for name in CSC_LINK CSC_KEY_PASSWORD APPLE_API_KEY_BASE64 APPLE_API_KEY_ID APPLE_API_ISSUER; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing macOS signing credential: $name. See editor/README.md."
+              exit 1
+            fi
+          done
+
+          umask 077
+          export APPLE_API_KEY
+          APPLE_API_KEY="$(mktemp "$RUNNER_TEMP/akimbo-notary.XXXXXX")"
+          trap 'rm -f "$APPLE_API_KEY"' EXIT
+          printf '%s' "$APPLE_API_KEY_BASE64" | base64 -D > "$APPLE_API_KEY"
+          unset APPLE_API_KEY_BASE64
+          umask 022
+          npm run dist -- --config.forceCodeSigning=true --config.dmg.sign=true
+      - name: Verify macOS release signing and notarization
+        if: runner.os == 'macOS' && startsWith(github.ref, 'refs/tags/v')
+        run: |
+          for app in dist/mac*/Akimbo.app; do
+            codesign --verify --deep --strict -R='anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists' "$app"
+            xcrun stapler validate "$app"
+            spctl --assess --type execute --verbose=2 "$app"
+          done
+          for dmg in dist/*.dmg; do
+            codesign --verify --strict "$dmg"
+          done
       - name: Smoke test the packaged app
         if: runner.os != 'Linux'
         run: npm run smoke:packaged

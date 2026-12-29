@@ -22,15 +22,15 @@ For custom mechanics, describe a behavior in a **contract**. Akimbo can ask Clau
 
 ## Install
 
-**[Download Akimbo v0.1.0](https://github.com/evanli135/Akimbo/releases/tag/v0.1.0)** · [All releases](https://github.com/evanli135/Akimbo/releases)
+**[Download the latest Akimbo release](https://github.com/evanli135/Akimbo/releases/latest)** · [All releases](https://github.com/evanli135/Akimbo/releases)
 
 | Platform | Download | Install |
 | --- | --- | --- |
-| macOS · Apple silicon | [Disk image](https://github.com/evanli135/Akimbo/releases/download/v0.1.0/Akimbo-0.1.0-arm64.dmg) | Open the DMG and drag Akimbo into Applications. |
-| Windows · x64 | [Installer](https://github.com/evanli135/Akimbo/releases/download/v0.1.0/Akimbo-0.1.0-x64.exe) | Run the installer, then open Akimbo from Start. |
-| Linux · x64 | [AppImage](https://github.com/evanli135/Akimbo/releases/download/v0.1.0/Akimbo-0.1.0-x86_64.AppImage) | Mark the file executable in Properties, then open it. |
+| macOS · Apple silicon | `Akimbo-…-arm64.dmg` | Open the DMG and drag Akimbo into Applications. |
+| Windows · x64 | `Akimbo-…-x64.exe` | Run the installer, then open Akimbo from Start. |
+| Linux · x64 | `Akimbo-…-x86_64.AppImage` | Mark the file executable in Properties, then open it. |
 
-Windows and Linux builds are unsigned. The Mac app has an ad hoc signature for integrity only, without Developer ID signing or notarization. Your system may warn about an unverified publisher or block launch. The packaged editor includes the engine for editing and play. Building new Rust behaviors requires a Rust toolchain.
+macOS may block the original v0.1.0 Mac download, which predates Developer ID signing and notarization. Windows and Linux builds are unsigned. The packaged editor includes the engine for editing and play. Building new Rust behaviors requires a Rust toolchain.
 
 ### Run from source
 
