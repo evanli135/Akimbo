@@ -25,9 +25,7 @@ extraResources:
 mac:
   target: [dmg, zip]
   category: public.app-category.developer-tools
-  # Unsigned for now. To sign and notarize: remove this line and give CI
-  # CSC_LINK / CSC_KEY_PASSWORD (and APPLE_ID etc. for notarization).
-  identity: null
+  hardenedRuntime: true
 dmg:
   title: Akimbo ${version}
   iconSize: 96

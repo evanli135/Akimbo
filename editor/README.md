@@ -13,13 +13,32 @@ The smoke test (`src/main/smoke.ts`) runs the app with `--smoke-test` in a throw
 profile. It checks that the wasm engine loads, the stage renders, Play runs, and the
 engine source that Ship builds from is bundled. It prints one JSON line and exits 0 or 1.
 
-CI (`.github/workflows/ci.yml`) does all of this for macOS, Windows and Linux on every
-push. A `v*` tag also drafts a GitHub release with the installers. Builds are unsigned
-until signing secrets are added (see `electron-builder.yml`).
+CI (`.github/workflows/ci.yml`) packages and smoke-tests macOS, Windows and Linux.
+For a `v*` tag, CI also signs the Mac app and disk image with Developer ID, notarizes
+the app and verifies the signature, stapled ticket and Gatekeeper assessment before
+drafting a GitHub release.
+
+### Set up macOS release signing
+
+Use an Apple Developer Program team to create a **Developer ID Application**
+certificate and export it with its private key from Keychain Access as a password-protected
+`.p12`. Create a team API key for notarization in App Store Connect.
+Add these repository secrets under **Settings → Secrets and variables → Actions**:
+
+| Secret | Value |
+| --- | --- |
+| `MAC_CSC_LINK` | Base64-encoded `.p12` |
+| `MAC_CSC_KEY_PASSWORD` | Password used to export the `.p12` |
+| `APPLE_API_KEY_BASE64` | Base64-encoded App Store Connect team API key (`.p8`) |
+| `APPLE_API_KEY_ID` | App Store Connect key ID |
+| `APPLE_API_ISSUER` | App Store Connect issuer ID |
+
+On macOS, use `base64 -i path/to/file | tr -d '\n'` to encode either credential file.
 
 ## Releases and updates
 
-1. Bump `version` in `package.json`, then push a tag: `git tag v0.2.0 && git push --tags`.
+1. Run `npm version <version> --no-git-tag-version` from `editor/`. Commit the version
+   changes, then tag that commit and push the specific tag.
 2. CI drafts a GitHub release with the installers and the update feeds (`latest*.yml`, `*.blockmap`).
 3. Publish the draft. Installed apps see it within a few hours, or right away from **Check for Updates…**.
 
